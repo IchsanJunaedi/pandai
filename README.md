@@ -1,28 +1,135 @@
 # PANDAI: Pengelola Agen Niaga Digital berbasis AI
 
-Backend agen AI di WhatsApp untuk toko material. Customer bertanya, membandingkan merek, dan memesan lewat chat.
+Agen AI di WhatsApp untuk toko material bangunan. Customer bertanya, membandingkan merek, menghitung kebutuhan bahan, dan
+memesan lewat chat. Admin toko yang mengambil keputusan, lewat API atau dashboard.
+
 **AI menyiapkan, manusia memutuskan.**
 
-## Cara jalan
+- Tema lomba: *Agentic Era: Human-AI Collaboration in the Digital Economy*
+- Isi repo ini: backend, agen AI, dan REST API. Dashboard admin dikerjakan terpisah dan memakai API ini.
+- Status: purwarupa. Produk, harga, stok, dan rekening di repo ini **data contoh**.
 
-Butuh Docker dan Python 3.11 atau lebih baru.
+```mermaid
+flowchart LR
+  C[Customer di WhatsApp] -->|chat| W[Webhook]
+  W --> A[Agen AI]
+  A -->|memanggil tool| K[Kode: stok, harga, order, rencana]
+  A -->|mencari| R[(Pengetahuan: pgvector)]
+  K --> D[(PostgreSQL)]
+  K -->|butuh keputusan| M[Admin]
+  M -->|setujui, tolak, tandai lunas| K
+  K -->|pesan otomatis| C
+```
+
+## Daftar isi
+
+1. [Fitur utama](#1-fitur-utama-key-features)
+2. [Tech stack](#2-tech-stack)
+3. [Kebutuhan sistem](#3-kebutuhan-sistem-system-prerequisites)
+4. [Environment variables](#4-environment-variables)
+5. [Cara menjalankan](#5-cara-menjalankan-getting-started)
+6. [Contoh pemakaian](#6-contoh-pemakaian-usage-example)
+7. [Akun demo](#7-akun-demo-demo-credentials)
+8. [Lisensi dan ucapan terima kasih](#8-lisensi-dan-ucapan-terima-kasih-license--acknowledgments)
+9. [Detail teknis](#detail-teknis)
+
+## 1. Fitur utama (Key Features)
+
+- **Tanya jawab dari data toko.** Produk, stok, harga, kebijakan toko, masalah rumah (bocor, rembes, retak), dan daftar
+  barang untuk membangun atau renovasi. Tahan salah ketik dan singkatan.
+- **Menjalankan aksi, bukan hanya menjawab.** Agen memanggil tool untuk mengecek stok, menghitung bahan, membuat draf order,
+  membatalkan, dan mengecek status.
+- **Menyusun rencana bertahap.** Untuk tembok bata, agen menyusun langkah, lalu menyusun ulang kalau stok kurang atau lewat
+  budget. Tiap langkah dan versinya tersimpan dan bisa ditampilkan di dashboard.
+- **Manusia tetap memutuskan.** Customer menyetujui ringkasan, admin menyetujui order dan menandai lunas. Agen tidak punya
+  tool untuk itu.
+- **Alur toko lengkap.** Pembayaran transfer, bon, atau di toko; link upload bukti bayar; pengiriman dan foto bukti dari
+  supir; stok yang ditahan otomatis; penggantian barang; rekap harian.
+- **Bisa diaudit.** Semua pemanggilan tool dan keputusan manusia tercatat.
+
+## 2. Tech Stack
+
+| Komponen | Teknologi | Versi |
+|---|---|---|
+| Bahasa | Python | 3.11 atau lebih baru (diuji di 3.11.17) |
+| Database | PostgreSQL + ekstensi pgvector | 17 dan 1.0.0 (image `pgvector/pgvector:pg17`) |
+| Model chat | `deepseek-v4.1-flash-1017` lewat SumoPod | API yang kompatibel dengan OpenAI |
+| Model embedding | `intfloat/multilingual-e5-small` | 384 dimensi, berjalan lokal tanpa API |
+| WhatsApp | Fonnte | Opsional; bawaannya mode simulasi |
+
+| Library | Versi | Kegunaan |
+|---|---|---|
+| fastapi | 0.168.4 | REST API dan dokumentasi `/docs` |
+| uvicorn | 0.58.0 | Server |
+| pydantic | 2.14.4 | Validasi data dan skema tool AI |
+| pydantic-settings | 2.16.4 | Membaca `.env` |
+| psycopg | 3.3.11 | Koneksi PostgreSQL |
+| pgvector | 0.5.1 | Tipe vektor untuk pencarian makna |
+| openai | 3.76.1 | Klien API model chat |
+| fastembed | 0.10.0 | Menjalankan model embedding secara lokal |
+| apscheduler | 3.11.4 | Job terjadwal |
+| httpx | 0.29.0 | Memanggil API Fonnte |
+| argon2-cffi | 25.1.0 | Hash password |
+| pillow | 13.0.0 | Memeriksa dan menyimpan ulang foto bukti bayar |
+| python-multipart | 0.0.37 | Upload file |
+| tzdata | terbaru | Zona waktu WIB |
+| pytest | 9.2.0 | Tes |
+
+Agen memakai loop tool calling buatan sendiri (`app/agent/loop.py`), tanpa framework agen.
+
+## 3. Kebutuhan Sistem (System Prerequisites)
+
+- Docker dengan Docker Compose
+- Python 3.11 atau lebih baru
+- Port 5433 (database) dan 8000 (API) tidak sedang dipakai
+- Ruang kosong sekitar 2 GB, termasuk model embedding sekitar 0,5 GB yang diunduh sekali
+- Koneksi internet dan API key model chat. Tanpa API key, demo dengan naskah tiruan tetap bisa dijalankan.
+
+Perintah di bawah untuk macOS dan Linux. Di Windows, pakai WSL.
+
+## 4. Environment Variables
+
+Salin `.env.example` menjadi `.env`, lalu isi. **Jangan commit file `.env`.** Untuk mencoba di komputer sendiri, cukup isi
+`CHAT_API_KEY`, `ADMIN_PASSWORD`, dan `SUPIR_PASSWORD`.
+
+| Nama | Keterangan |
+|---|---|
+| `POSTGRES_PASSWORD`, `DATABASE_URL` | Password di keduanya harus sama |
+| `TEST_DATABASE_URL` | Khusus tes, nama database wajib berakhiran `_test` karena isinya dihapus |
+| `CHAT_API_KEY`, `CHAT_BASE_URL`, `CHAT_MODEL` | API yang kompatibel dengan OpenAI; modelnya harus mendukung tool calling |
+| `EMBED_MODEL` | Model E5 lokal, tanpa API. Bawaan `intfloat/multilingual-e5-small` (384 dimensi, sama dengan kolom database) |
+| `RAG_BATAS_KEMIRIPAN`, `RAG_BATAS_KATA` | Hasil hitungan `scripts/nilai_rag.py`, lihat bagian RAG |
+| `WA_MODE` | `simulasi` (tidak mengirim apa pun) atau `fonnte` |
+| `FONNTE_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_WA` | Wajib kalau `WA_MODE=fonnte`. Nomor ditulis `62...` |
+| `PUBLIC_BASE_URL` | Alamat publik server (https) untuk link upload bukti bayar. Kosong = tagihan tanpa link |
+| `LOG_PAYLOAD_WEBHOOK` | `true` sementara saja, untuk melihat payload Fonnte asli di log |
+| `INFO_REKENING`, `QRIS_URL` | Tampil di tagihan customer, tidak pernah dikirim ke LLM |
+| `FRONTEND_ORIGIN` | Origin untuk CORS, pisahkan dengan koma |
+| `ADMIN_PASSWORD`, `SUPIR_PASSWORD` | Password awal, dipakai seed |
+| `SHEETS_WEBHOOK_URL`, `SHEETS_WEBHOOK_SECRET` | Opsional, lihat bagian Google Sheets |
+
+Ongkir, batas waktu, jatuh tempo, dan rumus kebutuhan material ada di `config_toko.toml`. **Semua angkanya contoh.**
+
+## 5. Cara Menjalankan (Getting Started)
 
 ```bash
-cp .env.example .env            # isi password, CHAT_API_KEY, dan WEBHOOK_SECRET
+git clone https://github.com/IchsanJunaedi/pandai.git && cd pandai
+cp .env.example .env            # lalu isi, lihat bagian 4 dan 7
 docker compose up -d --wait     # PostgreSQL + pgvector di port 5433
 python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 .venv/bin/python -m migrations.jalankan   # buat tabel
 .venv/bin/python -m app.db.seed           # 1 admin, 2 supir, 25 produk contoh
-.venv/bin/python -m app.rag.ingest        # masukkan knowledge/ ke pgvector (unduh model 0,5 GB sekali saja)
+.venv/bin/python -m app.rag.ingest        # masukkan knowledge/ ke pgvector
 .venv/bin/uvicorn app.main:app --port 8000
 ```
 
-- Dokumentasi API interaktif: http://localhost:8000/docs (skema: `/openapi.json`)
-- Akun: `admin`, `supir1`, `supir2`. Passwordnya dari `ADMIN_PASSWORD` dan `SUPIR_PASSWORD` di `.env`.
-- Jalankan **satu worker saja**. Antrean chat per nomor, pembatas login, dan job terjadwal hidup di dalam proses.
+Buka http://localhost:8000/docs untuk mencoba API-nya. Jalankan **satu worker saja**: antrean chat per nomor, pembatas login,
+dan job terjadwal hidup di dalam proses.
 
-## Demo
+## 6. Contoh Pemakaian (Usage Example)
+
+### Demo sekali jalan
 
 ```bash
 .venv/bin/python -m scripts.demo                  # dengan LLM asli
@@ -34,7 +141,85 @@ Alurnya: tanya -> bandingkan merek -> pesan -> SETUJU -> admin setuju -> foto bu
 berangkat -> foto barang -> admin periksa -> selesai -> nota -> rekap. Skrip demo memakai database `pandai_demo`
 yang dibuat ulang setiap dijalankan.
 
-## Tes
+### Contoh percakapan
+
+Ringkasan dari uji dengan model asli:
+
+> **Customer:** mau bangun tembok bata merah 20 m2, budget 2.050.000 sudah sama ongkir, transfer, antar ke Jl. Melati 5
+>
+> **PANDAI:** Totalnya Rp2.108.800, lebih Rp58.800 dari budget. Pilihannya: budget dilewat sedikit, atau ganti ke bata ringan
+> dengan total Rp2.000.125. Mau pilih yang mana?
+>
+> **Customer:** oke ganti bata ringan aja
+>
+> **PANDAI:** Sudah diganti dan draf ordernya siap. Kalau sudah sesuai, balas SETUJU.
+>
+> **Customer:** SETUJU
+>
+> **PANDAI:** Order #1 sudah diteruskan ke admin. Statusnya menunggu persetujuan admin.
+
+Di balik layar, versi pertama rencana tercatat `gagal` di langkah budget, lalu versi kedua `selesai`. Lihat dengan
+`GET /api/rencana/{id}`.
+
+### Lewat API
+
+```bash
+API=http://localhost:8000/api
+TOKEN=$(curl -s $API/auth/login -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"PASSWORD_ADMIN"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+AUTH="Authorization: Bearer $TOKEN"; JSON='Content-Type: application/json'
+
+# Berpura-pura jadi customer (hanya WA_MODE=simulasi)
+curl $API/simulasi/chat -H "$JSON" -d '{"nomor":"6281234567890","pesan":"Semen ada apa saja?"}'
+
+curl "$API/orders?status=menunggu_admin&halaman=1&per_halaman=20" -H "$AUTH"
+curl -X POST $API/orders/1/setujui -H "$AUTH"
+curl -X POST $API/orders/1/pembayaran/lunas -H "$AUTH" -H "$JSON" -d '{"nominal_masuk":690123,"ref_mutasi":"TRX001"}'
+curl -X POST $API/orders/1/siapkan -H "$AUTH" -H "$JSON" \
+  -d '{"hitung_fisik_sesuai":true,"supir_id":2,"jadwal":"2026-01-31T09:00:00+07:00"}'
+curl -X POST $API/supir/tugas/1/bukti -H "Authorization: Bearer $TOKEN_SUPIR" -F foto=@foto.jpg
+curl "$API/rekap?tanggal=2026-01-31" -H "$AUTH"
+```
+
+Daftar selalu berbentuk `{data, halaman, per_halaman, total}`. Error selalu berbentuk:
+
+```json
+{"error": {"kode": "nominal_beda", "pesan": "Tagihan Rp690.123, uang masuk Rp690.000. ...", "detail": null}}
+```
+
+## 7. Akun Demo (Demo Credentials)
+
+Isi ini di `.env` **sebelum** menjalankan `app.db.seed`:
+
+```
+ADMIN_PASSWORD=admin-demo
+SUPIR_PASSWORD=supir-demo
+```
+
+| Username | Password | Peran |
+|---|---|---|
+| `admin` | `admin-demo` | Menyetujui order, menandai lunas, mengatur stok, melihat rencana AI |
+| `supir1`, `supir2` | `supir-demo` | Melihat tugas kirim dan mengunggah foto bukti |
+
+Customer tidak butuh akun; dikenali dari nomor WhatsApp. Di mode simulasi, pakai nomor contoh `6281234567890`.
+
+Password ini hanya untuk demo di komputer sendiri. Untuk server yang bisa diakses orang lain, pakai password lain yang kuat.
+
+## 8. Lisensi dan Ucapan Terima Kasih (License & Acknowledgments)
+
+Hak cipta © 2026 Muhammad Ichsan Junaedi. Lisensi penggunaan ulang belum ditetapkan.
+
+- [PostgreSQL](https://www.postgresql.org) dan [pgvector](https://github.com/pgvector/pgvector) untuk database dan pencarian vektor
+- [FastAPI](https://fastapi.tiangolo.com), [Pydantic](https://docs.pydantic.dev), [psycopg](https://www.psycopg.org), dan library lain di bagian 2.
+  Masing-masing tetap memakai lisensinya sendiri.
+- [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) untuk embedding, dijalankan dengan [FastEmbed](https://github.com/qdrant/fastembed)
+- DeepSeek lewat [SumoPod](https://sumopod.com) untuk model chat, dan [Fonnte](https://fonnte.com) untuk WhatsApp
+- Penulis artikel dan dokumen yang menjadi rujukan pengetahuan; tautannya ada di kolom `sumber` di `knowledge/knowledge.json`
+- Dikembangkan dengan bantuan Claude Code
+
+## Detail teknis
+
+### Tes
 
 ```bash
 scripts/tes.sh        # semua file tes paralel, masing-masing dengan database sendiri
@@ -43,7 +228,7 @@ scripts/tes.sh        # semua file tes paralel, masing-masing dengan database se
 
 Tes memakai PostgreSQL asli. LLM, embedding, dan Fonnte diganti tiruan, jadi tes **tidak** menilai mutu jawaban AI.
 
-## RAG
+### RAG
 
 - `knowledge/*.json`: daftar objek `id, kategori, judul, teks, sumber, status`. Satu objek = satu potongan.
 - `knowledge/*.md`: satu potongan per judul `## `.
@@ -74,7 +259,7 @@ ucapan bot tetap perlu dibaca:
 .venv/bin/python -m scripts.nilai_pesanan --maks-token 300000
 ```
 
-## Hemat token
+### Hemat token
 
 - Aturan sistem dan daftar tool selalu sama di awal prompt; keadaan customer ditaruh di belakang. Dengan begitu cache
   penyedia LLM (kalau didukung) bisa dipakai ulang. Jangan menaruh isi yang berubah-ubah di `prompt.sistem()`.
@@ -82,53 +267,7 @@ ucapan bot tetap perlu dibaca:
 - Dokumen RAG yang jauh di bawah hasil terbaik tidak dikirim. Batasnya di `app/rag/cari.py`; periksa dengan `nilai_rag`.
 - Tiap panggilan LLM mencatat `pandai.token: masuk=... cache=... keluar=...` di log, tanpa isi chat.
 
-## Isi .env
-
-| Nama | Keterangan |
-|---|---|
-| `POSTGRES_PASSWORD`, `DATABASE_URL` | Password di keduanya harus sama |
-| `TEST_DATABASE_URL` | Khusus tes, nama database wajib berakhiran `_test` karena isinya dihapus |
-| `CHAT_API_KEY`, `CHAT_BASE_URL`, `CHAT_MODEL` | API yang kompatibel dengan OpenAI; modelnya harus mendukung tool calling |
-| `EMBED_MODEL` | Model E5 lokal, tanpa API. Bawaan `intfloat/multilingual-e5-small` (384 dimensi, sama dengan kolom database) |
-| `RAG_BATAS_KEMIRIPAN`, `RAG_BATAS_KATA` | Hasil hitungan `scripts/nilai_rag.py`, lihat bagian RAG |
-| `WA_MODE` | `simulasi` (tidak mengirim apa pun) atau `fonnte` |
-| `FONNTE_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_WA` | Wajib kalau `WA_MODE=fonnte`. Nomor ditulis `62...` |
-| `PUBLIC_BASE_URL` | Alamat publik server (https) untuk link upload bukti bayar. Kosong = tagihan tanpa link |
-| `LOG_PAYLOAD_WEBHOOK` | `true` sementara saja, untuk melihat payload Fonnte asli di log |
-| `INFO_REKENING`, `QRIS_URL` | Tampil di tagihan customer, tidak pernah dikirim ke LLM |
-| `FRONTEND_ORIGIN` | Origin untuk CORS, pisahkan dengan koma |
-| `ADMIN_PASSWORD`, `SUPIR_PASSWORD` | Password awal, dipakai seed |
-| `SHEETS_WEBHOOK_URL`, `SHEETS_WEBHOOK_SECRET` | Opsional, lihat bagian Google Sheets |
-
-Ongkir, batas waktu, jatuh tempo, dan rumus kebutuhan material ada di `config_toko.toml`. **Semua angkanya contoh.**
-
-## Contoh request
-
-```bash
-API=http://localhost:8000/api
-TOKEN=$(curl -s $API/auth/login -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"PASSWORD_ADMIN"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
-AUTH="Authorization: Bearer $TOKEN"; JSON='Content-Type: application/json'
-
-# Berpura-pura jadi customer (hanya WA_MODE=simulasi)
-curl $API/simulasi/chat -H "$JSON" -d '{"nomor":"6281234567890","pesan":"Semen ada apa saja?"}'
-
-curl "$API/orders?status=menunggu_admin&halaman=1&per_halaman=20" -H "$AUTH"
-curl -X POST $API/orders/1/setujui -H "$AUTH"
-curl -X POST $API/orders/1/pembayaran/lunas -H "$AUTH" -H "$JSON" -d '{"nominal_masuk":690123,"ref_mutasi":"TRX001"}'
-curl -X POST $API/orders/1/siapkan -H "$AUTH" -H "$JSON" \
-  -d '{"hitung_fisik_sesuai":true,"supir_id":2,"jadwal":"2026-01-31T09:00:00+07:00"}'
-curl -X POST $API/supir/tugas/1/bukti -H "Authorization: Bearer $TOKEN_SUPIR" -F foto=@foto.jpg
-curl "$API/rekap?tanggal=2026-01-31" -H "$AUTH"
-```
-
-Daftar selalu berbentuk `{data, halaman, per_halaman, total}`. Error selalu berbentuk:
-
-```json
-{"error": {"kode": "nominal_beda", "pesan": "Tagihan Rp690.123, uang masuk Rp690.000. ...", "detail": null}}
-```
-
-## Status order
+### Status order
 
 ```
 draf -> menunggu_admin -> menunggu_bayar -> cek_bayar -> disiapkan -> dikirim -> cek_bukti -> selesai
@@ -143,7 +282,7 @@ draf -> menunggu_admin -> menunggu_bayar -> cek_bayar -> disiapkan -> dikirim ->
 | cek_bukti -> disiapkan atau batal | Gagal kirim |
 | batal -> disiapkan | Uang masuk setelah batal dan stoknya masih ada |
 
-### Link upload bukti bayar
+#### Link upload bukti bayar
 
 Paket Fonnte tanpa lampiran tidak meneruskan foto. Kalau `PUBLIC_BASE_URL` diisi, tagihan memuat link `/bayar/<token>`:
 halaman HTML sederhana tanpa login yang hanya menampilkan nomor order dan nominal.
@@ -162,13 +301,13 @@ halaman HTML sederhana tanpa login yang hanya menampilkan nomor order dan nomina
 | `POST /orders/{id}/pembayaran/lunas` atau `tolak` | Keputusan setelah mencocokkan foto dan mutasi |
 | `POST /orders/{id}/pembayaran/link` | Kirim link baru kalau yang lama hilang atau kedaluwarsa |
 
-### Pembatalan oleh customer
+#### Pembatalan oleh customer
 
 Lewat chat, customer hanya bisa membatalkan order miliknya yang berstatus `draf`, `menunggu_admin`, atau `menunggu_bayar`,
 belum pernah ada bukti bayar, dan belum lewat batas bayar. Sistem bertanya dulu, lalu customer membalas `BATAL #nomor`.
 Permintaan batal lainnya diteruskan ke admin.
 
-### Penggantian barang (kesalahan toko)
+#### Penggantian barang (kesalahan toko)
 
 Hanya admin, untuk order `selesai`. Order asal tidak berubah, jadi penjualan dan bon tidak terhitung dua kali.
 
@@ -186,7 +325,7 @@ Barang pengganti selalu produk yang sama dengan di order. Supir memakai endpoint
 Semua perubahan status order lewat satu fungsi, `pindah()` di `app/orders/status.py`. Efek stok dan bon menempel di sana dan
 berjalan dalam transaksi yang sama, jadi status dan stok tidak mungkin berbeda cerita.
 
-## Rencana kerja tembok bata
+### Rencana kerja tembok bata
 
 Untuk permintaan seperti "siapkan bahan tembok bata 20 m2, budget 2 juta", AI menyusun rencana bertahap:
 `lengkapi_data -> hitung_bahan -> cek_stok -> (cari_pengganti) -> (sesuaikan_budget) -> buat_draf`.
@@ -209,7 +348,7 @@ Untuk permintaan seperti "siapkan bahan tembok bata 20 m2, budget 2 juta", AI me
 | `GET /rencana?status=aktif` | Daftar rencana, bisa disaring dengan `status` dan `customer_id` |
 | `GET /rencana/{id}` | Semua langkah dari semua versi, dengan hasil dan alasan perubahannya |
 
-## Kenapa AI-nya aman
+### Kenapa AI-nya aman
 
 Penjagaan ditulis di kode, bukan hanya di prompt:
 
@@ -223,7 +362,7 @@ Penjagaan ditulis di kode, bukan hanya di prompt:
 - Nomor panjang (rekening, HP) disamarkan sebelum masuk LLM.
 - Semua pemanggilan tool tercatat di `agent_logs`; semua keputusan manusia di `audit_logs`.
 
-## Struktur
+### Struktur
 
 | Folder | Isi |
 |---|---|
@@ -238,7 +377,7 @@ Penjagaan ditulis di kode, bukan hanya di prompt:
 Pesan keluar ditulis ke tabel `notifications` dalam transaksi yang sama dengan datanya, baru dikirim terpisah.
 Kalau transaksi batal, pesannya ikut batal.
 
-## Memakai Fonnte sungguhan
+### Memakai Fonnte sungguhan
 
 1. Isi `FONNTE_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_WA`, lalu set `WA_MODE=fonnte`.
 2. Server harus bisa diakses dari internet lewat HTTPS.
@@ -249,7 +388,7 @@ Kalau transaksi batal, pesannya ikut batal.
 
 Lampiran hanya tersedia untuk paket Fonnte tertentu. Format di luar daftar mereka tidak diteruskan ke webhook.
 
-## Google Sheets (opsional)
+### Google Sheets (opsional)
 
 Buat Apps Script di spreadsheet, deploy sebagai Web App (jalankan sebagai Anda, akses siapa saja), lalu isi
 `SHEETS_WEBHOOK_URL` dan `SHEETS_WEBHOOK_SECRET`:
@@ -266,7 +405,7 @@ function doPost(e) {
 Urutan kolom: tanggal, jumlah order, penjualan, transfer, toko, pelunasan bon, total uang masuk, kode unik, refund,
 bon baru, sisa bon, jumlah stok menipis, jumlah kiriman tertunda.
 
-## Job terjadwal (WIB)
+### Job terjadwal (WIB)
 
 | Waktu | Pekerjaan |
 |---|---|

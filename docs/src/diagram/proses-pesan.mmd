@@ -1,0 +1,11 @@
+flowchart TB
+  A([Pelanggan bertanya lewat WhatsApp]) --> B[Agen AI menjawab dari data toko]
+  B --> C[Agen AI membuat draf pesanan]
+  C --> D(Pelanggan membalas SETUJU?):::putus
+  D -- belum --> B
+  D -- ya --> E[Stok ditahan, admin dikabari]
+  E --> F(Keputusan admin):::putus
+  F -- tolak --> X([Batal, stok dilepas])
+  F -- ubah --> C
+  F -- setuju --> G([Lanjut ke pembayaran])
+  classDef putus stroke-width:3px,stroke:#222

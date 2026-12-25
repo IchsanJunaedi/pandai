@@ -1,0 +1,15 @@
+flowchart TB
+  G(Cara bayar):::putus
+  G -- transfer --> H[Pelanggan transfer dan mengunggah bukti]
+  H --> I(Admin mencocokkan mutasi):::putus
+  I -- tidak cocok --> H
+  I -- cocok --> J[Admin menghitung fisik dan menyiapkan barang]
+  G -- bon atau di toko --> J
+  J --> K(Pengambilan):::putus
+  K -- ambil sendiri --> L[Admin menyerahkan barang]
+  K -- diantar --> M[Supir mengirim dan memotret bukti]
+  M --> N(Admin memeriksa bukti):::putus
+  N -- gagal --> J
+  N -- diterima --> O([Selesai, stok dipotong])
+  L --> O
+  classDef putus stroke-width:3px,stroke:#222

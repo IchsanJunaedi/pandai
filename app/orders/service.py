@@ -35,10 +35,25 @@ def _siapkan_item(conn, items: list[dict]) -> list[dict]:
     return hasil
 
 
-def hitung_ongkir(items: list[dict], pengambilan: str) -> int:
+def tarif_ongkir(conn) -> dict:
+    """Tarif terakhir dari admin. Kalau belum pernah diatur, dipakai yang di config_toko.toml."""
+    return conn.execute("SELECT dasar, per_kg, created_at AS diubah_pada FROM tarif_ongkir ORDER BY id DESC LIMIT 1"
+                        ).fetchone() or {**aturan_toko()["ongkir"], "diubah_pada": None}
+
+
+def ubah_tarif_ongkir(conn, admin_id: int, dasar: int, per_kg: int) -> dict:
+    lama = tarif_ongkir(conn)
+    tid = conn.execute("INSERT INTO tarif_ongkir (dasar, per_kg, user_id) VALUES (%s,%s,%s) RETURNING id",
+                       (dasar, per_kg, admin_id)).fetchone()["id"]
+    catat(conn, f"user:{admin_id}", "ubah_tarif_ongkir", "tarif_ongkir", tid,
+          {k: lama[k] for k in ("dasar", "per_kg")}, {"dasar": dasar, "per_kg": per_kg})
+    return tarif_ongkir(conn)
+
+
+def hitung_ongkir(conn, items: list[dict], pengambilan: str) -> int:
     if pengambilan == "ambil":
         return 0
-    a = aturan_toko()["ongkir"]
+    a = tarif_ongkir(conn)
     return bulat(a["dasar"] + a["per_kg"] * sum(i["jumlah"] * (i["berat_kg"] or 0) for i in items))
 
 
@@ -87,7 +102,7 @@ def buat_draf(conn, customer_id: int, items: list[dict], metode: str, pengambila
         o = ambil(conn, lama["id"])
         if o["status"] == "draf":
             pindah(conn, o, "batal", f"customer:{customer_id}", alasan_batal="Diganti draf baru")
-    ongkir = hitung_ongkir(items, pengambilan)
+    ongkir = hitung_ongkir(conn, items, pengambilan)
     alamat = alamat.strip() if pengambilan == "antar" else None
     o = conn.execute(
         "INSERT INTO orders (customer_id, status, metode_bayar, pengambilan, alamat, ongkir, total) "
@@ -185,7 +200,7 @@ def ubah(conn, admin_id: int, order_id: int, items=None, ongkir=None, metode=Non
     if pengambilan == "ambil":
         ongkir = 0
     elif ongkir is None:
-        ongkir = hitung_ongkir(items, pengambilan)
+        ongkir = hitung_ongkir(conn, items, pengambilan)
     _simpan_item(conn, order_id, items)
     baru = conn.execute(
         "UPDATE orders SET metode_bayar=%s, pengambilan=%s, alamat=%s, ongkir=%s, total=%s WHERE id=%s RETURNING *",

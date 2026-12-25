@@ -1,0 +1,16 @@
+flowchart TB
+  P[Pelanggan di WhatsApp] <--> F[Fonnte]
+  F -->|pesan masuk| W
+  subgraph APP[Aplikasi PANDAI, satu proses FastAPI]
+    W[Penerima pesan] --> A[Agen AI dan penjaga]
+    A --> R[Pencarian pengetahuan]
+    A --> B[Aturan bisnis]
+    I[REST API dan halaman unggah] --> B
+    J[Pekerjaan terjadwal] --> B
+  end
+  A <--> L[Model bahasa, SumoPod]
+  X[Dashboard, terpisah] --> I
+  R --> D[(PostgreSQL dan pgvector)]
+  B --> D
+  D -->|antrean notifikasi| N[Pengirim pesan]
+  N --> F2[Fonnte ke WhatsApp]

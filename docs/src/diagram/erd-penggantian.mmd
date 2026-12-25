@@ -1,0 +1,26 @@
+erDiagram
+  direction TB
+  orders ||--o{ replacements : diganti
+  users ||--o{ replacements : dibuat
+  replacements ||--|{ replacement_items : berisi
+  products ||--o{ replacement_items : pengganti
+  replacements ||--o{ deliveries : dikirim
+  users ||--o{ sessions : login
+  replacements {
+    bigint id PK
+    bigint order_id FK
+    bigint dibuat_oleh FK
+    text status
+  }
+  replacement_items {
+    bigint replacement_id FK
+    bigint product_id FK
+    numeric jumlah
+    numeric kembali_layak
+    numeric kembali_rusak
+  }
+  sessions {
+    bigint user_id FK
+    text token_hash UK
+    timestamptz kedaluwarsa
+  }

@@ -11,7 +11,8 @@ ingatkan_bon_hari = 3     # draf pengingat dibuat sekian hari sebelum jatuh temp
 jeda_pengingat_hari = 7   # jarak minimum antar pengingat untuk bon yang sama
 
 [ongkir]
-# ongkir = dasar + per_kg x berat total. Admin bisa mengubahnya per order.
+# ongkir = dasar + per_kg x berat total. Ini tarif bawaan: begitu admin mengaturnya lewat PUT /api/ongkir,
+# angka di sini tidak dipakai lagi. Admin juga bisa mengubah ongkir per order.
 dasar = 20000
 per_kg = 50
 

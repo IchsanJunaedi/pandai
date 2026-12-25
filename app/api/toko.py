@@ -65,6 +65,20 @@ def ubah_produk(id: s.Id, isi: s.ProdukUbah, admin: Admin):
         raise Galat("produk_sudah_ada", "Produk dengan nama dan merek ini sudah ada.") from None
 
 
+@router.get("/ongkir", tags=["Ongkir"], response_model=s.TarifOngkir)
+def lihat_ongkir(_: Admin):
+    """Ongkir = dasar + per_kg x berat total barang."""
+    with transaksi() as conn:
+        return order.tarif_ongkir(conn)
+
+
+@router.put("/ongkir", tags=["Ongkir"], response_model=s.TarifOngkir)
+def ubah_ongkir(isi: s.TarifOngkirBaru, admin: Admin):
+    """Berlaku untuk draf berikutnya. Ringkasan yang sudah dikirim ke customer tetap memakai ongkir lama."""
+    with transaksi() as conn:
+        return order.ubah_tarif_ongkir(conn, admin["id"], isi.dasar, isi.per_kg)
+
+
 @router.post("/stok/masuk", tags=["Produk dan stok"], response_model=s.Stok)
 def stok_masuk(isi: s.StokMasuk, admin: Admin):
     with transaksi() as conn:

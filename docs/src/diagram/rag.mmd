@@ -1,0 +1,14 @@
+flowchart TB
+  A[Berkas pengetahuan JSON dan Markdown] --> C[Potong per topik, ubah jadi vektor]
+  C --> D[(documents)]
+  Q([Pertanyaan yang sudah dirapikan AI]) --> F[Kemiripan makna]
+  Q --> G[Kecocokan kata BM25]
+  D --> F
+  D --> G
+  F --> H[Gabungkan peringkat]
+  G --> H
+  H --> I(Melewati salah satu batas?):::putus
+  I -- tidak ada --> J([Dinyatakan belum tahu])
+  I -- ada --> K[Buang yang jauh di bawah hasil terbaik]
+  K --> L([Potongan dikirim ke model])
+  classDef putus stroke-width:3px,stroke:#222

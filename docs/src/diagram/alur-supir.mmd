@@ -1,0 +1,13 @@
+flowchart TB
+  A([Menerima tugas lewat WhatsApp]) --> B[Melihat tugas, alamat, dan jadwal]
+  B --> C[Menandai berangkat]
+  C --> D(Barang sampai?):::putus
+  D -- ya --> E[Mengunggah foto bukti]
+  D -- tidak --> F[Melaporkan gagal dengan alasan]
+  E --> G(Admin memeriksa):::putus
+  F --> H(Keputusan admin):::putus
+  G -- diterima --> I([Selesai])
+  G -- ditolak --> H
+  H -- kirim ulang --> J([Dijadwalkan lagi])
+  H -- batal, jika belum lunas --> K([Batal, stok dilepas])
+  classDef putus stroke-width:3px,stroke:#222

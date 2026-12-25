@@ -1,0 +1,17 @@
+flowchart TB
+  A([Pesan teks masuk]) --> B[Siapkan aturan, riwayat, dan keadaan pelanggan]
+  B --> C[Kirim ke model bahasa]
+  C --> D(Model meminta alat?):::putus
+  D -- ya --> E[Kode memeriksa isian]
+  E --> F[Kode menjalankan alat dan mencatatnya]
+  F --> G(Batas tercapai?):::putus
+  G -- belum --> C
+  D -- tidak --> H(Nominal tanpa sumber?):::putus
+  H -- ada, pertama kali --> I[Tegur model]
+  I --> C
+  H -- ada lagi --> J[Minta maaf, teruskan ke admin]
+  G -- ya --> J
+  H -- tidak ada --> K[Tempel ringkasan atau catatan]
+  K --> L([Balasan masuk antrean kirim])
+  J --> L
+  classDef putus stroke-width:3px,stroke:#222

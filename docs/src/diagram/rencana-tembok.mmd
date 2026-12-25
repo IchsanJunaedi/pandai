@@ -1,0 +1,15 @@
+flowchart TB
+  A([Minta disiapkan bahan tembok]) --> B[AI menyusun langkah dan alasannya]
+  B --> C[lengkapi_data]
+  C --> D[hitung_bahan]
+  D --> E(cek_stok):::putus
+  E -- cukup --> G(sesuaikan_budget):::putus
+  E -- kurang --> F[AI menyusun versi baru: cari_pengganti]
+  F --> G
+  G -- masuk anggaran --> H[buat_draf]
+  G -- lewat --> I[Pelanggan memilih: lewati anggaran atau ganti jenis bata]
+  I --> J[AI menyusun versi baru]
+  J --> D
+  J --> H
+  H --> K([Pelanggan SETUJU, lalu admin memutuskan])
+  classDef putus stroke-width:3px,stroke:#222

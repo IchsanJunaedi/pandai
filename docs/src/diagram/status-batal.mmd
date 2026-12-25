@@ -1,0 +1,8 @@
+flowchart LR
+  A[draf] --> X([batal])
+  B[menunggu_admin] --> X
+  C[menunggu_bayar] --> X
+  D[cek_bayar] --> X
+  E[disiapkan] --> X
+  G[cek_bukti] --> X
+  X -->|uang telat masuk| H[disiapkan]

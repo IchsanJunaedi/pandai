@@ -1,0 +1,23 @@
+erDiagram
+  direction TB
+  customers ||--o{ debts : berutang
+  orders ||--o| debts : menjadi
+  debts ||--o{ debt_payments : dicicil
+  debts ||--o{ reminders : diingatkan
+  debts {
+    bigint id PK
+    bigint customer_id FK
+    bigint order_id FK
+    bigint sisa
+    date jatuh_tempo
+  }
+  debt_payments {
+    bigint debt_id FK
+    bigint jumlah
+    bigint user_id FK
+  }
+  reminders {
+    bigint debt_id FK
+    text isi_draf
+    text status
+  }

@@ -1,0 +1,25 @@
+erDiagram
+  direction TB
+  customers ||--o{ rencana : meminta
+  customers |o--o{ agent_logs : dilayani
+  orders |o--o{ rencana : dihasilkan
+  rencana ||--|{ rencana_langkah : terdiri
+  agent_logs |o--o{ rencana_langkah : membuktikan
+  agent_logs {
+    bigint id PK
+    bigint customer_id FK
+    text tool
+    jsonb hasil
+  }
+  rencana {
+    bigint id PK
+    bigint customer_id FK
+    bigint order_id FK
+    text status
+  }
+  rencana_langkah {
+    bigint rencana_id FK
+    bigint agent_log_id FK
+    text jenis
+    text status
+  }

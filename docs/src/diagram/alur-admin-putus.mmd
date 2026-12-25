@@ -1,0 +1,12 @@
+flowchart TB
+  A([Notifikasi pesanan baru]) --> B(Keputusan):::putus
+  B -- tolak --> T([Batal])
+  B -- ubah --> U[Kembali ke draf]
+  B -- setujui --> C(Transfer?):::putus
+  C -- ya --> D(Bukti cocok dengan mutasi?):::putus
+  D -- tidak --> E[Minta bukti baru]
+  E --> D
+  D -- ya --> F[Tandai lunas]
+  C -- tidak --> G([Siapkan barang])
+  F --> G
+  classDef putus stroke-width:3px,stroke:#222

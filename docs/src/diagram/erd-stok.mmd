@@ -1,0 +1,26 @@
+erDiagram
+  direction TB
+  products ||--|| stocks : punya
+  products ||--o{ stock_movements : bergerak
+  products ||--o{ restock_suggestions : disarankan
+  products {
+    bigint id PK
+    text nama
+    text merek
+  }
+  stocks {
+    bigint product_id FK
+    numeric jumlah_fisik
+    numeric jumlah_ditahan
+    numeric stok_minimum
+  }
+  stock_movements {
+    bigint product_id FK
+    text jenis
+    numeric jumlah
+  }
+  restock_suggestions {
+    bigint product_id FK
+    numeric jumlah_saran
+    text status
+  }

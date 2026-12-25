@@ -1,0 +1,22 @@
+sequenceDiagram
+  participant P as Pelanggan
+  participant A as Agen AI
+  participant K as Kode dan database
+  participant M as Admin
+  P->>A: Tanya barang dan jumlah
+  A->>K: Cari produk, cek stok dan harga
+  K-->>A: Data terkini
+  A-->>P: Jawaban
+  P->>A: Pesan, cara bayar, alamat
+  A->>K: Buat draf
+  K-->>P: Ringkasan resmi (ditulis kode)
+  P->>A: SETUJU
+  A->>K: Minta konfirmasi
+  K->>K: Periksa persetujuan, harga, dan stok
+  K->>M: Pesanan baru menunggu keputusan
+  M->>K: Setujui
+  K-->>P: Tagihan dengan nominal unik
+  P->>K: Unggah bukti lewat tautan
+  K->>M: Cocokkan mutasi
+  M->>K: Tandai lunas
+  K-->>P: Pembayaran diterima

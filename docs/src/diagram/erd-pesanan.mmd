@@ -1,0 +1,48 @@
+erDiagram
+  direction TB
+  customers ||--o{ orders : memesan
+  orders ||--|{ order_items : berisi
+  products ||--o{ order_items : dipesan
+  orders ||--o| payments : ditagih
+  orders ||--o{ deliveries : dikirim
+  users ||--o{ deliveries : mengantar
+  customers {
+    bigint id PK
+    text nomor_wa UK
+    bigint limit_bon
+  }
+  orders {
+    bigint id PK
+    bigint customer_id FK
+    text status
+    bigint total
+  }
+  order_items {
+    bigint order_id FK
+    bigint product_id FK
+    numeric jumlah
+    bigint harga_satuan
+  }
+  payments {
+    bigint order_id FK
+    bigint nominal
+    text status
+    text ref_mutasi UK
+  }
+  deliveries {
+    bigint order_id FK
+    bigint supir_id FK
+    timestamptz jadwal
+    text status
+  }
+  products {
+    bigint id PK
+    text nama
+    text merek
+    bigint harga
+  }
+  users {
+    bigint id PK
+    text username UK
+    text role
+  }

@@ -1,0 +1,13 @@
+flowchart TB
+  A([draf]) -->|pelanggan SETUJU| B[menunggu_admin]
+  B -->|diubah admin| A
+  B -->|setuju, transfer| C[menunggu_bayar]
+  C -->|bukti masuk| D[cek_bayar]
+  D -->|bukti ditolak| C
+  D -->|lunas| E[disiapkan]
+  B -->|setuju, bon atau di toko| E
+  E -->|supir berangkat| F[dikirim]
+  F -->|bukti atau laporan gagal| G[cek_bukti]
+  G -->|kirim ulang| E
+  G -->|diterima| H([selesai])
+  E -->|ambil sendiri| H

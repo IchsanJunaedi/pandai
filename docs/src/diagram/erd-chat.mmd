@@ -1,0 +1,16 @@
+erDiagram
+  direction TB
+  customers ||--o{ chat_messages : menulis
+  customers |o--o{ notifications : dibicarakan
+  chat_messages {
+    bigint customer_id FK
+    text arah
+    text isi
+    text status_proses
+  }
+  notifications {
+    bigint customer_id FK
+    text jenis
+    text isi
+    text status_kirim
+  }

@@ -1,0 +1,12 @@
+flowchart TB
+  G[Hitung fisik barang] --> G2(Sesuai?):::putus
+  G2 -- tidak --> S[Stok opname dulu]
+  S --> G
+  G2 -- ya --> H(Diantar?):::putus
+  H -- tidak --> I[Serahkan barang di toko]
+  H -- ya --> J[Pilih supir dan jadwal]
+  J --> K(Periksa foto bukti kirim):::putus
+  K -- gagal, kirim ulang --> G
+  K -- diterima --> L([Selesai])
+  I --> L
+  classDef putus stroke-width:3px,stroke:#222

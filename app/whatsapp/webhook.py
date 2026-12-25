@@ -87,10 +87,14 @@ async def webhook(secret: str, req: Request):
     return {"ok": True}
 
 
+def samarkan_jalur(teks: str) -> str:
+    return re.sub(r"(/webhook/fonnte/|/bayar/)[^\s?]+", r"\1***", teks)
+
+
 class SamarkanSecret(logging.Filter):
-    """Secret ada di URL, jadi jangan sampai tertulis di access log uvicorn."""
+    """Secret webhook dan token link upload ada di URL, jadi jangan sampai tertulis di access log uvicorn."""
 
     def filter(self, r: logging.LogRecord) -> bool:
         if isinstance(r.args, tuple):
-            r.args = tuple(re.sub(r"(/webhook/fonnte/)[^\s?]+", r"\1***", a) if isinstance(a, str) else a for a in r.args)
+            r.args = tuple(samarkan_jalur(a) if isinstance(a, str) else a for a in r.args)
         return True

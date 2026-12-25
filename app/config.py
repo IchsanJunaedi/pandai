@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 AKAR = Path(__file__).resolve().parent.parent
@@ -30,10 +31,19 @@ class Pengaturan(BaseSettings):
     info_rekening: str = ""
     qris_url: str = ""
     frontend_origin: str = "http://localhost:3000"
+    public_base_url: str = ""  # kosong = tagihan tanpa link upload
     admin_password: str = ""
     supir_password: str = ""
     sheets_webhook_url: str = ""
     sheets_webhook_secret: str = ""
+
+    @field_validator("public_base_url")
+    @classmethod
+    def _wajib_https(cls, x: str) -> str:
+        x = x.strip().rstrip("/")
+        if x and not x.startswith(("https://", "http://localhost", "http://127.0.0.1")):
+            raise ValueError("PUBLIC_BASE_URL harus diawali https://")
+        return x
 
 
 @lru_cache

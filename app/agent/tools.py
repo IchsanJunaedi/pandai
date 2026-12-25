@@ -13,6 +13,7 @@ from app.agent import kebutuhan, penjaga
 from app.format import angka, bulat, rupiah
 from app.galat import Galat
 from app.orders import service as order
+from app.payments import link
 from app.rag.cari import cari
 from app.whatsapp import notifikasi
 
@@ -198,7 +199,8 @@ def _langkah_berikutnya(o: dict) -> str:
         return "Setelah admin menyetujui, barang disiapkan. Customer dikabari saat siap diambil, lalu membayar di toko."
     akhir = "diantar" if o["pengambilan"] == "antar" else "customer dikabari saat siap diambil"
     if o["metode_bayar"] == "transfer":
-        return ("Setelah admin menyetujui, tagihan dikirim lewat chat ini. Customer transfer dan mengirim foto buktinya. "
+        bukti = "mengunggah foto buktinya lewat link di tagihan itu" if link.aktif() else "mengirim foto buktinya"
+        return (f"Setelah admin menyetujui, tagihan dikirim lewat chat ini. Customer transfer dan {bukti}. "
                 f"Setelah admin memastikan uangnya masuk, barang disiapkan, lalu {akhir}.")
     return f"Setelah admin menyetujui bonnya, barang disiapkan, lalu {akhir}."
 

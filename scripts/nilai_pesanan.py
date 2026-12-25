@@ -235,7 +235,7 @@ def main() -> None:
     server(f"CREATE DATABASE {nama}")
     foto, alat = [], Alat()
     try:
-        os.environ.update(DATABASE_URL=f"{dasar}/{nama}", WA_MODE="simulasi")
+        os.environ.update(DATABASE_URL=f"{dasar}/{nama}", WA_MODE="simulasi", PUBLIC_BASE_URL="")
         from fastapi.testclient import TestClient
 
         from app import ai

@@ -256,6 +256,8 @@ class Pembayaran(BaseModel):
     nominal_masuk: int | None
     status: str
     bukti_path: str | None = Field(description="Buka lewat GET /api/files/{path}")
+    link_kedaluwarsa: datetime | None = Field(description="Batas berlaku link upload bukti; null kalau tanpa link")
+    link_percobaan: int = Field(description="Jumlah upload lewat link saat ini, termasuk yang gagal")
     ref_mutasi: str | None
     diverifikasi_oleh: int | None
     lunas_pada: datetime | None

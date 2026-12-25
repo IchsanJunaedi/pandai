@@ -4,7 +4,8 @@ import pytest
 
 def test_migrasi_hanya_sekali(skema):
     from migrations.jalankan import jalankan
-    assert skema == ["001_awal.sql", "002_batal_dan_penggantian.sql", "003_rag_json.sql"]
+    assert skema == ["001_awal.sql", "002_batal_dan_penggantian.sql", "003_rag_json.sql",
+                     "004_link_bukti.sql"]
     assert jalankan() == []
 
 

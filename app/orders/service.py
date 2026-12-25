@@ -152,7 +152,8 @@ def setujui(conn, admin_id: int, order_id: int) -> dict:
         o = pindah(conn, o, "menunggu_bayar", aktor, disetujui_pada=kini, kode_unik=kode)
         nominal = o["total"] + kode
         conn.execute("INSERT INTO payments (order_id, nominal, status) VALUES (%s,%s,'menunggu')", (order_id, nominal))
-        pesan = nota.tagihan(o, nominal)
+        from app.payments import link  # di sini supaya tidak impor melingkar
+        pesan = nota.tagihan(o, nominal, link.buat(conn, order_id))
     else:
         o = pindah(conn, o, "disiapkan", aktor, disetujui_pada=kini)
         pesan = f"Order #{o['id']} disetujui dan sedang disiapkan. Total {rupiah(o['total'])}, " \

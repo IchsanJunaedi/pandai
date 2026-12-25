@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from app.api import akun, laporan, orders, penggantian, simulasi, supir, toko
+from app.api import akun, bayar, laporan, orders, penggantian, simulasi, supir, toko
 from app.api.skema import Error
 from app.config import pengaturan
 from app.galat import Galat
@@ -53,7 +53,8 @@ def buat_app() -> FastAPI:
     @app.middleware("http")
     async def batasi_ukuran(req: Request, lanjut):
         panjang = req.headers.get("content-length", "")
-        if panjang.isdigit() and int(panjang) > MAKS_REQUEST:
+        # Halaman upload membatasi ukurannya sendiri, supaya customer mendapat halaman HTML dan bukan JSON.
+        if panjang.isdigit() and int(panjang) > MAKS_REQUEST and not req.url.path.startswith("/bayar/"):
             return _error(413, "file_terlalu_besar", "Permintaan terlalu besar.")
         return await lanjut(req)
 
@@ -72,7 +73,7 @@ def buat_app() -> FastAPI:
 
     @app.exception_handler(Exception)
     async def _(req, e: Exception):
-        log.exception("Kesalahan tak terduga di %s", req.url.path)
+        log.exception("Kesalahan tak terduga di %s", webhook.samarkan_jalur(req.url.path))
         return _error(500, "kesalahan_server", "Terjadi kesalahan di server.")
 
     api = APIRouter(prefix="/api")
@@ -80,6 +81,7 @@ def buat_app() -> FastAPI:
         api.include_router(r.router)
     app.include_router(api)
     app.include_router(webhook.router)
+    app.include_router(bayar.router)
 
     @app.get("/sehat", tags=["Sistem"])
     def sehat():

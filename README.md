@@ -85,6 +85,7 @@ ucapan bot tetap perlu dibaca:
 | `RAG_BATAS_KEMIRIPAN`, `RAG_BATAS_KATA` | Hasil hitungan `scripts/nilai_rag.py`, lihat bagian RAG |
 | `WA_MODE` | `simulasi` (tidak mengirim apa pun) atau `fonnte` |
 | `FONNTE_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_WA` | Wajib kalau `WA_MODE=fonnte`. Nomor ditulis `62...` |
+| `PUBLIC_BASE_URL` | Alamat publik server (https) untuk link upload bukti bayar. Kosong = tagihan tanpa link |
 | `LOG_PAYLOAD_WEBHOOK` | `true` sementara saja, untuk melihat payload Fonnte asli di log |
 | `INFO_REKENING`, `QRIS_URL` | Tampil di tagihan customer, tidak pernah dikirim ke LLM |
 | `FRONTEND_ORIGIN` | Origin untuk CORS, pisahkan dengan koma |
@@ -133,6 +134,25 @@ draf -> menunggu_admin -> menunggu_bayar -> cek_bayar -> disiapkan -> dikirim ->
 | cek_bayar -> menunggu_bayar | Bukti bayar ditolak |
 | cek_bukti -> disiapkan atau batal | Gagal kirim |
 | batal -> disiapkan | Uang masuk setelah batal dan stoknya masih ada |
+
+### Link upload bukti bayar
+
+Paket Fonnte tanpa lampiran tidak meneruskan foto. Kalau `PUBLIC_BASE_URL` diisi, tagihan memuat link `/bayar/<token>`:
+halaman HTML sederhana tanpa login yang hanya menampilkan nomor order dan nominal.
+
+- Upload hanya memindahkan order ke `cek_bayar` dan mengabari admin. Yang menentukan lunas tetap admin.
+- Link berlaku `batas_jam`, untuk satu order, maksimal 10 percobaan, dan hanya selama order `menunggu_bayar`.
+- JPG atau PNG, maksimal 15 MB. Gambarnya dibuka lalu disimpan ulang sebagai JPEG, jadi lokasi dan data EXIF hilang.
+  HEIC (iPhone) ditolak dengan petunjuk mengirim screenshot; Safari biasanya sudah mengubahnya ke JPEG sendiri.
+- Ditolak admin: customer mendapat link baru dan link lama mati.
+
+| Untuk dashboard admin | Kegunaan |
+|---|---|
+| `GET /orders?status=cek_bayar` | Daftar yang perlu diperiksa |
+| `GET /orders/{id}` | `pembayaran.bukti_path`, `nominal`, `link_kedaluwarsa`, `link_percobaan` |
+| `GET /files/{bukti_path}` | Fotonya, wajib token admin |
+| `POST /orders/{id}/pembayaran/lunas` atau `tolak` | Keputusan setelah mencocokkan foto dan mutasi |
+| `POST /orders/{id}/pembayaran/link` | Kirim link baru kalau yang lama hilang atau kedaluwarsa |
 
 ### Pembatalan oleh customer
 

@@ -27,12 +27,14 @@ def ringkasan(conn, o: dict) -> str:
             f"Balas SETUJU #{o['id']} kalau sudah benar. Setelah itu admin akan memeriksa pesanan.")
 
 
-def tagihan(o: dict, nominal: int) -> str:
+def tagihan(o: dict, nominal: int, link: str | None = None) -> str:
     p = pengaturan()
     qris = f"\nQRIS: {p.qris_url}" if p.qris_url else ""
+    jam = aturan_toko()["waktu"]["batas_jam"]
+    bukti = (f"Setelah membayar, unggah foto buktinya di link ini (berlaku {jam} jam, jangan dibagikan):\n{link}" if link else
+             "Setelah membayar, kirim foto buktinya ke sini.")
     return (f"Order #{o['id']} disetujui.\nMohon transfer TEPAT {rupiah(nominal)} "
-            f"(sudah termasuk kode unik {o['kode_unik']}).\n{p.info_rekening}{qris}\n\n"
-            "Setelah membayar, kirim foto buktinya ke sini.")
+            f"(sudah termasuk kode unik {o['kode_unik']}).\n{p.info_rekening}{qris}\n\n{bukti}")
 
 
 def nota(conn, o: dict) -> str:

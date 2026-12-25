@@ -12,6 +12,7 @@ from app.berkas import simpan_foto
 from app.db import transaksi
 from app.galat import Galat
 from app.orders import nota
+from app.payments import link
 from app.payments import service as bayar
 from app.whatsapp import notifikasi
 from app.whatsapp.media import unduh
@@ -127,8 +128,10 @@ def _tanpa_file(cid: int) -> None:
         nomor = conn.execute("SELECT nomor_wa FROM customers WHERE id=%s", (cid,)).fetchone()["nomor_wa"]
         notifikasi.ke_admin(conn, "foto_customer", f"Customer {nomor} mengirim foto atau lampiran yang tidak bisa dibuka "
                             f"sistem. Lihat langsung di WhatsApp.{info}", cid)
+        saran = " Kalau itu bukti transfer, unggah lewat link di pesan tagihan supaya langsung tercatat." \
+            if order and link.aktif() else ""
         loop.kirim_balasan(conn, cid, "Kiriman Anda sudah masuk ke WhatsApp toko dan admin sudah kami kabari untuk "
-                                      "mengeceknya.")
+                                      f"mengeceknya.{saran}")
 
 
 def _nota(cid: int, nomor: str | None) -> None:

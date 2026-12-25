@@ -64,9 +64,11 @@ def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list]:
         keadaan = rencana.ringkas(conn, r) if r else None
     k.rencana = bool(keadaan)
     k.tembok = k.rencana or tools.soal_tembok([r["isi"] for r in riwayat if r["arah"] == "masuk"])
-    pesan = [{"role": "system", "content": prompt.sistem(draf, batal, k.tembok, keadaan)}]
+    pesan = [{"role": "system", "content": prompt.sistem(k.tembok)}]
     pesan += [{"role": "user" if r["arah"] == "masuk" else "assistant", "content": penjaga.samarkan(r["isi"])[:2000]}
               for r in riwayat]
+    if isi := prompt.keadaan(draf, batal, keadaan):
+        pesan.insert(max(len(pesan) - 1, 1), {"role": "system", "content": isi})
     return pesan, [r["isi"] for r in riwayat if r["arah"] == "keluar"] + ([keadaan] if keadaan else [])
 
 

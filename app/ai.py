@@ -2,6 +2,7 @@
 
 Chat lewat API yang kompatibel dengan OpenAI. Embedding dihitung di komputer ini, tanpa API.
 """
+import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -10,6 +11,7 @@ from openai import OpenAI
 
 from app.config import pengaturan
 
+log = logging.getLogger("pandai.token")
 DIMENSI = 384  # harus sama dengan kolom documents.embedding
 DIMENSI_MODEL = {"intfloat/multilingual-e5-small": 384, "intfloat/multilingual-e5-base": 768}
 FOLDER_MODEL = Path.home() / ".cache" / "fastembed"
@@ -40,9 +42,22 @@ def embed(teks: list[str], awalan: Literal["passage", "query"], model: str | Non
     return [v.tolist() for v in m.embed([f"{awalan}: {t}" for t in teks])]
 
 
+def token_cache(pakai) -> int | None:
+    """Token masuk yang diambil dari cache penyedia. None kalau penyedia tidak melaporkannya."""
+    rinci = getattr(pakai, "prompt_tokens_details", None)
+    for n in (getattr(pakai, "prompt_cache_hit_tokens", None), getattr(rinci, "cached_tokens", None)):
+        if n is not None:
+            return n
+    return None
+
+
 def chat(pesan: list[dict], tools: list[dict]) -> dict:
     """Mengembalikan {'isi': str, 'tool_calls': [{'id','nama','argumen'}]}."""
     r = _klien().chat.completions.create(model=pengaturan().chat_model, messages=pesan, tools=tools)
+    if r.usage:  # hanya angka, tanpa isi chat
+        cache = token_cache(r.usage)
+        log.info("masuk=%s cache=%s keluar=%s", r.usage.prompt_tokens, "tidak dilaporkan" if cache is None else cache,
+                 r.usage.completion_tokens)
     m = r.choices[0].message
     return {"isi": m.content or "", "tool_calls": [
         {"id": t.id, "nama": t.function.name, "argumen": t.function.arguments}

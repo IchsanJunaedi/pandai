@@ -166,3 +166,11 @@ def test_meteran_berhenti_sebelum_jatah_habis():
     with pytest.raises(JatahHabis):
         m()
     assert m.masuk + m.keluar == 6200 <= m.maks
+
+
+def test_dokumen_lemah_tidak_dikirim():
+    from app.rag.cari import saring
+    assert saring([]) == []
+    assert saring([(0.90, 10.0), (0.89, 1.0), (0.86, 5.0), (0.86, 1.0)]) == [0, 1, 2]   # lemah di kedua ukuran = dibuang
+    assert saring([(0.84, 0.0), (0.80, 0.0)]) == [0]
+    assert saring([(0.80, 1.0), (0.90, 10.0)]) == [0, 1]                                # peringkat pertama selalu ikut

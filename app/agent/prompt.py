@@ -43,14 +43,21 @@ ATURAN_RENCANA = """
 - Jangan bilang suatu langkah selesai kecuali hasil tool berstatus selesai. Sampaikan perubahan rencana dan alasannya."""
 
 
-def sistem(draf: list[int], batal: list[int], tembok: bool = False, rencana: dict | None = None) -> str:
-    teks = SISTEM.format(nama_toko=aturan_toko()["nama_toko"]) + ATURAN_KETIKAN + (ATURAN_RENCANA if tembok else "")
+def sistem(tembok: bool = False) -> str:
+    """Hanya isi yang tetap. Penyedia LLM memberi harga lebih murah untuk awalan yang sama dengan panggilan sebelumnya,
+    jadi apa pun yang berubah per customer atau per pesan harus masuk keadaan(), bukan ke sini."""
+    return SISTEM.format(nama_toko=aturan_toko()["nama_toko"]) + ATURAN_KETIKAN + (ATURAN_RENCANA if tembok else "")
+
+
+def keadaan(draf: list[int], batal: list[int], rencana: dict | None = None) -> str:
+    """Keadaan customer saat ini, ditaruh tepat sebelum pesan terbarunya. Kosong kalau tidak ada."""
+    bagian = []
     if draf:
-        teks += "\n\nDraf yang ringkasannya sudah dikirim dan menunggu persetujuan customer: " + \
-                ", ".join(f"#{i}" for i in draf) + "."
+        bagian.append("Draf yang ringkasannya sudah dikirim dan menunggu persetujuan customer: " +
+                      ", ".join(f"#{i}" for i in draf) + ".")
     if batal:
-        teks += "\n\nOrder yang sudah ditanyakan kepastian batalnya: " + ", ".join(f"#{i}" for i in batal) + "."
+        bagian.append("Order yang sudah ditanyakan kepastian batalnya: " + ", ".join(f"#{i}" for i in batal) + ".")
     if rencana:
-        teks += "\n\nRencana tembok bata yang sedang berjalan (data dari sistem): " + \
-                json.dumps(rencana, ensure_ascii=False, default=str)
-    return teks
+        bagian.append("Rencana tembok bata yang sedang berjalan (data dari sistem): " +
+                      json.dumps(rencana, ensure_ascii=False, default=str))
+    return "\n\n".join(bagian)

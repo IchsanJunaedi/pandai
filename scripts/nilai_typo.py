@@ -17,6 +17,7 @@ from datetime import datetime
 
 import psycopg
 
+from app import ai
 from app.config import AKAR, Pengaturan
 
 CADANGAN = 6000  # perkiraan atas satu panggilan; dipesan dulu supaya panggilan paralel tidak menembus jatah
@@ -31,7 +32,7 @@ class Meteran:
 
     def __init__(self, panggil, maks: int):
         self.panggil, self.maks = panggil, maks
-        self.masuk = self.keluar = self.dipesan = self.panggilan = self.ditolak = 0
+        self.cache = self.masuk = self.keluar = self.dipesan = self.panggilan = self.ditolak = 0
         self.kunci = threading.Lock()
 
     def __call__(self, **k):
@@ -46,6 +47,7 @@ class Meteran:
                 self.panggilan += 1
                 self.masuk += r.usage.prompt_tokens
                 self.keluar += r.usage.completion_tokens
+                self.cache += ai.token_cache(r.usage) or 0
             return r
         finally:
             with self.kunci:
@@ -54,10 +56,9 @@ class Meteran:
 
 def nilai_pencarian(x: dict, id_judul: dict) -> tuple[bool, str]:
     """Satu panggilan LLM, lalu query yang ditulisnya dijalankan lewat cari_produk yang asli."""
-    from app import ai
     from app.agent import prompt, tools
     from app.db import transaksi
-    r = ai.chat([{"role": "system", "content": prompt.sistem([], [])}, {"role": "user", "content": x["tanya"]}],
+    r = ai.chat([{"role": "system", "content": prompt.sistem()}, {"role": "user", "content": x["tanya"]}],
                 tools.definisi())
     query = [json.loads(t["argumen"])["pertanyaan"] for t in r["tool_calls"] if t["nama"] == "cari_produk"]
     produk, dokumen = set(), set()
@@ -101,7 +102,6 @@ def main() -> None:
     admin(f"CREATE DATABASE {nama}")
     try:
         os.environ.update(DATABASE_URL=f"{dasar}/{nama}", WA_MODE="simulasi")
-        from app import ai
         from app.agent import prompt
         from app.db.seed import seed
         from app.rag.ingest import baca, ingest

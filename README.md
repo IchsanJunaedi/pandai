@@ -74,6 +74,14 @@ ucapan bot tetap perlu dibaca:
 .venv/bin/python -m scripts.nilai_pesanan --maks-token 300000
 ```
 
+## Hemat token
+
+- Aturan sistem dan daftar tool selalu sama di awal prompt; keadaan customer ditaruh di belakang. Dengan begitu cache
+  penyedia LLM (kalau didukung) bisa dipakai ulang. Jangan menaruh isi yang berubah-ubah di `prompt.sistem()`.
+- Tool rencana hanya dikirim kalau percakapannya soal tembok.
+- Dokumen RAG yang jauh di bawah hasil terbaik tidak dikirim. Batasnya di `app/rag/cari.py`; periksa dengan `nilai_rag`.
+- Tiap panggilan LLM mencatat `pandai.token: masuk=... cache=... keluar=...` di log, tanpa isi chat.
+
 ## Isi .env
 
 | Nama | Keterangan |

@@ -372,11 +372,20 @@ def soal_tembok(teks: list[str]) -> bool:
     return any(_SOAL_TEMBOK.search(t) for t in teks)
 
 
-def _tanpa_judul(x):
-    """Pydantic menambah "title" di tiap field; tidak berguna untuk LLM dan memakan token."""
-    if isinstance(x, dict):
-        return {k: _tanpa_judul(v) for k, v in x.items() if not (k == "title" and isinstance(v, str))}
-    return [_tanpa_judul(v) for v in x] if isinstance(x, list) else x
+_TIDAK_PERLU = {"title", "additionalProperties", "maximum", "maxLength"}
+
+
+def _ringkas(x):
+    """Skema untuk LLM tanpa bagian yang hanya memakan token. Batasnya tetap diperiksa Pydantic saat tool dijalankan."""
+    if isinstance(x, list):
+        return [_ringkas(v) for v in x]
+    if not isinstance(x, dict):
+        return x
+    if {"type": "null"} in x.get("anyOf", []):  # isian opsional: cukup tidak masuk daftar required
+        isi = [v for v in x["anyOf"] if v != {"type": "null"}]
+        x = {k: v for k, v in x.items() if k not in ("anyOf", "default")} | (isi[0] if len(isi) == 1 else {"anyOf": isi})
+    return {k: ({n: _ringkas(v) for n, v in x[k].items()} if k in ("properties", "$defs") else _ringkas(v))
+            for k, v in x.items() if k not in _TIDAK_PERLU}
 
 
 def definisi(rencana: bool = True) -> list[dict]:
@@ -386,8 +395,13 @@ def definisi(rencana: bool = True) -> list[dict]:
         if nama in TOOL_RENCANA and not rencana:
             continue
         parameter = skema.model_json_schema()
-        if nama in TOOL_RENCANA:
-            parameter = _tanpa_judul(parameter)
+        parameter = _ringkas(parameter)
+        if nama in TOOL_RENCANA - {"buat_rencana"}:  # isian lengkapnya cukup ditulis sekali, di buat_rencana
+            del parameter["$defs"]["DataRencana"]
+            parameter["properties"]["data"] = {"type": "object", "description":
+                                               "Isiannya sama dengan data di buat_rencana: " + ", ".join(DataRencana.model_fields)}
+            if not parameter["$defs"]:
+                del parameter["$defs"]
         hasil.append({"type": "function", "function": {
             "name": nama, "description": parameter.pop("description"), "parameters": parameter}})
     return hasil

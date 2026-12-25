@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -240,3 +242,42 @@ def test_penjaga():
         assert not penjaga.harga_karangan(aman, s), aman
     for karangan in ("Rp1.000", "Rp1000", "1 ribu", "67.500", "1,5 juta"):
         assert penjaga.harga_karangan(karangan, s), karangan
+
+
+def test_skema_tool_ringkas_tapi_lengkap():
+    for d in tools.definisi():
+        nama, p = d["function"]["name"], d["function"]["parameters"]
+        asli = tools.TOOLS[nama][1].model_json_schema()
+        assert set(p["properties"]) == set(asli["properties"]) and p.get("required") == asli.get("required")
+        assert '"null"' not in json.dumps(p) and "additionalProperties" not in json.dumps(p)
+    d = {x["function"]["name"]: x["function"]["parameters"] for x in tools.definisi()}
+    data = d["buat_rencana"]["$defs"]["DataRencana"]["properties"]
+    assert set(data) == set(tools.DataRencana.model_fields) and data["jenis_bata"]["enum"] == ["bata_merah", "bata_ringan"]
+    assert all(n in d["jalankan_langkah"]["properties"]["data"]["description"] for n in data)
+    assert "LangkahRencana" in d["ubah_rencana"]["$defs"] and "description" in d["cek_stok_harga"]["$defs"]["ItemCek"]["properties"]["jumlah"]
+
+
+def test_awalan_prompt_tetap_sama_saat_keadaan_berubah(chat):
+    """Awalan yang berubah membuat cache penyedia LLM tidak terpakai."""
+    chat.kirim("semen garudaku 10 sak ambil sendiri", [("buat_draf_order", {
+        "items": [{"product_id": 1, "jumlah": 10}], "metode_bayar": "toko", "pengambilan": "ambil"})], "Ini ringkasannya.")
+    awal = json.loads(chat.llm.dilihat[0])
+    chat.kirim("jam buka berapa?", "Belum tahu.")
+    lanjut = json.loads(chat.llm.dilihat[0])
+    assert lanjut[:len(awal)] == awal                       # termasuk pesan pertama customer
+    assert lanjut[-1]["content"] == "jam buka berapa?" and lanjut[-2]["role"] == "system" and "#1" in lanjut[-2]["content"]
+
+
+def test_token_dicatat_tanpa_isi_chat(monkeypatch, caplog):
+    from types import SimpleNamespace as N
+
+    from app import ai
+    for pakai, harap in ((N(prompt_tokens=900, completion_tokens=20, prompt_cache_hit_tokens=800), "cache=800"),
+                         (N(prompt_tokens=900, completion_tokens=20, prompt_tokens_details=N(cached_tokens=0)), "cache=0"),
+                         (N(prompt_tokens=900, completion_tokens=20), "cache=tidak dilaporkan"), (None, "")):
+        r = N(usage=pakai, choices=[N(message=N(content="rahasia", tool_calls=None))])
+        monkeypatch.setattr(ai, "_klien", lambda: N(chat=N(completions=N(create=lambda **k: r))))
+        caplog.clear()
+        with caplog.at_level("INFO", "pandai.token"):
+            assert ai.chat([{"role": "user", "content": "rahasia"}], [])["isi"] == "rahasia"
+        assert harap in caplog.text and "rahasia" not in caplog.text

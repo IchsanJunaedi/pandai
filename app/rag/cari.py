@@ -14,6 +14,7 @@ from app.config import pengaturan
 
 K = 5
 K1, B = 1.2, 0.75  # nilai baku BM25
+SELISIH_MIRIP, RASIO_KATA = 0.015, 0.4  # dipilih dari bagian kalibrasi evaluasi/pertanyaan_rag.json, lihat saring()
 RRF = 60           # nilai baku reciprocal rank fusion
 # Kata tanya dan kata sambung. Di kumpulan kecil kata ini bisa tampak langka, lalu "ada wifi di toko?" dianggap cocok.
 UMUM = set("""ada apa apaan apakah aja atau berapa bisa buat cara dan dari dengan di dimana dong ga gak gimana bagaimana ini itu
@@ -55,8 +56,18 @@ def lolos(kemiripan: float, kata: float, batas_kemiripan: float, batas_kata: flo
     return kemiripan >= batas_kemiripan or kata >= batas_kata
 
 
+def saring(skor: list[tuple[float, float]]) -> list[int]:
+    """Dari (kemiripan, skor kata) dokumen terpilih, indeks yang dikirim ke LLM. Yang jauh di bawah skor terbaik pada
+    KEDUA ukuran dibuang, karena hanya menambah token. Peringkat pertama selalu dikirim."""
+    if not skor:
+        return []
+    mirip, kata = max(m for m, _ in skor), max(w for _, w in skor)
+    return [i for i, (m, w) in enumerate(skor)
+            if i == 0 or m >= mirip - SELISIH_MIRIP or (kata > 0 and w >= RASIO_KATA * kata)]
+
+
 def cari(conn, pertanyaan: str, k: int = K) -> list[dict]:
-    """Top-k potongan terbaik yang melewati batas. Daftar kosong berarti 'belum tahu'."""
+    """Paling banyak k potongan terbaik yang melewati batas. Daftar kosong berarti 'belum tahu'."""
     v = Vector(ai.embed([pertanyaan], "query")[0]).to_text()
     dok = conn.execute("SELECT sumber, entri_id, kategori, judul, isi, status, referensi, "
                        "1 - (embedding <=> %s::vector) AS kemiripan FROM documents ORDER BY id", (v,)).fetchall()
@@ -65,4 +76,5 @@ def cari(conn, pertanyaan: str, k: int = K) -> list[dict]:
     for i in urutkan([d["kemiripan"] for d in dok], kata):
         if lolos(dok[i]["kemiripan"], kata[i], p.rag_batas_kemiripan, p.rag_batas_kata):
             hasil.append(dok[i] | {"skor_kata": kata[i]})
-    return hasil[:k]
+    hasil = hasil[:k]
+    return [hasil[i] for i in saring([(d["kemiripan"], d["skor_kata"]) for d in hasil])]

@@ -314,7 +314,7 @@ def main() -> None:
         for c in s.cek:
             if not c["lulus"]:
                 print(f"  GAGAL (langkah {c['langkah']}) {c['apa']}: {c['didapat']}")
-    print(f"\nToken: {meteran.masuk} masuk + {meteran.keluar} keluar = {meteran.masuk + meteran.keluar} dalam "
+    print(f"\nToken: {meteran.masuk} masuk ({meteran.cache} dari cache) + {meteran.keluar} keluar = {meteran.masuk + meteran.keluar} dalam "
           f"{meteran.panggilan} panggilan (batas {a.maks_token}; ditolak {meteran.ditolak})")
     if a.keluaran:
         (AKAR / a.keluaran).write_text(json.dumps([vars(s) | {"alat": None} for s in semua], ensure_ascii=False,

@@ -16,7 +16,7 @@ import numpy as np
 
 from app import ai
 from app.config import AKAR, pengaturan
-from app.rag.cari import K, lolos, skor_kata, urutkan
+from app.rag.cari import K, lolos, saring, skor_kata, urutkan
 from app.rag.ingest import baca
 
 
@@ -30,16 +30,18 @@ def wilson(x: int, n: int) -> str:
 def hitung(soal: list[dict], batas: tuple[float, float], k: int) -> dict:
     """TP: entri yang benar terambil. FP: pertanyaan tanpa jawaban tetap mendapat dokumen."""
     ada, kosong = [s for s in soal if s["jawaban"]], [s for s in soal if not s["jawaban"]]
-    tp = fp = 0
+    tp = fp = dikirim = 0
     for s in soal:
         terambil = [i for i in s["urut"] if lolos(s["mirip"][i], s["kata"][i], *batas)][:k]
+        terambil = [terambil[n] for n in saring([(s["mirip"][i], s["kata"][i]) for i in terambil])]
+        dikirim += len(terambil)
         if s["jawaban"]:
             tp += any(i in s["benar"] for i in terambil)
         else:
             fp += bool(terambil)
     # F2: recall dibobot lebih berat. Dokumen yang kurang cocok masih bisa diabaikan LLM, sedangkan entri yang tidak
     # terambil hilang sama sekali. F2 = 5TP / (5TP + 4FN + FP)
-    return {"tp": tp, "fp": fp, "n_ada": len(ada), "n_kosong": len(kosong),
+    return {"tp": tp, "fp": fp, "n_ada": len(ada), "n_kosong": len(kosong), "dokumen": dikirim / len(soal),
             "f2": 5 * tp / (5 * tp + 4 * (len(ada) - tp) + fp)}
 
 
@@ -84,7 +86,8 @@ def main() -> None:
         for nama, isi in bagian.items():
             h = hitung(isi, b, K)
             print(f"  {nama:9} F2={h['f2']:.3f}  benar terambil {wilson(h['tp'], h['n_ada'])}"
-                  f"  |  salah menganggap tahu {wilson(h['fp'], h['n_kosong'])}")
+                  f"  |  salah menganggap tahu {wilson(h['fp'], h['n_kosong'])}"
+                  f"  |  rata-rata {h['dokumen']:.1f} dokumen")
     if a.rinci:
         for s in soal:
             i = next((i for i in s["urut"] if lolos(s["mirip"][i], s["kata"][i], *batas)), None)

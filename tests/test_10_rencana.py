@@ -235,3 +235,11 @@ def test_api_rencana(chat):  # noqa: F811
     assert [x["versi"] for x in r["langkah"]] == [1] * 5 + [2] * 4 and "kolom praktis" in r["catatan"]
     assert r["langkah"][4]["alasan_ubah"] == "Lewat budget" and r["langkah"][-1]["agent_log_id"]
     assert k.get("/api/rencana/99", headers=admin).status_code == 404 and k.post("/api/rencana", headers=admin).status_code == 405
+
+
+def test_catatan_estimasi_tidak_dobel(chat):  # noqa: F811
+    r = chat.kirim("bahan tembok bata merah 20 m2", [buat(TANPA_BUDGET)], jalan(*PENUH[:2]),
+                   "Ini *ESTIMASI*, belum termasuk plester, acian, kolom praktis, besi, dan fondasi.")
+    assert r.count("kolom praktis") == 1
+    r = chat.kirim("ulang hitungannya", [ubah(*TANPA_BUDGET[1:])], jalan("hitung_bahan"), "Ini estimasi ya.")
+    assert r.count("kolom praktis") == 1        # AI tidak lengkap menulisnya, jadi kode yang menempel

@@ -148,7 +148,7 @@ class JalankanLangkah(Arg):
 
 class UbahRencana(Arg):
     """Susun ulang sisa rencana setelah ada langkah gagal atau customer mengubah keinginannya. Tulis hanya langkah yang
-    masih harus dikerjakan. Ganti jenis bata atau melewati budget hanya setelah customer memilihnya."""
+    masih harus dikerjakan. Kalau luas atau jenis bata berubah, mulai lagi dari hitung_bahan. Ganti jenis bata atau melewati budget hanya setelah customer memilihnya."""
     alasan: Annotated[str, Field(min_length=3, max_length=300)]
     data: DataRencana | None = None
     langkah: Langkah

@@ -218,6 +218,11 @@ def catatan() -> str:
             ". Pastikan ke tukang sebelum membeli.")
 
 
+def sudah_dicatat(teks: str) -> bool:
+    """AI sudah menulis ESTIMASI beserta daftar yang belum termasuk, jadi catatannya tidak perlu ditempel dua kali."""
+    return "estimasi" in teks.lower() and aturan_toko()["rencana"]["belum_termasuk"] in teks
+
+
 # --- Isi langkah: mengembalikan (status, hasil). "menunggu" berarti masih butuh jawaban customer. ---
 
 def _lengkapi_data(conn, k, r):

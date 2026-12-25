@@ -6,7 +6,7 @@ import time
 from pydantic import ValidationError
 
 from app import ai
-from app.agent import penjaga, prompt, tools
+from app.agent import penjaga, prompt, rencana, tools
 from app.db import transaksi
 from app.format import rupiah
 from app.galat import Galat
@@ -15,6 +15,7 @@ from app.whatsapp import notifikasi
 
 log = logging.getLogger("pandai.agen")
 MAKS_LANGKAH = 6
+MAKS_LANGKAH_RENCANA = 12
 MAKS_DETIK = 90
 MAKS_RIWAYAT = 12
 MAAF = "Maaf, sistem kami sedang ada kendala. Pesan Anda sudah diteruskan ke admin."
@@ -23,6 +24,7 @@ MAAF = "Maaf, sistem kami sedang ada kendala. Pesan Anda sudah diteruskan ke adm
 def _jalankan(k: tools.Konteks, nama: str, argumen: str) -> dict:
     mulai = time.monotonic()
     args = {"mentah": argumen[:2000]}
+    k.langkah_id = []
     try:
         if nama not in tools.TOOLS:
             raise Galat("tool_tidak_ada", f"Tool {nama} tidak tersedia.")
@@ -35,17 +37,22 @@ def _jalankan(k: tools.Konteks, nama: str, argumen: str) -> dict:
         hasil = {"error": "argumen_salah", "pesan": [f"{x['loc']}: {x['msg']}" for x in e.errors()][:5]}
     except Galat as e:
         hasil = {"error": e.kode, "pesan": e.pesan}
+        k.langkah_id = []  # transaksinya batal
     except Exception:
         log.exception("Tool %s gagal", nama)
         hasil = {"error": "kesalahan_internal", "pesan": "Tool gagal. Teruskan ke admin."}
+        k.langkah_id = []
     hasil = json.loads(json.dumps(hasil, default=str))
     with transaksi() as conn:  # transaksi sendiri, supaya kegagalan pun tetap tercatat
-        conn.execute("INSERT INTO agent_logs (customer_id, tool, argumen, hasil, durasi) VALUES (%s,%s,%s,%s,%s)",
-                     (k.customer_id, nama[:100], json.dumps(args), json.dumps(hasil), int((time.monotonic() - mulai) * 1000)))
+        catatan = conn.execute(
+            "INSERT INTO agent_logs (customer_id, tool, argumen, hasil, durasi) VALUES (%s,%s,%s,%s,%s) RETURNING id",
+            (k.customer_id, nama[:100], json.dumps(args), json.dumps(hasil), int((time.monotonic() - mulai) * 1000))).fetchone()
+        if k.langkah_id:
+            conn.execute("UPDATE rencana_langkah SET agent_log_id=%s WHERE id = ANY(%s)", (catatan["id"], k.langkah_id))
     return hasil
 
 
-def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list[str]]:
+def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list]:
     with transaksi() as conn:
         riwayat = conn.execute(
             "SELECT arah, isi FROM chat_messages WHERE customer_id=%s AND id <= %s AND jenis='teks' "
@@ -53,19 +60,26 @@ def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list[str
             (k.customer_id, chat_id, MAKS_RIWAYAT)).fetchall()[::-1]
         draf = tools.draf_menunggu(conn, k.customer_id, k.waktu_pesan)
         batal = tools.batal_menunggu(conn, k.customer_id, k.waktu_pesan)
-    pesan = [{"role": "system", "content": prompt.sistem(draf, batal)}]
+        r = rencana.aktif(conn, k.customer_id)
+        keadaan = rencana.ringkas(conn, r) if r else None
+    k.rencana = bool(keadaan)
+    k.tembok = k.rencana or tools.soal_tembok([r["isi"] for r in riwayat if r["arah"] == "masuk"])
+    pesan = [{"role": "system", "content": prompt.sistem(k.tembok)}]
     pesan += [{"role": "user" if r["arah"] == "masuk" else "assistant", "content": penjaga.samarkan(r["isi"])[:2000]}
               for r in riwayat]
-    return pesan, [r["isi"] for r in riwayat if r["arah"] == "keluar"]
+    if isi := prompt.keadaan(draf, batal, keadaan):
+        pesan.insert(max(len(pesan) - 1, 1), {"role": "system", "content": isi})
+    return pesan, [r["isi"] for r in riwayat if r["arah"] == "keluar"] + ([keadaan] if keadaan else [])
 
 
 def _tanya_llm(k: tools.Konteks, chat_id: int) -> str:
     pesan, sumber_angka = _siapkan_pesan(k, chat_id)
-    batas, sudah_ditegur = time.monotonic() + MAKS_DETIK, False
-    for _ in range(MAKS_LANGKAH):
+    batas, sudah_ditegur, putaran = time.monotonic() + MAKS_DETIK, False, 0
+    while putaran < (MAKS_LANGKAH_RENCANA if k.rencana else MAKS_LANGKAH):
+        putaran += 1
         if time.monotonic() > batas:
             raise TimeoutError("Agen terlalu lama")
-        r = ai.chat(pesan, tools.definisi())
+        r = ai.chat(pesan, tools.definisi(k.tembok))
         if r["tool_calls"]:
             pesan.append({"role": "assistant", "content": r["isi"] or None, "tool_calls": [
                 {"id": t["id"], "type": "function", "function": {"name": t["nama"], "arguments": t["argumen"]}}
@@ -99,6 +113,8 @@ def balas(customer_id: int, chat: dict) -> None:
         teks = MAAF
         with transaksi() as conn:
             tools.teruskan_ke_admin(conn, k, tools.TeruskanKeAdmin(alasan="Asisten AI sedang gagal menjawab."))
+    if k.catatan_estimasi and k.catatan_estimasi not in teks:
+        teks += f"\n\n{k.catatan_estimasi}"
     with transaksi() as conn:
         if k.draf_baru:  # ringkasan ditulis kode, jadi angka yang disetujui customer pasti sama dengan database
             o = conn.execute("SELECT * FROM orders WHERE id=%s", (k.draf_baru,)).fetchone()

@@ -67,6 +67,20 @@ def test_tanpa_inboxid_tetap_dedup(hook):
     selesai(hook.db, 2)
 
 
+def test_foto_tanpa_file_mengabari_admin_tanpa_llm(hook, monkeypatch):
+    def llm_terpanggil(*_):
+        raise AssertionError("LLM tidak boleh dipanggil")
+    monkeypatch.setattr(ai, "chat", llm_terpanggil)
+    oid = b.disetujui(hook.db, b.customer(hook.db, DASAR["sender"]))
+    hook.masuk(message="non-text message", url="", extension="", filename="")
+    selesai(hook.db, 1)
+    with hook.db() as c:
+        admin = c.execute("SELECT isi FROM notifications WHERE jenis='foto_customer'").fetchone()["isi"]
+        balasan = c.execute("SELECT isi FROM notifications WHERE jenis='balasan_ai'").fetchone()["isi"]
+    assert f"menunggu bayar: #{oid}." in admin and DASAR["sender"] in admin and "admin sudah kami kabari" in balasan
+    assert b.status(hook.db, oid) == "menunggu_bayar"
+
+
 def test_yang_diabaikan(hook):
     hook.masuk(sender="120363000@g.us", inboxid=1)
     hook.masuk(member="62812", inboxid=2)

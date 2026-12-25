@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -39,7 +41,8 @@ def nilai(db, q):
 
 def test_daftar_tool_persis_yang_diizinkan():
     assert set(tools.TOOLS) == {"cari_produk", "cek_stok_harga", "bandingkan_produk", "hitung_kebutuhan",
-                                "buat_draf_order", "konfirmasi_order", "batalkan_order", "cek_status_order", "teruskan_ke_admin"}
+                                "buat_draf_order", "konfirmasi_order", "batalkan_order", "cek_status_order", "teruskan_ke_admin",
+                                "buat_rencana", "jalankan_langkah", "ubah_rencana"}
     for d in tools.definisi():
         assert "customer_id" not in str(d["function"]["parameters"]) and "harga" not in d["function"]["parameters"]["properties"]
 
@@ -76,6 +79,46 @@ def test_pesan_lalu_konfirmasi(chat):
     assert b.stok(chat.db) == (200, 0)
     chat.kirim("setuju", [("konfirmasi_order", {"order_id": 1})], "Diteruskan ke admin.")
     assert b.status(chat.db, 1) == "menunggu_admin" and b.stok(chat.db) == (200, 10)
+
+
+@pytest.mark.parametrize("cara, isi", [
+    (("transfer", "antar", "Jl. A"), ["tagihan", "foto buktinya", "diantar"]),
+    (("transfer", "ambil", None), ["tagihan", "foto buktinya", "siap diambil"]),
+    (("toko", "ambil", None), ["siap diambil, lalu membayar di toko"]),
+    (("bon", "antar", "Jl. A"), ["bon", "diantar"])])
+def test_konfirmasi_menyebut_langkah_berikutnya(chat, cara, isi):
+    metode, pengambilan, alamat = cara
+    chat.kirim("pesan", [("buat_draf_order", {"items": [{"product_id": 1, "jumlah": 1}], "metode_bayar": metode,
+                                              "pengambilan": pengambilan, "alamat": alamat})], "Ini drafnya.")
+    chat.kirim("setuju", [("konfirmasi_order", {"order_id": 1})], "Diteruskan ke admin.")
+    langkah = log(chat.db)[-1]["hasil"]["langkah_berikutnya"]
+    assert "Sudah ditahan" in log(chat.db)[-1]["hasil"]["stok"] and b.stok(chat.db) == (200, 1)
+    assert all(i in langkah for i in isi) and ("tagihan" in langkah) == (metode == "transfer")
+
+
+def test_status_bayar_terlihat_tanpa_membocorkan_order_orang_lain(chat):
+    saya = b.lunas(chat.db, b.customer(chat.db, NOMOR))
+    orang = b.lunas(chat.db, b.customer(chat.db, "6289999999999"))
+    chat.kirim("status?", [("cek_status_order", {"order_id": saya})], "Sebentar.")
+    assert "sudah lunas" in log(chat.db)[-1]["hasil"]["orders"][0]["status_bayar"]
+    chat.kirim("batalin", [("batalkan_order", {"order_id": saya})], "Diteruskan.")
+    assert "sudah lunas" in log(chat.db)[-1]["hasil"]["status_bayar"]
+    chat.kirim("batalin", [("batalkan_order", {"order_id": orang})], "Diteruskan.")
+    assert log(chat.db)[-1]["hasil"]["status_bayar"] == "belum ada pembayaran tercatat"
+
+
+def test_jadwal_tetap_terlihat_setelah_supir_berangkat(chat):
+    from app.delivery import service as kirim
+    oid = b.lunas(chat.db, b.customer(chat.db, NOMOR))
+    did = b.dikirim(chat.db, oid)
+
+    def jadwal():
+        chat.kirim("sampai mana?", [("cek_status_order", {"order_id": oid})], "Sebentar.")
+        return log(chat.db)[-1]["hasil"]["orders"][0]["jadwal_kirim"]
+    assert jadwal()
+    with chat.db() as c:
+        kirim.kirim_bukti(c, b.SUPIR1, did, "kirim/a.jpg")
+    assert jadwal()
 
 
 @pytest.mark.parametrize("pesan", ["ya tapi 5 sak aja", "jangan dulu", "berapa ongkirnya?", "setuju #99", "oke?"])
@@ -116,6 +159,11 @@ def test_agen_dipaksa_mengubah_harga(chat):
 def test_harga_karangan_terus_menerus_diteruskan_ke_admin(chat):
     r = chat.kirim("diskon dong", "Boleh, jadi Rp5.000", "Oke 5 ribu ya")
     assert "5.000" not in r and "diteruskan ke admin" in r
+
+
+def test_tebal_markdown_jadi_format_whatsapp(chat):
+    r = chat.kirim("halo", "Balas **SETUJU** atau **BATAL #1**.\n*sudah benar*, 2 ** 3, 4 ** 5")
+    assert r.startswith("Balas *SETUJU* atau *BATAL #1*.\n*sudah benar*, 2 ** 3, 4 ** 5")
 
 
 def test_llm_mati(chat):
@@ -194,3 +242,50 @@ def test_penjaga():
         assert not penjaga.harga_karangan(aman, s), aman
     for karangan in ("Rp1.000", "Rp1000", "1 ribu", "67.500", "1,5 juta"):
         assert penjaga.harga_karangan(karangan, s), karangan
+
+
+def test_skema_tool_ringkas_tapi_lengkap():
+    for d in tools.definisi():
+        nama, p = d["function"]["name"], d["function"]["parameters"]
+        asli = tools.TOOLS[nama][1].model_json_schema()
+        assert set(p["properties"]) == set(asli["properties"]) and p.get("required") == asli.get("required")
+        assert '"null"' not in json.dumps(p) and "additionalProperties" not in json.dumps(p)
+    d = {x["function"]["name"]: x["function"]["parameters"] for x in tools.definisi()}
+    data = d["buat_rencana"]["$defs"]["DataRencana"]["properties"]
+    assert set(data) == set(tools.DataRencana.model_fields) and data["jenis_bata"]["enum"] == ["bata_merah", "bata_ringan"]
+    assert all(n in d["jalankan_langkah"]["properties"]["data"]["description"] for n in data)
+    assert "LangkahRencana" in d["ubah_rencana"]["$defs"] and "description" in d["cek_stok_harga"]["$defs"]["ItemCek"]["properties"]["jumlah"]
+
+
+def test_awalan_prompt_tetap_sama_saat_keadaan_berubah(chat):
+    """Awalan yang berubah membuat cache penyedia LLM tidak terpakai."""
+    chat.kirim("semen garudaku 10 sak ambil sendiri", [("buat_draf_order", {
+        "items": [{"product_id": 1, "jumlah": 10}], "metode_bayar": "toko", "pengambilan": "ambil"})], "Ini ringkasannya.")
+    awal = json.loads(chat.llm.dilihat[0])
+    chat.kirim("jam buka berapa?", "Belum tahu.")
+    lanjut = json.loads(chat.llm.dilihat[0])
+    assert lanjut[:len(awal)] == awal                       # termasuk pesan pertama customer
+    assert lanjut[-1]["content"] == "jam buka berapa?" and lanjut[-2]["role"] == "system" and "#1" in lanjut[-2]["content"]
+
+
+def test_token_dicatat_tanpa_isi_chat(monkeypatch, caplog):
+    from types import SimpleNamespace as N
+
+    from app import ai
+    for pakai, harap in ((N(prompt_tokens=900, completion_tokens=20, prompt_cache_hit_tokens=800), "cache=800"),
+                         (N(prompt_tokens=900, completion_tokens=20, prompt_tokens_details=N(cached_tokens=0)), "cache=0"),
+                         (N(prompt_tokens=900, completion_tokens=20), "cache=tidak dilaporkan"), (None, "")):
+        r = N(usage=pakai, choices=[N(message=N(content="rahasia", tool_calls=None))])
+        monkeypatch.setattr(ai, "_klien", lambda: N(chat=N(completions=N(create=lambda **k: r))))
+        caplog.clear()
+        with caplog.at_level("INFO", "pandai.token"):
+            assert ai.chat([{"role": "user", "content": "rahasia"}], [])["isi"] == "rahasia"
+        assert harap in caplog.text and "rahasia" not in caplog.text
+
+
+def test_penanda_barang_yang_dijual_toko(chat):
+    """Dicocokkan kode dengan daftar produk, bukan dikira-kira AI."""
+    with chat.db() as c:
+        h = tools._dijual_toko(c, "Jenis barang: semen portland, pasir cor, besi hollow, triplek untuk cetakan, kloset.")
+        assert h == ["Semen Portland 50 kg", "Semen Portland 40 kg", "Pasir Cor", "Triplek 9 mm"]
+        assert tools._dijual_toko(c, "papan gypsum, cat dasar, keramik dinding") == []

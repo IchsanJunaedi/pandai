@@ -88,9 +88,12 @@ def tolak_bukti(conn, admin_id: int, order_id: int, alasan: str) -> dict:
     conn.execute("UPDATE payments SET status='ditolak', diverifikasi_oleh=%s, catatan=%s WHERE id=%s",
                  (admin_id, alasan, p["id"]))
     o = pindah(conn, o, "menunggu_bayar", f"user:{admin_id}")
+    from app.payments import link  # di sini supaya tidak impor melingkar
+    url = link.buat(conn, order_id)
+    ulang = f"Unggah bukti yang benar di link baru ini:\n{url}" if url else "Silakan kirim bukti yang benar."
     notifikasi.ke_customer(conn, o["customer_id"], "pembayaran_ditolak",
                            f"Bukti bayar order #{order_id} belum bisa kami terima. Alasan: {alasan}\n"
-                           f"Tagihan tetap {rupiah(p['nominal'])}. Silakan kirim bukti yang benar.", ("order", order_id))
+                           f"Tagihan tetap {rupiah(p['nominal'])}. {ulang}", ("order", order_id))
     return o
 
 

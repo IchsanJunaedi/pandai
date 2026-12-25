@@ -3,7 +3,14 @@
 Pesan ditulis ke tabel notifications di transaksi yang sama dengan perubahan datanya (pola outbox).
 Kalau transaksi batal, pesannya ikut batal. Pengiriman sungguhan dilakukan terpisah oleh kirim_antrean().
 """
+import re
+
 from app.config import pengaturan
+
+
+def format_wa(teks: str) -> str:
+    """LLM sering menulis tebal gaya Markdown (**x**), sedangkan WhatsApp memakai satu bintang (*x*)."""
+    return re.sub(r"\*\*(\S(?:.*?\S)?)\*\*", r"*\1*", teks)
 
 
 def footer() -> str:
@@ -22,7 +29,7 @@ def ke_customer(conn, customer_id: int | None, jenis: str, isi: str, ref=None) -
     if customer_id is None:  # pembeli kasir tanpa nomor WhatsApp
         return None
     nomor = conn.execute("SELECT nomor_wa FROM customers WHERE id=%s", (customer_id,)).fetchone()["nomor_wa"]
-    return _antrekan(conn, nomor, jenis, isi + footer(), customer_id, ref)
+    return _antrekan(conn, nomor, jenis, format_wa(isi) + footer(), customer_id, ref)
 
 
 def ke_admin(conn, jenis: str, isi: str, customer_id=None, ref=None, lampiran=None) -> int:

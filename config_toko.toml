@@ -17,14 +17,17 @@ per_kg = 50
 
 # Rumus: kebutuhan = perkalian semua input x koefisien x (1 + cadangan),
 # lalu dibulatkan ke atas. Hasilnya selalu disebut ESTIMASI.
+# Bata merah, semen, dan pasir mengikuti angka yang umum dikutip dari SNI 6897:2008 (1 semen : 4 pasir) untuk bata
+# 5x11x22 cm. Kalau bata yang dijual lebih kecil, naikkan koefisien 70-nya; bata 5x10x20 cm butuh sekitar 79.
+# produk = nama persis di daftar produk, dipakai rencana kerja tembok bata. Merek dipilih sistem.
 [kebutuhan.dinding_bata_merah]
 keterangan = "Pasangan dinding bata merah 1/2 bata"
 input = ["luas_m2"]
 cadangan = 0.05
 bahan = [
-  { nama = "bata merah", koefisien = 70.0, satuan = "buah" },
-  { nama = "semen", koefisien = 0.23, satuan = "sak 50 kg" },
-  { nama = "pasir pasang", koefisien = 0.043, satuan = "m3" },
+  { nama = "bata merah", koefisien = 70.0, satuan = "buah", produk = "Bata Merah" },
+  { nama = "semen", koefisien = 0.23, satuan = "sak 50 kg", produk = "Semen Portland 50 kg" },
+  { nama = "pasir pasang", koefisien = 0.043, satuan = "m3", produk = "Pasir Pasang" },
 ]
 
 [kebutuhan.dinding_bata_ringan]
@@ -32,9 +35,12 @@ keterangan = "Pasangan dinding bata ringan tebal 10 cm"
 input = ["luas_m2"]
 cadangan = 0.05
 bahan = [
-  { nama = "bata ringan 60x20x10", koefisien = 8.33, satuan = "buah" },
-  { nama = "perekat bata ringan", koefisien = 0.1, satuan = "sak 40 kg" },
+  { nama = "bata ringan 60x20x10", koefisien = 8.33, satuan = "buah", produk = "Bata Ringan 60x20x10" },
+  { nama = "perekat bata ringan", koefisien = 0.1, satuan = "sak 40 kg", produk = "Perekat Bata Ringan 40 kg" },
 ]
+
+[rencana]
+belum_termasuk = "plester, acian, kolom praktis, besi, dan fondasi"
 
 [kebutuhan.plester]
 keterangan = "Plester dinding tebal 1,5 cm"

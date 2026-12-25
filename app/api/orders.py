@@ -8,6 +8,7 @@ from app.debts import service as bon
 from app.delivery import service as kirim
 from app.galat import tidak_ada
 from app.orders import nota, service
+from app.payments import link
 from app.payments import service as bayar
 
 router = APIRouter(prefix="/orders", tags=["Order (admin)"])
@@ -88,6 +89,13 @@ def lunas(id: s.Id, isi: s.Lunas, admin: Admin):
 def tolak_bayar(id: s.Id, isi: s.Alasan, admin: Admin):
     with transaksi() as conn:
         return bayar.tolak_bukti(conn, admin["id"], id, isi.alasan)
+
+
+@router.post("/{id}/pembayaran/link", response_model=s.Order)
+def link_baru(id: s.Id, admin: Admin):
+    """Kirim link upload bukti yang baru ke customer. Link lama mati. Butuh PUBLIC_BASE_URL."""
+    with transaksi() as conn:
+        return link.kirim_ulang(conn, admin["id"], id)
 
 
 @router.post("/{id}/pembayaran/refund", response_model=s.Order)

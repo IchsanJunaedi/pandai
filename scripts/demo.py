@@ -1,6 +1,6 @@
 """Demo utama dari awal sampai rekap, lewat REST API dan chat simulasi.
 
-  python -m scripts.demo                 memakai OpenAI (butuh OPENAI_API_KEY)
+  python -m scripts.demo                 memakai LLM asli (butuh CHAT_API_KEY)
   python -m scripts.demo --tanpa-openai  balasan AI memakai NASKAH TIRUAN; sisanya sungguhan
 
 Berjalan di database terpisah 'pandai_demo' yang dibuat ulang setiap kali, jadi data asli aman.
@@ -50,11 +50,11 @@ def main() -> None:
     a = argparse.ArgumentParser()
     a.add_argument("--tanpa-openai", action="store_true")
     tiruan = a.parse_args().tanpa_openai
-    if not tiruan and not Pengaturan().openai_api_key:
-        raise SystemExit("OPENAI_API_KEY kosong. Isi .env, atau pakai --tanpa-openai.")
+    if not tiruan and not Pengaturan().chat_api_key:
+        raise SystemExit("CHAT_API_KEY kosong. Isi .env, atau pakai --tanpa-openai.")
     siapkan_database()
     if tiruan:
-        print("*** Balasan AI di demo ini NASKAH TIRUAN, bukan hasil OpenAI. ***")
+        print("*** Balasan AI di demo ini NASKAH TIRUAN, bukan hasil LLM. ***")
         pasang_tiruan()
 
     from fastapi.testclient import TestClient

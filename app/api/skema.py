@@ -256,6 +256,8 @@ class Pembayaran(BaseModel):
     nominal_masuk: int | None
     status: str
     bukti_path: str | None = Field(description="Buka lewat GET /api/files/{path}")
+    link_kedaluwarsa: datetime | None = Field(description="Batas berlaku link upload bukti; null kalau tanpa link")
+    link_percobaan: int = Field(description="Jumlah upload lewat link saat ini, termasuk yang gagal")
     ref_mutasi: str | None
     diverifikasi_oleh: int | None
     lunas_pada: datetime | None
@@ -279,6 +281,40 @@ class Riwayat(BaseModel):
     aksi: str
     sebelum: Any
     sesudah: Any
+
+
+class Rencana(BaseModel):
+    id: int
+    created_at: datetime
+    diubah_pada: datetime
+    customer_id: int
+    nama_customer: str | None
+    nomor_customer: str
+    tujuan: str
+    status: Literal["aktif", "selesai", "dihentikan"]
+    versi: int = Field(description="Naik setiap kali rencana disusun ulang")
+    luas_m2: Decimal | None
+    jenis_bata: str | None
+    budget: int | None = Field(description="Sudah termasuk ongkir")
+    order_id: int | None
+    status_order: str | None = Field(description="Status order saat ini; draf tetap menunggu SETUJU dan admin")
+
+
+class LangkahRencana(BaseModel):
+    versi: int
+    urutan: int
+    jenis: str
+    alasan: str = Field(description="Ditulis AI saat menyusun rencana")
+    status: Literal["menunggu", "selesai", "gagal", "diubah"] = Field(description="Ditulis sistem dari hasil langkahnya")
+    hasil: Any = Field(description="Hasil langkah; null kalau belum pernah dijalankan")
+    alasan_ubah: str | None
+    dijalankan_pada: datetime | None
+    agent_log_id: int | None = Field(description="Bukti pemanggilan tool, lihat GET /api/log-agen")
+
+
+class RencanaDetail(Rencana):
+    catatan: str
+    langkah: list[LangkahRencana] = Field(description="Semua versi, urut versi lalu urutan")
 
 
 class OrderDetail(Order):

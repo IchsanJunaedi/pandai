@@ -5,6 +5,7 @@ Catatan dari dokumentasi:
 - url/filename/extension hanya dikirim untuk paket yang mendukung lampiran.
 - Lampiran di luar daftar format mereka tidak diteruskan ke webhook, jadi voice note bisa saja
   datang tanpa url atau tidak datang sama sekali.
+- Paket tanpa lampiran (dicoba langsung 25-12-2026): foto datang sebagai teks "non-text message" tanpa url.
 """
 import hashlib
 import json
@@ -22,6 +23,7 @@ from app.whatsapp import antrean, masuk
 
 log = logging.getLogger("pandai.wa")
 router = APIRouter()
+TANPA_FILE = "non-text message"
 FOTO = {"jpg", "jpeg", "png", "webp"}
 SUARA = {"ogg", "oga", "opus", "mp3", "m4a", "aac", "amr", "wav"}
 
@@ -49,6 +51,8 @@ def baca(data: dict) -> masuk.PesanMasuk | None:
     if url:
         eks = str(data.get("extension") or urlsplit(url).path.rsplit(".", 1)[-1]).lower().lstrip(".")
         jenis = "foto" if eks in FOTO else "suara" if eks in SUARA else "lain"
+    elif isi.strip().lower() == TANPA_FILE:  # tanpa lampiran; bisa foto, stiker, atau suara
+        jenis = "lain"
     inboxid = str(data.get("inboxid") or "")
     if inboxid in ("", "0"):  # inbox belum aktif: pakai sidik isi pesan sebagai pengganti
         bahan = json.dumps([nomor, data.get("timestamp"), isi, url])
@@ -83,10 +87,14 @@ async def webhook(secret: str, req: Request):
     return {"ok": True}
 
 
+def samarkan_jalur(teks: str) -> str:
+    return re.sub(r"(/webhook/fonnte/|/bayar/)[^\s?]+", r"\1***", teks)
+
+
 class SamarkanSecret(logging.Filter):
-    """Secret ada di URL, jadi jangan sampai tertulis di access log uvicorn."""
+    """Secret webhook dan token link upload ada di URL, jadi jangan sampai tertulis di access log uvicorn."""
 
     def filter(self, r: logging.LogRecord) -> bool:
         if isinstance(r.args, tuple):
-            r.args = tuple(re.sub(r"(/webhook/fonnte/)[^\s?]+", r"\1***", a) if isinstance(a, str) else a for a in r.args)
+            r.args = tuple(samarkan_jalur(a) if isinstance(a, str) else a for a in r.args)
         return True

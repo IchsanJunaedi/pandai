@@ -6,6 +6,7 @@ psycopg[binary,pool]==3.3.11
 pgvector==0.5.1
 apscheduler==3.11.4
 openai==3.76.1
+fastembed==0.10.0
 httpx==0.29.0
 argon2-cffi==25.1.0
 python-multipart==0.0.37

@@ -1,8 +1,10 @@
+import json
+
 import pytest
 
 from app import ai
 from app.config import AKAR
-from app.rag.cari import cari
+from app.rag.cari import cari, skor_kata
 from app.rag.ingest import ingest, potong
 from tests import tiruan
 
@@ -10,7 +12,7 @@ from tests import tiruan
 @pytest.fixture
 def rag(db, monkeypatch):
     panggilan = []
-    monkeypatch.setattr(ai, "embed", lambda t: panggilan.append(len(t)) or tiruan.embed(t))
+    monkeypatch.setattr(ai, "embed", lambda t, awalan: panggilan.append(len(t)) or tiruan.embed(t))
     ingest()
     db.panggilan = panggilan
     return db
@@ -18,8 +20,8 @@ def rag(db, monkeypatch):
 
 def test_ingest_aman_diulang(rag):
     awal = sum(rag.panggilan)
-    assert awal >= 38
-    assert ingest() == {"baru": 0, "tetap": awal, "dihapus": 0}
+    assert awal >= 50
+    assert ingest() == {"baru": 0, "tetap": awal, "dihapus": 0, "dobel_dilewati": []}
     assert sum(rag.panggilan) == awal          # tidak ada embedding yang dibayar dua kali
 
 
@@ -28,7 +30,7 @@ def test_ingest_mengikuti_perubahan_file(rag, tmp_path):
     f.write_text("# x\n\n## Satu\n\nisi lama\n\n## Dua\n\ntetap\n")
     ingest(tmp_path)
     f.write_text("# x\n\n## Satu\n\nisi baru\n\n## Dua\n\ntetap\n")
-    assert ingest(tmp_path) == {"baru": 1, "tetap": 1, "dihapus": 1}
+    assert ingest(tmp_path) == {"baru": 1, "tetap": 1, "dihapus": 1, "dobel_dilewati": []}
     with rag() as c:
         assert {r["isi"] for r in c.execute("SELECT isi FROM documents")} == {"isi baru", "tetap"}
 
@@ -57,3 +59,110 @@ def test_dokumen_ditandai_contoh_dan_tanpa_harga():
 def test_bagian_panjang_dipecah():
     potongan = potong("# x\n\n## Judul\n\n" + "\n\n".join(["kata " * 100] * 6))
     assert len(potongan) > 1 and {j for j, _ in potongan} == {"Judul"}
+
+
+ENTRI = {"id": "x-01", "kategori": "masalah_rumah", "judul": "Tembok rembes", "teks": "Cari sumber airnya dulu.",
+         "sumber": ["https://contoh.id/a"], "status": "belum_diverifikasi"}
+
+
+def tulis(folder, *entri, nama="k.json"):
+    (folder / nama).write_text(json.dumps(list(entri)))
+
+
+def test_json_satu_objek_satu_potongan_dengan_metadata(rag):
+    asli = json.loads((AKAR / "knowledge" / "knowledge.json").read_text())
+    with rag() as c:
+        baris = {r["entri_id"]: r for r in c.execute("SELECT * FROM documents WHERE entri_id IS NOT NULL")}
+        md = c.execute("SELECT count(DISTINCT sumber) n FROM documents WHERE entri_id IS NULL").fetchone()["n"]
+    assert len(baris) == len(asli) and md == 3
+    for e in asli:
+        b = baris[e["id"]]
+        assert (b["judul"], b["isi"], b["kategori"], b["status"], b["referensi"], b["sumber"]) == (
+            e["judul"], e["teks"], e["kategori"], e["status"], e["sumber"], "knowledge.json")
+
+
+def test_yang_diembed_kategori_judul_teks(db, tmp_path, monkeypatch):
+    dilihat = []
+    monkeypatch.setattr(ai, "embed", lambda t, awalan: dilihat.append((t, awalan)) or tiruan.embed(t))
+    tulis(tmp_path, ENTRI)
+    ingest(tmp_path)
+    assert dilihat == [(["masalah rumah\nTembok rembes\nCari sumber airnya dulu."], "passage")]
+
+
+def test_status_berubah_tanpa_embed_ulang(rag, tmp_path):
+    tulis(tmp_path, ENTRI)
+    ingest(tmp_path)
+    sebelum = len(rag.panggilan)
+    tulis(tmp_path, ENTRI | {"status": "terverifikasi", "sumber": []})
+    assert ingest(tmp_path)["baru"] == 0 and len(rag.panggilan) == sebelum
+    with rag() as c:
+        assert c.execute("SELECT status, referensi FROM documents").fetchall() == [
+            {"status": "terverifikasi", "referensi": []}]
+
+
+def test_teks_berubah_dengan_id_sama(rag, tmp_path):
+    tulis(tmp_path, ENTRI)
+    ingest(tmp_path)
+    tulis(tmp_path, ENTRI | {"teks": "Isi baru."})
+    assert ingest(tmp_path) == {"baru": 1, "tetap": 0, "dihapus": 1, "dobel_dilewati": []}
+
+
+def test_isi_sama_di_json_dan_md_disimpan_sekali(rag, tmp_path):
+    tulis(tmp_path, ENTRI)
+    (tmp_path / "a.md").write_text("# x\n\n## tembok  REMBES\n\nCari sumber\nairnya dulu.\n")
+    hasil = ingest(tmp_path)
+    assert hasil["baru"] == 1 and len(hasil["dobel_dilewati"]) == 1
+    with rag() as c:
+        assert [r["entri_id"] for r in c.execute("SELECT entri_id FROM documents")] == ["x-01"]
+
+
+@pytest.mark.parametrize("entri", [
+    [ENTRI, ENTRI | {"teks": "lain"}],            # id dobel
+    [{k: v for k, v in ENTRI.items() if k != "teks"}],
+    [ENTRI | {"teks": "a" * 1201}],               # akan terpotong diam-diam oleh model
+])
+def test_json_salah_tidak_mengubah_database(rag, tmp_path, entri):
+    tulis(tmp_path, *entri)
+    with pytest.raises(SystemExit):
+        ingest(tmp_path)
+    with rag() as c:
+        assert c.execute("SELECT count(*) n FROM documents").fetchone()["n"] >= 50
+
+
+def test_bm25_mengutamakan_kata_langka_dan_mengabaikan_kata_umum():
+    dok = ["pipa AW air bersih", "pipa D air buangan", "ada di toko"]
+    aw = skor_kata("pipa AW", dok)
+    assert aw[0] > aw[1] > aw[2] == 0
+    assert skor_kata("ada apa saja di", dok) == [0, 0, 0]
+
+
+def test_status_sampai_ke_llm(rag):
+    from datetime import datetime
+
+    from app.agent import tools
+    with rag() as c:
+        h = tools.cari_produk(c, tools.Konteks(1, "", datetime.now()), tools.CariProduk(pertanyaan="besi banci"))
+    assert {"Besi beton": "belum_diverifikasi"}.items() <= {d["judul"]: d.get("status") for d in h["dokumen"]}.items()
+
+
+def test_label_set_uji_masih_sah(rag):
+    """Kunci jawaban di evaluasi/ harus tetap ada di produk dan knowledge/."""
+    with rag() as c:
+        produk = {r["id"] for r in c.execute("SELECT id FROM products")}
+        kunci = {r["k"] for r in c.execute("SELECT coalesce(entri_id, judul) k FROM documents")}
+    tanya = json.loads((AKAR / "evaluasi" / "pertanyaan_rag.json").read_text())
+    typo = json.loads((AKAR / "evaluasi" / "pertanyaan_typo.json").read_text())
+    assert {j for x in tanya + [t for t in typo if t["untuk"] == "rag"] for j in x["jawaban"]} <= kunci
+    assert {j for x in typo if x["untuk"] in ("produk", "pesanan") for j in x["jawaban"]} <= produk
+
+
+def test_meteran_berhenti_sebelum_jatah_habis():
+    from types import SimpleNamespace
+
+    from scripts.nilai_typo import CADANGAN, JatahHabis, Meteran
+    m = Meteran(lambda **k: SimpleNamespace(usage=SimpleNamespace(prompt_tokens=3000, completion_tokens=100)),
+                CADANGAN + 3100)
+    m(), m()
+    with pytest.raises(JatahHabis):
+        m()
+    assert m.masuk + m.keluar == 6200 <= m.maks

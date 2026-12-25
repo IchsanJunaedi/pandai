@@ -8,13 +8,13 @@ Backend agen AI di WhatsApp untuk toko material. Customer bertanya, membandingka
 Butuh Docker dan Python 3.11 atau lebih baru.
 
 ```bash
-cp .env.example .env            # isi password, OPENAI_API_KEY, dan WEBHOOK_SECRET
+cp .env.example .env            # isi password, CHAT_API_KEY, dan WEBHOOK_SECRET
 docker compose up -d --wait     # PostgreSQL + pgvector di port 5433
 python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 .venv/bin/python -m migrations.jalankan   # buat tabel
 .venv/bin/python -m app.db.seed           # 1 admin, 2 supir, 25 produk contoh
-.venv/bin/python -m app.rag.ingest        # masukkan knowledge/ ke pgvector (butuh OpenAI)
+.venv/bin/python -m app.rag.ingest        # masukkan knowledge/ ke pgvector (unduh model 0,5 GB sekali saja)
 .venv/bin/uvicorn app.main:app --port 8000
 ```
 
@@ -25,7 +25,7 @@ python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ## Demo
 
 ```bash
-.venv/bin/python -m scripts.demo                  # dengan OpenAI
+.venv/bin/python -m scripts.demo                  # dengan LLM asli
 .venv/bin/python -m scripts.demo --tanpa-openai   # balasan AI memakai naskah tiruan
 .venv/bin/python -m app.simulasi                  # chat manual di terminal
 ```
@@ -41,7 +41,30 @@ scripts/tes.sh        # semua file tes paralel, masing-masing dengan database se
 .venv/bin/pytest      # berurutan
 ```
 
-Tes memakai PostgreSQL asli. OpenAI dan Fonnte diganti tiruan, jadi tes **tidak** menilai mutu jawaban AI.
+Tes memakai PostgreSQL asli. LLM, embedding, dan Fonnte diganti tiruan, jadi tes **tidak** menilai mutu jawaban AI.
+
+## RAG
+
+- `knowledge/*.json`: daftar objek `id, kategori, judul, teks, sumber, status`. Satu objek = satu potongan.
+- `knowledge/*.md`: satu potongan per judul `## `.
+- Isi yang sama di dua file disimpan sekali. `id` dobel menghentikan ingest. Isi yang mirip hanya dilaporkan.
+- Pencarian menggabungkan kemiripan makna (vektor) dan kecocokan kata (BM25).
+
+Setelah mengubah `knowledge/`, jalankan ingest lagi, lalu hitung ulang batasnya dan salin hasilnya ke `.env`:
+
+```bash
+.venv/bin/python -m app.rag.ingest
+.venv/bin/python -m scripts.nilai_rag --rinci
+```
+
+Pertanyaan berlabelnya ada di `evaluasi/pertanyaan_rag.json`. Tambahkan pertanyaan customer asli supaya angkanya makin
+bisa dipercaya.
+
+Ketahanan terhadap typo diukur terpisah. Ini memanggil LLM asli, sekitar 200 ribu token sekali jalan:
+
+```bash
+.venv/bin/python -m scripts.nilai_typo --maks-token 250000
+```
 
 ## Isi .env
 
@@ -49,8 +72,9 @@ Tes memakai PostgreSQL asli. OpenAI dan Fonnte diganti tiruan, jadi tes **tidak*
 |---|---|
 | `POSTGRES_PASSWORD`, `DATABASE_URL` | Password di keduanya harus sama |
 | `TEST_DATABASE_URL` | Khusus tes, nama database wajib berakhiran `_test` karena isinya dihapus |
-| `OPENAI_API_KEY`, `CHAT_MODEL`, `EMBED_MODEL` | Model chat harus mendukung tool calling; model embedding harus mendukung 1536 dimensi |
-| `RAG_BATAS_KEMIRIPAN` | 0 sampai 1. Terlalu tinggi: sering "belum tahu". Terlalu rendah: dokumen tidak relevan ikut |
+| `CHAT_API_KEY`, `CHAT_BASE_URL`, `CHAT_MODEL` | API yang kompatibel dengan OpenAI; modelnya harus mendukung tool calling |
+| `EMBED_MODEL` | Model E5 lokal, tanpa API. Bawaan `intfloat/multilingual-e5-small` (384 dimensi, sama dengan kolom database) |
+| `RAG_BATAS_KEMIRIPAN`, `RAG_BATAS_KATA` | Hasil hitungan `scripts/nilai_rag.py`, lihat bagian RAG |
 | `WA_MODE` | `simulasi` (tidak mengirim apa pun) atau `fonnte` |
 | `FONNTE_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_WA` | Wajib kalau `WA_MODE=fonnte`. Nomor ditulis `62...` |
 | `LOG_PAYLOAD_WEBHOOK` | `true` sementara saja, untuk melihat payload Fonnte asli di log |

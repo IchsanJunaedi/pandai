@@ -38,7 +38,8 @@ Jumlah = Annotated[float, Field(gt=0, le=10**7)]
 
 
 class CariProduk(Arg):
-    """Cari produk, spesifikasi, panduan pemakaian, atau kebijakan toko. Tidak memuat stok dan harga."""
+    """Cari produk, spesifikasi, pengetahuan material (semen, pipa, besi, campuran cor), panduan pemakaian, masalah rumah
+    (rembes, retak, bocor, mampet, keramik terangkat), atau kebijakan toko. Tidak memuat stok dan harga."""
     pertanyaan: Annotated[str, Field(min_length=2, max_length=300)]
 
 
@@ -122,7 +123,8 @@ def cari_produk(conn, k: Konteks, a: CariProduk) -> dict:
         return {"ditemukan": False, "pesan": "Tidak ada di data toko. Katakan belum tahu."}
     for p in produk:
         del p["dari_dokumen"], p["cocok"]
-    return {"ditemukan": True, "produk": produk, "dokumen": [{"judul": d["judul"], "isi": d["isi"]} for d in dokumen]}
+    return {"ditemukan": True, "produk": produk, "dokumen": [
+        {"judul": d["judul"], "isi": d["isi"]} | ({"status": d["status"]} if d["status"] else {}) for d in dokumen]}
 
 
 def _data_harga(conn, product_ids: list[int]) -> list[dict]:

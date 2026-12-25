@@ -16,10 +16,12 @@ class Pengaturan(BaseSettings):
     model_config = SettingsConfigDict(env_file=AKAR / ".env", extra="ignore")
 
     database_url: str
-    openai_api_key: str = ""
+    chat_api_key: str = ""
+    chat_base_url: str = ""
     chat_model: str = ""
-    embed_model: str = ""
-    rag_batas_kemiripan: float = 0.35
+    embed_model: str = "intfloat/multilingual-e5-small"
+    rag_batas_kemiripan: float = 0.8319  # keduanya dari scripts/nilai_rag.py
+    rag_batas_kata: float = 2.05
     wa_mode: Literal["simulasi", "fonnte"] = "simulasi"
     fonnte_token: str = ""
     webhook_secret: str = ""

@@ -1,4 +1,4 @@
-"""Pengganti OpenAI untuk tes dan demo tanpa kunci API. BUKAN untuk dipakai aplikasi.
+"""Pengganti model AI untuk tes dan demo tanpa kunci API. BUKAN untuk dipakai aplikasi.
 
 embed(): menghitung kata, bukan memahami makna. Cukup untuk menguji alur, tidak untuk menilai mutu RAG.
 """
@@ -6,18 +6,23 @@ import hashlib
 import math
 import re
 
+from app.ai import DIMENSI
+
 ABAIKAN = {"dan", "yang", "untuk", "di", "ke", "dari", "apa", "ada", "atau", "per", "kg", "tidak", "dengan", "saya",
            "bisa", "sekitar", "berapa", "itu", "ini"}
 
 
-def embed(teks: list[str]) -> list[list[float]]:
+def embed(teks: list[str], awalan: str = "") -> list[list[float]]:
     hasil = []
     for t in teks:
-        v = [0.0] * 1536
+        v = [0.0] * DIMENSI
         for kata in set(re.findall(r"[a-z0-9]+", t.lower())) - ABAIKAN:
-            v[int(hashlib.md5(kata.encode()).hexdigest(), 16) % 1536] += 1
+            h = hashlib.md5(kata.encode()).digest()
+            for i in range(0, 16, 4):  # 4 posisi bertanda per kata, supaya dua kata yang kebetulan bertabrakan tetap beda
+                n = int.from_bytes(h[i:i + 4], "big")
+                v[n % DIMENSI] += 1 if n >> 31 else -1
         panjang = math.sqrt(sum(x * x for x in v))
-        hasil.append([x / panjang for x in v] if panjang else [1.0] + [0.0] * 1535)
+        hasil.append([x / panjang for x in v] if panjang else [1.0] + [0.0] * (DIMENSI - 1))
     return hasil
 
 

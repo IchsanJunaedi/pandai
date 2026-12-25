@@ -1,0 +1,328 @@
+[
+  {
+    "id": "material-01",
+    "kategori": "material",
+    "judul": "Semen",
+    "teks": "OPC (semen portland biasa), PPC (portland pozolan), dan PCC (portland komposit) adalah jenis yang berbeda dan diatur SNI. Di toko eceran, OPC dan PPC cenderung lebih sulit ditemukan dibanding PCC. Untuk pekerjaan struktur yang butuh mutu tertentu, ikuti arahan tukang atau perencana.",
+    "sumber": [
+      "https://publication.petra.ac.id/index.php/teknik-sipil/article/download/12905/11204",
+      "https://peraturan.go.id/files/permenperin-no-26-tahun-2024.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-02",
+    "kategori": "material",
+    "judul": "Semen mortar (perekat bata ringan)",
+    "teks": "Dipakai untuk merekatkan bata ringan. Kekuatannya jauh di bawah semen biasa, jadi bukan pengganti semen untuk cor.",
+    "sumber": [
+      "https://ejournalwiraraja.com/index.php/FT/article/download/2066/1430/"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-03",
+    "kategori": "material",
+    "judul": "Pipa PVC",
+    "teks": "Kelas AW: paling tebal, untuk air bertekanan (air bersih, keran, pompa). Tekanan kerja sekitar 10 bar. Kelas D: sedang, untuk air buangan tanpa tekanan. Sekitar 5 bar. Kelas C: paling tipis, umumnya untuk pelindung kabel, kurang cocok untuk saluran air. Kalau pembeli bertanya \"yang murah tapi kuat\", tanyakan dulu untuk air bersih bertekanan atau pembuangan.",
+    "sumber": [
+      "https://mediahub.wavin.com/m/1258560ca52ec3d6/original/-ID-uPVC-Catalogue.pdf",
+      "https://www.gnetindonesia.com/blogs/cara-memilih-pipa-air-yang-tepat-"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-04",
+    "kategori": "material",
+    "judul": "Besi beton",
+    "teks": "Besi polos (BjTP): permukaan licin. Besi ulir (BjTS): bersirip. \"Besi banci\" adalah istilah untuk besi di luar standar (ukuran asli lebih kecil dari yang disebut). Jangan menyebut suatu besi \"SNI\" atau \"full\" kalau data produk tidak menyatakannya. Pemilihan ukuran dan jenis besi untuk struktur harus dari tukang atau perencana.",
+    "sumber": [
+      "https://klinikkonstruksi.jogjaprov.go.id/storage/images/peraturan/SNI%2007-2052-2002%20-%20SpekTek%20Baja%20Tulang%20Beton.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-05",
+    "kategori": "material",
+    "judul": "Perkiraan campuran cor K-225 (per 1 m3)",
+    "teks": "Semen 371 kg, pasir 698 kg, kerikil/split 1.047 kg, air 215 liter. Ini ESTIMASI yang merujuk SNI 7394:2008 lewat sumber sekunder. Cocokkan dengan dokumen SNI dan tukang sebelum dipakai. Volume cor = panjang x lebar x tebal (meter). Belum termasuk cadangan susut atau tumpah.",
+    "sumber": [
+      "https://sites.google.com/view/readymixmurah/ready-mix-concrete/ready-mix-k225"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-01",
+    "kategori": "masalah_rumah",
+    "judul": "Dinding rembes, cat menggelembung atau mengelupas",
+    "teks": "Tanya: muncul saat hujan atau terus-menerus? Dekat kamar mandi atau pipa? Dinding menempel tanah? Kemungkinan: retakan, air hujan, pipa bocor, lapisan kedap air rusak, air tanah. Sumber air harus dibereskan dulu. Mengecat ulang saja tidak cukup. Jenis barang: cat pelapis anti bocor, sealant, semen, kuas, kape, amplas.",
+    "sumber": [
+      "https://www.medcom.id/properti/tips-properti/zNAdZ03K-air-merembes-ke-dinding-rumah-kenali-penyebab-dan-cara-memperbaikinya"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-02",
+    "kategori": "masalah_rumah",
+    "judul": "Retak rambut di tembok",
+    "teks": "Retak dangkal, lebarnya kurang dari 1 mm. Langkah: kerok cat di area retak, oles wall sealer, tunggu kering, cat ulang. Jenis barang: kape, amplas, wall sealer, dempul tembok, cat tembok. Retak lebar, tembus, miring, atau makin panjang: minta diperiksa tukang.",
+    "sumber": [
+      "https://www.archify.com/id/archifynow/cara-memperbaiki-tembok-retak-dan-masalah-tembok-lain-yang-sering-terjadi"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-03",
+    "kategori": "masalah_rumah",
+    "judul": "Atap, genteng, atau dak beton bocor",
+    "teks": "Tanya: jenis atapnya apa (genteng, seng, asbes, dak)? Bocor di tengah atau di sambungan? Kemungkinan: genteng retak atau bergeser, talang tersumbat, kemiringan terlalu landai, retak pada dak. Jenis barang: cat pelapis anti bocor, sealant, genteng pengganti, talang. Jangan menyuruh pelanggan naik ke atap sendiri, terutama saat hujan.",
+    "sumber": [
+      "https://www.detik.com/properti/tips-dan-panduan/d-7479746/tips-cegah-genteng-bocor-saat-hujan-mengguyur-di-tengah-kamarau"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-04",
+    "kategori": "masalah_rumah",
+    "judul": "Keramik terangkat (popping) atau kopong",
+    "teks": "Kemungkinan: perekat kurang menempel, perubahan suhu, air masuk ke bawah keramik. Jenis barang: perekat keramik, pengisi nat, keramik pengganti. Ingatkan bahwa motif dan warna yang sama belum tentu masih ada.",
+    "sumber": [
+      "https://www.suara.com/lifestyle/2025/10/30/175556/keramik-popping-hal-yang-menyebabkan-dan-cara-mengatasinya"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-05",
+    "kategori": "masalah_rumah",
+    "judul": "Pipa bocor",
+    "teks": "Tanya: pipa air bersih atau buangan? Ukurannya berapa? Bocor di sambungan atau badan pipa? Sarankan tutup kran utama dulu. Jenis barang: pipa PVC (AW untuk air bertekanan, D untuk buangan), sambungan, lem PVC, seal tape, gergaji.",
+    "sumber": [],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-06",
+    "kategori": "masalah_rumah",
+    "judul": "Saluran mampet",
+    "teks": "Tanya: wastafel, kamar mandi, atau talang? Jenis barang: alat pembersih saluran, saringan pembuangan, pipa dan sambungan pengganti. Jangan menyarankan mencampur bahan kimia.",
+    "sumber": [],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-07",
+    "kategori": "masalah_rumah",
+    "judul": "Wajib diarahkan ke tukang atau petugas",
+    "teks": "Masalah listrik, atau air yang mengenai stop kontak dan kabel. Plafon melendut, dinding miring, retak pada kolom atau balok.",
+    "sumber": [],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-06",
+    "kategori": "material",
+    "judul": "Cara menyambung pipa PVC dengan lem",
+    "teks": "Bersihkan dulu ujung pipa (spigot) dan bagian dalam soket. Ukur kedalaman soket, lalu tandai di ujung pipa dengan spidol. Oles lem pipa secukupnya di soket dulu, baru di ujung pipa. Segera sambungkan, tahan sesaat supaya tidak bergeser, lalu lap sisa lem. Kerjakan di tempat yang sirkulasi udaranya baik; sarung tangan, kacamata, dan masker mungkin diperlukan saat memotong pipa. Ini panduan katalog Wavin; untuk merek lain ikuti petunjuk pabriknya.",
+    "sumber": [
+      "https://mediahub.wavin.com/m/1258560ca52ec3d6/original/-ID-uPVC-Catalogue.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-07",
+    "kategori": "material",
+    "judul": "Pilihan ukuran pipa PVC AW dan D",
+    "teks": "Di katalog Wavin, pipa AW dibuat dari ukuran ½ inci sampai 12 inci, sedangkan pipa D dari 1 ¼ inci sampai 12 inci. Jadi ukuran kecil seperti ½ inci hanya ada di kelas AW. Panjang per batang di katalog itu 4 meter dan 5.7 meter. Merek lain bisa berbeda, dan ukuran yang dijual toko harus dilihat dari data produk.",
+    "sumber": [
+      "https://mediahub.wavin.com/m/1258560ca52ec3d6/original/-ID-uPVC-Catalogue.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-08",
+    "kategori": "material",
+    "judul": "Pipa PVC untuk air panas",
+    "teks": "Jangan memakai pipa PVC untuk saluran air panas, misalnya dari pemanas air. Tanyakan ke tukang atau admin jenis pipa yang memang dibuat untuk air panas.",
+    "sumber": [
+      "https://mediahub.wavin.com/m/1258560ca52ec3d6/original/-ID-uPVC-Catalogue.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-09",
+    "kategori": "material",
+    "judul": "Menyimpan pipa PVC sebelum dipasang",
+    "teks": "Simpan pipa di tempat kering dan tertutup, jauh dari sumber panas dan sinar matahari langsung. Ganjal supaya tidak menggelinding. Kalau memakai rak, pastikan rak kuat menahan beratnya. Pipa ukuran besar sebaiknya diangkat dua orang atau lebih.",
+    "sumber": [
+      "https://mediahub.wavin.com/m/1258560ca52ec3d6/original/-ID-uPVC-Catalogue.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-10",
+    "kategori": "material",
+    "judul": "Berat besi beton polos per meter",
+    "teks": "Berat nominal besi polos menurut SNI 07-2052-2002: diameter 6 mm = 0,222 kg/m; 8 mm = 0,395 kg/m; 10 mm = 0,617 kg/m; 12 mm = 0,888 kg/m; 14 mm = 1,21 kg/m; 16 mm = 1,58 kg/m; 19 mm = 2,23 kg/m; 22 mm = 2,98 kg/m; 25 mm = 3,85 kg/m. Berat satu batang = berat per meter dikali panjangnya. Timbangan bisa sedikit berbeda karena ada toleransi.",
+    "sumber": [
+      "https://klinikkonstruksi.jogjaprov.go.id/storage/images/peraturan/SNI%2007-2052-2002%20-%20SpekTek%20Baja%20Tulang%20Beton.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-11",
+    "kategori": "material",
+    "judul": "Berat besi beton ulir per meter",
+    "teks": "Berat nominal besi ulir (sirip) menurut SNI 07-2052-2002: S.10 = 0,617 kg/m; S.13 = 1,04 kg/m; S.19 = 2,23 kg/m; S.22 = 2,98 kg/m; S.25 = 3,85 kg/m. Angka di belakang S adalah diameter dalam mm. Berat satu batang = berat per meter dikali panjangnya. Untuk ukuran lain, minta admin mengecek.",
+    "sumber": [
+      "https://klinikkonstruksi.jogjaprov.go.id/storage/images/peraturan/SNI%2007-2052-2002%20-%20SpekTek%20Baja%20Tulang%20Beton.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-12",
+    "kategori": "material",
+    "judul": "Toleransi diameter besi beton",
+    "teks": "Hasil ukur besi boleh sedikit meleset dari ukuran namanya. Batas menurut SNI 07-2052-2002: diameter 6 mm ± 0,3 mm; 8 sampai 14 mm ± 0,4 mm; 16 sampai 25 mm ± 0,5 mm. Untuk besi ulir, yang dibandingkan adalah diameter dalam, bukan bagian siripnya. Kalau selisihnya lebih besar dari itu, tanyakan ke admin.",
+    "sumber": [
+      "https://klinikkonstruksi.jogjaprov.go.id/storage/images/peraturan/SNI%2007-2052-2002%20-%20SpekTek%20Baja%20Tulang%20Beton.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-13",
+    "kategori": "material",
+    "judul": "Panjang standar besi beton",
+    "teks": "Panjang besi beton menurut SNI 07-2052-2002 adalah 6 m, 9 m, dan 12 m. Batangnya tidak boleh lebih pendek dari ukuran itu, tetapi boleh lebih panjang sampai 70 mm. Panjang yang dijual toko dilihat dari data produk.",
+    "sumber": [
+      "https://klinikkonstruksi.jogjaprov.go.id/storage/images/peraturan/SNI%2007-2052-2002%20-%20SpekTek%20Baja%20Tulang%20Beton.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-14",
+    "kategori": "material",
+    "judul": "Tanda pada besi beton yang mengikuti SNI",
+    "teks": "Menurut SNI 07-2052-2002, tiap batang harus punya huruf timbul berisi inisial pabrik dan ukuran diameternya. Label kemasannya memuat nama pabrik, ukuran, kelas baja, nomor produksi, dan nomor SNI. Pembeli bisa memeriksa tanda ini sendiri saat barang diterima.",
+    "sumber": [
+      "https://klinikkonstruksi.jogjaprov.go.id/storage/images/peraturan/SNI%2007-2052-2002%20-%20SpekTek%20Baja%20Tulang%20Beton.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-15",
+    "kategori": "material",
+    "judul": "Besi beton berkarat, masih boleh dipakai?",
+    "teks": "SNI 07-2052-2002 hanya memperbolehkan karat ringan di permukaan. Besi yang mengelupas berserpih, terlipat, retak, atau bergelombang tidak memenuhi syarat. Kalau karatnya tebal atau ragu, tunjukkan ke tukang sebelum dipakai.",
+    "sumber": [
+      "https://klinikkonstruksi.jogjaprov.go.id/storage/images/peraturan/SNI%2007-2052-2002%20-%20SpekTek%20Baja%20Tulang%20Beton.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-16",
+    "kategori": "material",
+    "judul": "Jenis semen yang wajib SNI",
+    "teks": "Permenperin Nomor 26 Tahun 2024 mewajibkan SNI untuk semen portland putih, semen portland pozolan (PPC), semen portland (OPC), semen masonry, semen portland komposit (PCC), semen portland slag, dan semen hidraulis. Jadi semen putih dan semen masonry pun termasuk. Jangan memastikan suatu merek ber-SNI kalau data produknya tidak menyebutkan.",
+    "sumber": [
+      "https://peraturan.go.id/files/permenperin-no-26-tahun-2024.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-17",
+    "kategori": "material",
+    "judul": "Berapa lama adukan semen mulai mengeras",
+    "teks": "Pada satu uji laboratorium, semen PPC mulai mengikat di menit ke-139, sedangkan perekat bata ringan belum mulai mengeras sampai 150 menit. Di lapangan waktunya bisa berbeda karena cuaca, jumlah air, dan merek. Ikuti petunjuk di kemasan.",
+    "sumber": [
+      "https://ejournalwiraraja.com/index.php/FT/article/download/2066/1430/"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-18",
+    "kategori": "material",
+    "judul": "Arti mutu beton K-225",
+    "teks": "Angka setelah huruf K adalah kuat tekan beton. K-225 berarti contoh beton kubus 15 x 15 x 15 cm mampu menahan 225 kg per cm2. Makin besar angka K, makin kuat betonnya. Mutu lain ditulis Fc dengan satuan MPa dan benda uji yang bentuknya berbeda, jadi angka K dan Fc tidak bisa langsung disamakan.",
+    "sumber": [
+      "https://sites.google.com/view/readymixmurah/ready-mix-concrete/ready-mix-k225"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-19",
+    "kategori": "material",
+    "judul": "Mutu beton untuk rumah, ruko, dan jalan",
+    "teks": "Gambaran umum dari satu penjual beton siap pakai: rumah tinggal di bawah 200 m2 dengan 1-2 lantai memakai K225-K250; ruko 1-4 lantai K250-K300; jalan perumahan dengan beban truk ringan K250-K350. Ini bukan perhitungan struktur. Mutu akhirnya harus ditentukan perencana atau tukang.",
+    "sumber": [
+      "https://sites.google.com/view/readymixmurah/ready-mix-concrete/ready-mix-k225"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "material-20",
+    "kategori": "material",
+    "judul": "Supaya hasil cor tidak menyusut atau lemah",
+    "teks": "Jangan menambah air ke adukan saat menuang, karena mutunya turun. Padatkan supaya cetakan terisi penuh, lalu ratakan permukaannya. Setelah itu lindungi dari sinar matahari langsung supaya air di dalam beton tidak cepat menguap.",
+    "sumber": [
+      "https://sites.google.com/view/readymixmurah/ready-mix-concrete/ready-mix-k225"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-08",
+    "kategori": "masalah_rumah",
+    "judul": "Dinding rembes di sebelah kamar mandi",
+    "teks": "Kalau tembok yang basah berbatasan dengan kamar mandi, kemungkinan air lewat dari lapisan kedap air, nat, atau sambungan di kamar mandi yang rusak. Pipa bocor di dalam tembok juga bisa membuat dinding terus basah. Perbaiki sisi kamar mandinya dulu sebelum mengecat sisi sebelahnya. Jenis barang: pelapis kedap air, pengisi nat.",
+    "sumber": [
+      "https://www.medcom.id/properti/tips-properti/zNAdZ03K-air-merembes-ke-dinding-rumah-kenali-penyebab-dan-cara-memperbaikinya"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-09",
+    "kategori": "masalah_rumah",
+    "judul": "Rembes di sekitar kusen, sambungan atap, atau balkon",
+    "teks": "Air hujan bisa masuk lewat celah di pertemuan dinding dengan kusen jendela atau pintu, atap, atau balkon, lalu dinding di sekitarnya lembap. Periksa celahnya dan tutup sampai rapat. Jenis barang: bahan penutup celah dan pelapis kedap air.",
+    "sumber": [
+      "https://www.medcom.id/properti/tips-properti/zNAdZ03K-air-merembes-ke-dinding-rumah-kenali-penyebab-dan-cara-memperbaikinya"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-10",
+    "kategori": "masalah_rumah",
+    "judul": "Dinding lembap karena air tanah",
+    "teks": "Dinding yang menempel tanah atau bangunan sebelah bisa menyerap air lewat pori dan celahnya. Sumbernya perlu diperiksa dari sisi luar, termasuk saluran pembuangan air di sekitar dinding dan penghalang lembapnya. Mengecat dari dalam saja tidak menghentikan airnya. Kasus seperti ini sebaiknya dilihat tukang.",
+    "sumber": [
+      "https://www.medcom.id/properti/tips-properti/zNAdZ03K-air-merembes-ke-dinding-rumah-kenali-penyebab-dan-cara-memperbaikinya"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-11",
+    "kategori": "masalah_rumah",
+    "judul": "Urutan memperbaiki tembok bekas rembes",
+    "teks": "1) Bereskan sumber airnya dulu: pipa, atap, atau saluran. 2) Kerok cat yang sudah lepas, hilangkan jamurnya, dan buang bagian tembok yang rusak. 3) Tutup retakan dengan bahan yang sesuai ukurannya. 4) Siapkan permukaannya. 5) Baru pasang pelapis antiair atau cat waterproof. Jenis barang: bahan penambal retak, pelapis antiair, cat waterproof.",
+    "sumber": [
+      "https://www.medcom.id/properti/tips-properti/zNAdZ03K-air-merembes-ke-dinding-rumah-kenali-penyebab-dan-cara-memperbaikinya"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-12",
+    "kategori": "masalah_rumah",
+    "judul": "Mencegah atap bocor sebelum musim hujan",
+    "teks": "Bersihkan talang dari daun dan sampah supaya air tidak meluap, ganti penutup atap yang sudah rusak, dan lapisi bagian yang rawan dengan pelapis kedap air, misalnya yang berbahan semen. Dahan pohon di dekat rumah sebaiknya dipangkas supaya tidak menimpa atap. Pekerjaan di atas atap sebaiknya dilakukan tukang.",
+    "sumber": [
+      "https://www.detik.com/properti/tips-dan-panduan/d-7479746/tips-cegah-genteng-bocor-saat-hujan-mengguyur-di-tengah-kamarau"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "masalah_rumah-13",
+    "kategori": "masalah_rumah",
+    "judul": "Mencegah keramik lantai terangkat lagi",
+    "teks": "Sebelum memasang, ratakan permukaan dan bersihkan dari debu, batu, dan sisa bongkaran. Beri ruang gerak karena keramik memuai saat panas dan menyusut saat dingin. Pilih perekat yang daya rekatnya tinggi dan mampu mengikuti muai-susut. Hindari benturan benda berat, dan segera perbaiki kalau mulai muncul retak. Pemasangan sebaiknya oleh tukang berpengalaman.",
+    "sumber": [
+      "https://www.suara.com/lifestyle/2025/10/30/175556/keramik-popping-hal-yang-menyebabkan-dan-cara-mengatasinya"
+    ],
+    "status": "belum_diverifikasi"
+  }
+]

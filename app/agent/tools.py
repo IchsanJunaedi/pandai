@@ -46,7 +46,7 @@ Jumlah = Annotated[float, Field(gt=0, le=10**7)]
 
 class CariProduk(Arg):
     """Cari produk, spesifikasi, pengetahuan material (semen, pipa, besi, campuran cor), panduan pemakaian, masalah rumah
-    (rembes, retak, bocor, mampet, keramik terangkat), daftar barang untuk membangun atau renovasi, atau kebijakan toko. Tidak memuat stok dan harga."""
+    (rembes, retak, bocor, mampet, keramik terangkat, jamur, rayap, karat, keran), daftar barang untuk membangun atau renovasi, atau kebijakan toko. Tidak memuat stok dan harga."""
     pertanyaan: Annotated[str, Field(min_length=2, max_length=300)]
 
 

@@ -17,9 +17,10 @@ BAGIAN=[
 ("POST","/api/orders/{id}/pembayaran/link","Kirim link upload bukti yang baru. Link lama mati."),("POST","/api/orders/{id}/pembayaran/refund","Catat keputusan refund. Uang dikembalikan manual.")]),
 ("4. Rencana kerja AI",[
 ("GET","/api/rencana","Daftar rencana yang disusun AI."),("GET","/api/rencana/{id}","Semua langkah dari semua versi, dengan status, hasil, dan alasan perubahan.")]),
-("5. Produk, stok, dan ongkir",[
+("5. Produk, stok, ongkir, dan info toko",[
 ("GET","/api/produk","Daftar produk beserta stoknya."),("POST","/api/produk","Tambah produk. Stok awal 0, diisi lewat stok masuk."),("PATCH","/api/produk/{id}","Ubah produk. Harga order yang sudah disetujui tidak ikut berubah."),
 ("GET","/api/ongkir","Tarif ongkir yang berlaku."),("PUT","/api/ongkir","Ganti tarif ongkir. Berlaku untuk draf berikutnya."),
+("GET","/api/info-toko","Info toko yang dipakai AI. Isian null berarti belum diisi."),("PUT","/api/info-toko","Ganti info toko. Kirim formulir lengkap; yang tidak dikirim menjadi kosong."),
 ("POST","/api/stok/masuk","Catat barang masuk atau retur."),("POST","/api/stok/opname","Samakan stok dengan hasil hitung fisik."),
 ("GET","/api/restok","Saran restok untuk barang yang menipis."),("POST","/api/restok/{id}/setujui","Setujui saran restok. Pemesanan ke pemasok tetap manual."),("POST","/api/restok/{id}/tolak","Tolak saran restok.")]),
 ("6. Kasir, bon, dan pelanggan",[
@@ -166,6 +167,9 @@ FR = [
 ("FR-41", "Admin", "Mengatur tarif ongkir: tarif dasar dan tarif per kg.",
  "Tarif baru dipakai draf berikutnya. Ongkir pesanan yang ringkasannya sudah dikirim tidak berubah sendiri. Setiap perubahan tercatat.", UJI,
  "app/orders/service.py, app/api/toko.py", "test_tarif_ongkir_diatur_admin, test_tarif_ongkir_menolak_isian_salah"),
+("FR-42", "Admin", "Mengisi info toko (alamat, jam buka, aturan retur, dan lainnya) untuk dipakai AI.",
+ "Isian yang terisi ikut di instruksi AI pada balasan berikutnya. Isian yang kosong disebut belum diisi, dan AI diminta tidak menebak. Setiap perubahan tercatat.", UJI,
+ "app/info_toko.py, app/api/toko.py", "test_info_toko_diisi_admin_dan_dipakai_ai, test_info_toko_menolak_isian_salah"),
 ]
 
 # Kolom id dan created_at ada di semua tabel (kecuali schema_migrations) dan dijelaskan sekali di Bab 5.
@@ -181,6 +185,7 @@ KAMUS = [
 ("payments", "Pembayaran, paling banyak satu per pesanan.", {"order_id": "Pesanan.", "nominal": "Yang ditagih, termasuk kode unik.", "nominal_masuk": "Yang benar-benar diterima.", "status": "menunggu, bukti_masuk, lunas, ditolak, atau refund.", "bukti_path": "Lokasi foto bukti.", "ref_mutasi": "Referensi mutasi, tidak boleh kembar.", "diverifikasi_oleh": "Admin yang memeriksa.", "lunas_pada": "Waktu lunas.", "refund_pada": "Waktu refund dicatat.", "catatan": "Catatan admin.", "link_hash": "Hash token tautan unggah.", "link_kedaluwarsa": "Batas berlaku tautan.", "link_percobaan": "Jumlah percobaan unggah."}),
 ("deliveries", "Tugas kirim. Satu pesanan hanya punya satu tugas aktif.", {"order_id": "Pesanan.", "supir_id": "Supir.", "jadwal": "Jadwal kirim.", "status": "dijadwalkan, dikirim, bukti_masuk, gagal, diterima, atau batal.", "foto_path": "Lokasi foto bukti kirim.", "catatan_gagal": "Alasan gagal.", "replacement_id": "Terisi kalau kiriman ini barang pengganti."}),
 ("tarif_ongkir", "Riwayat tarif ongkir dari admin. Yang berlaku baris terakhir; kosong berarti tarif di config_toko.toml.", {"dasar": "Tarif per kiriman.", "per_kg": "Tarif per kg barang.", "user_id": "Admin yang mengubah."}),
+("info_toko", "Riwayat info toko dari admin. Yang berlaku baris terakhir; kosong berarti belum ada yang diisi.", {"isi": "Sepuluh isian formulir dalam JSON.", "user_id": "Admin yang mengubah."}),
 ("debts", "Bon (utang) pelanggan, satu per pesanan.", {"customer_id": "Pelanggan.", "order_id": "Pesanan.", "jumlah": "Utang awal.", "sisa": "Sisa utang.", "jatuh_tempo": "Tanggal jatuh tempo."}),
 ("debt_payments", "Pembayaran bon.", {"debt_id": "Bon.", "jumlah": "Nominal dibayar.", "user_id": "Admin pencatat."}),
 ("reminders", "Draf pengingat bon.", {"debt_id": "Bon.", "isi_draf": "Isi pesan.", "status": "draf, disetujui, atau terkirim."}),

@@ -8,7 +8,7 @@ Pakai perekat khusus bata ringan, bukan adukan semen pasir biasa. Tebal perekat 
 
 ## Memasang bata merah
 
-Rendam bata merah sebentar sebelum dipasang supaya tidak menyerap air adukan. Adukan umum untuk pasangan adalah 1 bagian semen dan 5 bagian pasir pasang.
+Rendam bata merah sebentar sebelum dipasang supaya tidak menyerap air adukan. Adukan umum untuk pasangan adalah 1 bagian semen dan 4 bagian pasir pasang.
 
 ## Plester dan acian dinding
 

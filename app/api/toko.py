@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from psycopg import sql
 from psycopg.errors import UniqueViolation
 
+from app import info_toko
 from app.api import skema as s
 from app.audit import catat
 from app.auth.akses import Admin
@@ -80,6 +81,20 @@ def ubah_ongkir(isi: s.TarifOngkirBaru, admin: Admin):
     """Berlaku untuk draf berikutnya. Ringkasan yang sudah dikirim ke customer tetap memakai ongkir lama."""
     with transaksi() as conn:
         return order.ubah_tarif_ongkir(conn, admin["id"], isi.dasar, isi.per_kg)
+
+
+@router.get("/info-toko", tags=["Info toko"], response_model=s.InfoToko)
+def lihat_info_toko(_: Admin):
+    """Isian yang null belum diisi; kalau customer menanyakannya, AI bilang belum tahu dan menawarkan ke admin."""
+    with transaksi() as conn:
+        return info_toko.baca(conn)
+
+
+@router.put("/info-toko", tags=["Info toko"], response_model=s.InfoToko)
+def ubah_info_toko(isi: s.InfoTokoBaru, admin: Admin):
+    """Kirim formulir LENGKAP: isian yang tidak dikirim menjadi kosong. Langsung dipakai AI di balasan berikutnya."""
+    with transaksi() as conn:
+        return info_toko.ubah(conn, admin["id"], {k: v or None for k, v in isi.model_dump().items()})
 
 
 @router.post("/stok/masuk", tags=["Produk dan stok"], response_model=s.Stok)

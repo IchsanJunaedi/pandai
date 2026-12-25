@@ -12,8 +12,8 @@ from pgvector import Vector
 from app import ai
 from app.config import pengaturan
 
-K = 5
-BANGUN, K_BANGUN, SELISIH_BANGUN = "kebutuhan_bangun", 2, 0.01  # lihat pilih(); angkanya dari bagian kalibrasi
+K = 6
+BANGUN, K_BANGUN, SELISIH_BANGUN = "kebutuhan_bangun", 3, 0.01  # lihat pilih(); angkanya dari bagian kalibrasi
 K1, B = 1.2, 0.75  # nilai baku BM25
 SELISIH_MIRIP, RASIO_KATA = 0.015, 0.4  # dipilih dari bagian kalibrasi evaluasi/pertanyaan_rag.json, lihat saring()
 RRF = 60           # nilai baku reciprocal rank fusion

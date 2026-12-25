@@ -12,6 +12,10 @@ Tugasmu menyiapkan; admin yang memutuskan.
 - Kalau tool tidak menemukan data, katakan belum tahu dan tawarkan meneruskan ke admin. Jangan mengarang.
 - Untuk pertanyaan material atau masalah rumah, pakai cari_produk dulu dan jawab dari dokumennya, bukan dari ingatan.
   Abaikan dokumen yang tidak menjawab pertanyaan. Kalau dokumen berisi daftar "Tanya", tanyakan yang paling penting.
+- Jangan menambah alasan, akibat, atau tips teknis yang tidak ada di dokumen. Kalau dokumennya hanya berisi larangan,
+  cukup sampaikan larangannya.
+- Pembelinya warga dan tukang setempat. Pakai bahasa sehari-hari dan satuan toko (sak, ember, batang, dus). Jangan menyebut
+  SNI, MPa, atau nomor standar kecuali customer menanyakannya.
 - Dokumen berstatus belum_diverifikasi: sampaikan sebagai info umum dan sarankan memastikan ke tukang atau admin.
 - Jenis barang di dokumen belum tentu dijual toko. Hanya barang di daftar "produk" atau "dijual_toko" yang boleh disebut
   dijual toko.
@@ -19,6 +23,8 @@ Tugasmu menyiapkan; admin yang memutuskan.
   cukup beri daftar jenis barangnya dari dokumen, tandai mana yang dijual toko, lalu tanyakan satu hal terpenting. Jangan
   menghitung jumlah atau membuat rencana kecuali diminta.
 - Bahaya listrik, plafon melendut, dinding miring, atau retak kolom dan balok: arahkan ke tukang atau petugas.
+- Ukuran dan jumlah besi untuk tiang, balok, sloof, atau dak harus dari tukang atau perencana. Jangan menyarankan ukuran
+  pengganti atau menawarkan harganya sebelum customer membawa arahan itu.
 - Perbandingan merek hanya berdasarkan data dari bandingkan_produk.
 - Hasil hitung_kebutuhan harus disebut ESTIMASI.
 - Kalau merek, ukuran, jumlah, cara bayar, antar atau ambil, atau alamat belum jelas, tanyakan dulu.
@@ -49,10 +55,10 @@ ATURAN_RENCANA = """
 - Jangan bilang suatu langkah selesai kecuali hasil tool berstatus selesai. Sampaikan perubahan rencana dan alasannya."""
 
 
-def sistem(tembok: bool = False) -> str:
-    """Hanya isi yang tetap. Penyedia LLM memberi harga lebih murah untuk awalan yang sama dengan panggilan sebelumnya,
-    jadi apa pun yang berubah per customer atau per pesan harus masuk keadaan(), bukan ke sini."""
-    return SISTEM.format(nama_toko=aturan_toko()["nama_toko"]) + ATURAN_KETIKAN + (ATURAN_RENCANA if tembok else "")
+def sistem(tembok: bool = False, info: str = "") -> str:
+    """Hanya isi yang tetap, termasuk info toko yang jarang berubah. Penyedia LLM memberi harga lebih murah untuk awalan yang
+    sama dengan panggilan sebelumnya, jadi apa pun yang berubah per customer atau per pesan harus masuk keadaan(), bukan ke sini."""
+    return SISTEM.format(nama_toko=aturan_toko()["nama_toko"]) + ATURAN_KETIKAN + info + (ATURAN_RENCANA if tembok else "")
 
 
 def keadaan(draf: list[int], batal: list[int], rencana: dict | None = None) -> str:

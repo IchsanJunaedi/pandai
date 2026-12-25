@@ -163,20 +163,24 @@ def _nota(cid: int, nomor: str | None) -> None:
                            "Nota tersedia setelah pesanan lunas atau selesai. Kami belum menemukan pesanan itu.")
 
 
+def _foto_gagal(m: dict) -> None:
+    with transaksi() as conn:
+        notifikasi.ke_admin(conn, "foto_customer", "Customer mengirim foto tetapi gagal diunduh. "
+                            f"Cek langsung di WhatsApp. Keterangan: {m['isi'] or '-'}", m["customer_id"])
+        loop.kirim_balasan(conn, m["customer_id"], "Maaf, fotonya belum bisa kami buka. Mohon kirim ulang (JPG/PNG, "
+                                                   "maksimal 5 MB). Admin juga sudah kami kabari.")
+
+
 def _foto(m: dict) -> None:
     """Foto tidak pernah dinilai AI. Kalau jelas untuk satu order yang menunggu bayar, dilampirkan sebagai bukti;
     selain itu diteruskan ke admin. Hasil keputusan admin dikirim ke customer oleh modul terkait."""
     cid, path = m["customer_id"], m["lampiran"]
-    if path.startswith("http"):  # dari penyedia: unduh dan periksa dulu; simulasi sudah berupa file lokal
+    if path.lower().startswith("http"):  # dari penyedia: unduh dan periksa dulu; simulasi sudah berupa file lokal
         try:
             path = simpan_foto(unduh(path), "chat")
         except (Galat, httpx.HTTPError, OSError) as e:
             log.warning("Foto chat %s gagal diunduh: %s", m["id"], type(e).__name__)
-            with transaksi() as conn:
-                notifikasi.ke_admin(conn, "foto_customer", "Customer mengirim foto tetapi gagal diunduh. "
-                                    f"Cek langsung di WhatsApp. Keterangan: {m['isi'] or '-'}", cid)
-                return loop.kirim_balasan(conn, cid, "Maaf, fotonya belum bisa kami buka. Mohon kirim ulang (JPG/PNG, "
-                                                     "maksimal 5 MB). Admin juga sudah kami kabari.")
+            return _foto_gagal(m)
     with transaksi() as conn:
         # URL penyedia bisa kedaluwarsa; riwayat chat menunjuk ke file yang sudah disimpan.
         conn.execute("UPDATE chat_messages SET lampiran=%s WHERE id=%s", (path, m["id"]))

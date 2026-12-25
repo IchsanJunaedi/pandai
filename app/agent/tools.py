@@ -351,7 +351,10 @@ def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
         "FROM orders o WHERE o.customer_id=%s "
         "AND (%s::bigint IS NULL OR o.id=%s) ORDER BY o.id DESC LIMIT 5",
         (k.customer_id, a.order_id, a.order_id)).fetchall()
-    return {"orders": [{**b, "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])} for b in baris]} if baris else {"pesan": "Order tidak ditemukan."}
+    if not baris:
+        return {"pesan": "Order tidak ditemukan."}
+    return {"orders": [{**b, "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])}
+                       for b in baris]}
 
 
 def teruskan_ke_admin(conn, k: Konteks, a: TeruskanKeAdmin) -> dict:

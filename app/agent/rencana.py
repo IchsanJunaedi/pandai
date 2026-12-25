@@ -35,37 +35,51 @@ def _tertulis(conn, k) -> tuple[set[Decimal], set[int]]:
     return biasa, uang | {int(x) for x in biasa if x >= 1000 and x == int(x)}
 
 
+def _wajib_tertulis(nama: str, nilai: Decimal, sumber: set) -> None:
+    if nilai not in sumber:
+        raise Galat("angka_tidak_dari_customer", f"{nama} {angka(nilai)} tidak ada di chat customer. Tanyakan dan "
+                                                 "minta ditulis dengan angka; jangan menebak atau menghitung sendiri.")
+
+
+def _luas(d: dict, luas_lama, tertulis: set) -> dict:
+    """Luas dari panjang x tinggi, atau luas yang ditulis langsung. Kosong kalau tidak disebut."""
+    if ("panjang_m" in d) != ("tinggi_m" in d):
+        raise Galat("ukuran_kurang", "Isi panjang_m dan tinggi_m bersama, atau luas_m2 saja.")
+    if "panjang_m" in d:
+        panjang, tinggi = Decimal(str(d["panjang_m"])), Decimal(str(d["tinggi_m"]))
+        _wajib_tertulis("Panjang", panjang, tertulis)
+        _wajib_tertulis("Tinggi", tinggi, tertulis)
+        return {"luas_m2": round(panjang * tinggi, 3)}
+    if "luas_m2" in d:
+        luas = Decimal(str(d["luas_m2"]))
+        if luas != luas_lama:
+            _wajib_tertulis("Luas", luas, tertulis)
+        return {"luas_m2": luas}
+    return {}
+
+
+def _merek_semen(conn, diminta: str) -> str:
+    """Nama merek seperti di database, apa pun huruf besar kecilnya."""
+    merek = {p["merek"].lower(): p["merek"] for p in _pilihan(conn, _produk("bata_merah", "semen"))}
+    if diminta.strip().lower() not in merek:
+        raise Galat("merek_tidak_ada", f"Merek semen yang ada: {', '.join(merek.values())}.")
+    return merek[diminta.strip().lower()]
+
+
 def _gabung(conn, k, r: dict, data: dict) -> dict:
     """Kolom yang berubah. Angka harus berasal dari chat, dan ganti jenis bata harus diputuskan customer."""
     d = {n: v for n, v in data.items() if v is not None}
     biasa, uang = _tertulis(conn, k)
-
-    def wajib_tertulis(nama, nilai, sumber):
-        if nilai not in sumber:
-            raise Galat("angka_tidak_dari_customer", f"{nama} {angka(nilai)} tidak ada di chat customer. Tanyakan dan "
-                                                     "minta ditulis dengan angka; jangan menebak atau menghitung sendiri.")
-    baru = {n: d[n] for n in CARA if n in d}
-    if ("panjang_m" in d) != ("tinggi_m" in d):
-        raise Galat("ukuran_kurang", "Isi panjang_m dan tinggi_m bersama, atau luas_m2 saja.")
-    if "panjang_m" in d:
-        p, t = Decimal(str(d["panjang_m"])), Decimal(str(d["tinggi_m"]))
-        wajib_tertulis("Panjang", p, biasa), wajib_tertulis("Tinggi", t, biasa)
-        baru["luas_m2"] = round(p * t, 3)
-    elif "luas_m2" in d:
-        baru["luas_m2"] = Decimal(str(d["luas_m2"]))
-        if baru["luas_m2"] != r.get("luas_m2"):
-            wajib_tertulis("Luas", baru["luas_m2"], biasa)
+    baru = {n: d[n] for n in CARA if n in d} | _luas(d, r.get("luas_m2"), biasa)
     if "budget" in d:
         baru["budget"] = d["budget"]
         if d["budget"] != r.get("budget"):
-            wajib_tertulis("Budget", Decimal(d["budget"]), uang)
+            _wajib_tertulis("Budget", Decimal(d["budget"]), uang)
     if "jenis_bata" in d:
         baru["jenis_bata"] = d["jenis_bata"]
     if "merek_semen" in d:
-        merek = {p["merek"].lower(): p["merek"] for p in _pilihan(conn, _produk("bata_merah", "semen"))}
-        if d["merek_semen"].strip().lower() not in merek:
-            raise Galat("merek_tidak_ada", f"Merek semen yang ada: {', '.join(merek.values())}.")
-        baru["merek_semen"] = merek[d["merek_semen"].strip().lower()]
+        baru["merek_semen"] = _merek_semen(conn, d["merek_semen"])
+
     # Keputusan customer harus datang di pesan SETELAH rencana terakhir berubah, bukan di giliran yang sama.
     ganti_bata = r.get("jenis_bata") and baru.get("jenis_bata", r["jenis_bata"]) != r["jenis_bata"]
     if (ganti_bata or d.get("abaikan_budget")) and r["diubah_pada"] > k.waktu_pesan:
@@ -73,7 +87,9 @@ def _gabung(conn, k, r: dict, data: dict) -> dict:
                                            "pilihannya, lalu tunggu balasannya.")
     if d.get("abaikan_budget"):
         baru["budget"] = None
+
     baru = {n: v for n, v in baru.items() if v != r.get(n)}
+    # Hasil langkah lama tidak berlaku lagi kalau datanya berubah.
     if {"luas_m2", "jenis_bata"} & baru.keys():
         baru |= {"bahan": None, "barang": None, "kurang": None}
     elif "merek_semen" in baru:
@@ -294,11 +310,12 @@ def _buat_draf(conn, k, r):
         return "menunggu", {"kurang": kurang, "pesan": "Tanyakan ke customer dalam satu pesan."}
     total = _biaya(conn, r["barang"], r["pengambilan"])["total"]
     if r["budget"] and total > r["budget"]:  # harga atau tarif ongkir bisa berubah sejak budget dicek
-        return "gagal", {"lebih": rupiah(total - r["budget"]), "total": rupiah(total), "pesan": "Harga atau ongkir berubah. Ubah rencana."}
+        return "gagal", {"lebih": rupiah(total - r["budget"]), "total": rupiah(total),
+                         "pesan": "Harga atau ongkir berubah. Ubah rencana."}
     try:
         with conn.transaction():
-            o = order.buat_draf(conn, k.customer_id, [{"product_id": b["product_id"], "jumlah": b["jumlah"]} for b in r["barang"]],
-                                r["metode_bayar"], r["pengambilan"], r["alamat"])
+            items = [{"product_id": b["product_id"], "jumlah": b["jumlah"]} for b in r["barang"]]
+            o = order.buat_draf(conn, k.customer_id, items, r["metode_bayar"], r["pengambilan"], r["alamat"])
     except Galat as e:
         if e.kode != "stok_kurang":
             raise
@@ -350,6 +367,30 @@ def _satu_langkah(conn, k, r: dict, langkah: dict) -> dict:
     return {"langkah": langkah["jenis"], "status": status, **hasil}
 
 
+def _antrean_langkah(baris: list[dict], jenis: str) -> list[dict]:
+    """Langkah yang belum jalan, dimulai dari yang diminta. Urutannya tidak boleh dilompati."""
+    if any(x["status"] == "gagal" for x in baris):
+        raise Galat("rencana_perlu_diubah", "Ada langkah yang gagal. Pakai ubah_rencana, atau tanyakan pilihan customer dulu.")
+    antre = [x for x in baris if x["status"] == "menunggu"]
+    if not antre or antre[0]["jenis"] != jenis:
+        raise Galat("urutan_salah", f"Langkah berikutnya: {antre[0]['jenis'] if antre else 'tidak ada'}.")
+    return antre
+
+
+def _terima_data(conn, k, r: dict, jenis: str, data: dict, ada_langkah_budget: bool) -> None:
+    """Data tambahan hanya diterima kalau tidak mengubah hasil langkah yang sudah lewat."""
+    kolom = _gabung(conn, k, r, data)
+    if jenis == "lengkapi_data":
+        terlarang = False
+    elif jenis == "buat_draf":
+        terlarang = bool(kolom.keys() - set(CARA)) or bool(r["budget"] and "pengambilan" in kolom)  # ongkir ikut berubah
+    else:
+        terlarang = bool(kolom)
+    if terlarang or (kolom.get("budget") and not ada_langkah_budget):
+        raise Galat("rencana_perlu_diubah", "Data ini mengubah langkah lain. Pakai ubah_rencana.")
+    _simpan(conn, r, **kolom)
+
+
 def jalankan(conn, k, jenis: str, data: dict) -> dict:
     """Jalankan satu langkah, lalu teruskan ke langkah berikutnya selama hasilnya selesai."""
     if jenis in k.sudah_jalan:
@@ -357,19 +398,10 @@ def jalankan(conn, k, jenis: str, data: dict) -> dict:
                          "tidak dipakai."}
     r = _wajib_aktif(conn, k)
     baris = _langkah(conn, r)
-    if any(x["status"] == "gagal" for x in baris):
-        raise Galat("rencana_perlu_diubah", "Ada langkah yang gagal. Pakai ubah_rencana, atau tanyakan pilihan customer dulu.")
-    antre = [x for x in baris if x["status"] == "menunggu"]
-    if not antre or antre[0]["jenis"] != jenis:
-        raise Galat("urutan_salah", f"Langkah berikutnya: {antre[0]['jenis'] if antre else 'tidak ada'}.")
+    antre = _antrean_langkah(baris, jenis)
     if data := {n: v for n, v in data.items() if v is not None and v is not False}:
-        kolom = _gabung(conn, k, r, data)
-        boleh = set(CARA) if jenis == "buat_draf" else None if jenis == "lengkapi_data" else set()
-        if (boleh is not None and kolom.keys() - boleh) or \
-                (kolom.get("budget") and "sesuaikan_budget" not in [x["jenis"] for x in baris]) or \
-                (jenis == "buat_draf" and r["budget"] and "pengambilan" in kolom):
-            raise Galat("rencana_perlu_diubah", "Data ini mengubah langkah lain. Pakai ubah_rencana.")
-        _simpan(conn, r, **kolom)
+        _terima_data(conn, k, r, jenis, data, any(x["jenis"] == "sesuaikan_budget" for x in baris))
+
     hasil = [_satu_langkah(conn, k, r, antre[0])]
     for x in antre[1:]:
         if hasil[-1]["status"] != "selesai":
@@ -380,13 +412,14 @@ def jalankan(conn, k, jenis: str, data: dict) -> dict:
         except Galat as e:
             hasil.append({"langkah": x["jenis"], "status": "menunggu", "error": e.kode, "pesan": e.pesan})
     _simpan(conn, r)
+
     jalan = {x["langkah"] for x in hasil if x["status"] != "menunggu"}
     k.sudah_jalan |= jalan
     if jalan & {"hitung_bahan", "buat_draf"}:
         k.catatan_estimasi = catatan()
     akhir = hasil[-1]
-    return {"langkah_dijalankan": hasil, "langkah_berikutnya": {
-        "selesai": None, "gagal": "ubah_rencana", "menunggu": akhir["langkah"]}[akhir["status"]]}
+    berikutnya = {"selesai": None, "gagal": "ubah_rencana", "menunggu": akhir["langkah"]}
+    return {"langkah_dijalankan": hasil, "langkah_berikutnya": berikutnya[akhir["status"]]}
 
 
 def ubah(conn, k, alasan: str, data: dict, langkah: list[dict]) -> dict:

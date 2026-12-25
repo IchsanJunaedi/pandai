@@ -75,7 +75,7 @@ def baca(folder: Path) -> tuple[list[Potongan], list[str]]:
         try:
             entri = TypeAdapter(list[Entri]).validate_python(json.loads(file.read_text(encoding="utf-8")))
         except (json.JSONDecodeError, ValidationError) as e:
-            raise SystemExit(f"{file.name} tidak valid; database tidak diubah.\n{e}")
+            raise SystemExit(f"{file.name} tidak valid; database tidak diubah.\n{e}") from None
         for e in entri:
             if e.id in id_dipakai:
                 raise SystemExit(f"id '{e.id}' dobel ({id_dipakai[e.id]} dan {file.name}); database tidak diubah.")

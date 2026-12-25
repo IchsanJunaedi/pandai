@@ -40,6 +40,20 @@ def normalkan_nomor(x) -> str | None:
     return angka if re.fullmatch(r"\d{8,15}", angka) else None
 
 
+def _jenis(isi: str, url: str | None, ekstensi) -> str:
+    if url:
+        eks = str(ekstensi or urlsplit(url).path.rsplit(".", 1)[-1]).lower().lstrip(".")
+        return "foto" if eks in FOTO else "suara" if eks in SUARA else "lain"
+    return "lain" if isi.strip().lower() == TANPA_FILE else "teks"  # tanpa file; bisa foto, stiker, atau suara
+
+
+def _sidik(nomor: str, isi: str, url: str | None, waktu) -> str:
+    """Pengganti inboxid kalau inbox belum aktif. Tanpa waktu dari penyedia dipakai rentang 5 menit, supaya "setuju"
+    minggu depan tidak dikira kiriman ulang."""
+    bahan = json.dumps([nomor, waktu or int(time.time() // 300), isi, url])
+    return "sidik:" + hashlib.sha256(bahan.encode()).hexdigest()
+
+
 def baca(data: dict) -> masuk.PesanMasuk | None:
     """Terjemahkan payload Fonnte. None = abaikan."""
     nomor = normalkan_nomor(data.get("sender"))
@@ -48,19 +62,13 @@ def baca(data: dict) -> masuk.PesanMasuk | None:
     if nomor in (normalkan_nomor(data.get("device")), normalkan_nomor(pengaturan().admin_wa)):
         return None
     isi, url = str(data.get("message") or ""), str(data.get("url") or "") or None
-    jenis = "teks"
-    if url and not url.lower().startswith(("http://", "https://")):  # bukan alamat; jangan sampai dikira file di uploads/
+    if url and not url.lower().startswith(("http://", "https://")):  # jangan sampai dikira file di uploads/
         url, jenis = None, "lain"
-    elif url:
-        eks = str(data.get("extension") or urlsplit(url).path.rsplit(".", 1)[-1]).lower().lstrip(".")
-        jenis = "foto" if eks in FOTO else "suara" if eks in SUARA else "lain"
-    elif isi.strip().lower() == TANPA_FILE:  # tanpa lampiran; bisa foto, stiker, atau suara
-        jenis = "lain"
+    else:
+        jenis = _jenis(isi, url, data.get("extension"))
     inboxid = str(data.get("inboxid") or "")
-    if inboxid in ("", "0"):  # inbox belum aktif: pakai sidik isi pesan sebagai pengganti
-        # Tanpa waktu dari penyedia dipakai rentang 5 menit, supaya "setuju" minggu depan tidak dikira kiriman ulang.
-        bahan = json.dumps([nomor, data.get("timestamp") or int(time.time() // 300), isi, url])
-        inboxid = "sidik:" + hashlib.sha256(bahan.encode()).hexdigest()
+    if inboxid in ("", "0"):
+        inboxid = _sidik(nomor, isi, url, data.get("timestamp"))
     return masuk.PesanMasuk(nomor, isi, jenis, url, inboxid)
 
 

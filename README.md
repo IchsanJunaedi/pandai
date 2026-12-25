@@ -170,7 +170,7 @@ TOKEN=$(curl -s $API/auth/login -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"PASSWORD_ADMIN"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
 AUTH="Authorization: Bearer $TOKEN"; JSON='Content-Type: application/json'
 
-# Berpura-pura jadi customer (hanya WA_MODE=simulasi)
+# Berpura-pura jadi customer (hanya WA_MODE=simulasi, dan mati kalau PUBLIC_BASE_URL berisi alamat https)
 curl $API/simulasi/chat -H "$JSON" -d '{"nomor":"6281234567890","pesan":"Semen ada apa saja?"}'
 
 curl "$API/orders?status=menunggu_admin&halaman=1&per_halaman=20" -H "$AUTH"

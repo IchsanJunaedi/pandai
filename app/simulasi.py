@@ -19,6 +19,13 @@ def wajib_simulasi() -> None:
         raise Galat("http_error", "Not Found", 404)
 
 
+def wajib_tidak_publik() -> None:
+    """Endpoint simulasi tanpa login dan bisa membaca pesan nomor mana pun, jadi mati begitu server punya alamat publik."""
+    wajib_simulasi()
+    if pengaturan().public_base_url.startswith("https://"):
+        raise Galat("http_error", "Not Found", 404)
+
+
 def pesan_keluar(nomor: str, setelah_id: int = 0) -> list[dict]:
     with transaksi() as conn:
         return conn.execute("SELECT id, jenis, isi FROM notifications WHERE tujuan=%s AND id > %s ORDER BY id",

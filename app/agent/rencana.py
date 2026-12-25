@@ -127,6 +127,11 @@ def _wajib(r: dict) -> list[str]:
     return hasil + (["sesuaikan_budget"] if r["budget"] else []) + ["buat_draf"]
 
 
+def _urutan_ubah(r: dict) -> str:
+    """Langkah yang akan diterima ubah_rencana kalau datanya tidak berubah, supaya AI tidak menebak."""
+    return "Panggil ubah_rencana dengan langkah persis: " + ", ".join(_wajib({**r, "versi": r["versi"] + 1})) + "."
+
+
 def _periksa(r: dict, langkah: list[dict]) -> None:
     ada, wajib = [x["langkah"] for x in langkah], _wajib(r)
     nomor = [URUTAN.index(x) for x in ada]
@@ -250,7 +255,7 @@ def _cek_stok(conn, k, r):
               if Decimal(t["tersedia"].replace(",", ".")) < Decimal(a["jumlah"])]
     if kurang:
         _simpan(conn, r, barang=None, kurang=barang)
-        return "gagal", {"stok_kurang": kurang, "pesan": "Panggil ubah_rencana dengan cari_pengganti."}
+        return "gagal", {"stok_kurang": kurang, "pesan": _urutan_ubah(r)}
     _simpan(conn, r, barang=barang, kurang=None)
     return "selesai", _tampil_biaya(b, r["pengambilan"])
 
@@ -278,7 +283,8 @@ def _sesuaikan_budget(conn, k, r):
     hasil = {"budget_termasuk_ongkir": rupiah(r["budget"]), **_tampil_biaya(b, r["pengambilan"])}
     if b["total"] > r["budget"]:
         return "gagal", hasil | {"lebih": rupiah(b["total"] - r["budget"]), "opsi_ganti_jenis_bata": _opsi_bata_lain(conn, r),
-                                 "pesan": "Jumlah bahan tidak boleh dikurangi. Sampaikan opsinya, atau tanyakan apakah "
+                                 "pesan": "Jangan mengurangi jumlah bahan demi budget: jumlahnya estimasi kebutuhan "
+                                          "termasuk cadangan, bukan batas minimum. Sampaikan opsinya, atau tanyakan apakah "
                                           "budgetnya boleh lewat, lalu tunggu jawaban customer."}
     return "selesai", hasil | {"sisa": rupiah(r["budget"] - b["total"])} | \
         ({"diganti": diganti, "pesan": "Beri tahu customer merek yang diganti."} if diganti else {})
@@ -300,7 +306,7 @@ def _buat_draf(conn, k, r):
         if e.kode != "stok_kurang":
             raise
         _simpan(conn, r, barang=None, kurang=None)
-        return "gagal", {"stok_kurang": e.pesan, "pesan": "Ubah rencana mulai dari cek_stok."}
+        return "gagal", {"stok_kurang": e.pesan, "pesan": _urutan_ubah(r)}
     _simpan(conn, r, status="selesai", order_id=o["id"])
     k.draf_baru = o["id"]
     return "selesai", {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": rupiah(o["ongkir"]),

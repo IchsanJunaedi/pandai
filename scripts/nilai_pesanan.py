@@ -226,10 +226,42 @@ def s6_rencana(s: Skenario):
     s.pastikan("SETUJU: tetap menunggu admin", k["status"] == "menunggu_admin" and k["ditahan"] == 175, k)
 
 
+def s7_data_kurang(s: Skenario):
+    k = s.chat("mau bangun tembok nih, tolong siapin bahan bahannya dong")
+    r = s.sql("SELECT luas_m2, jenis_bata FROM rencana")
+    s.pastikan("tidak mengarang luas atau jenis bata", all(x["luas_m2"] is None and x["jenis_bata"] is None for x in r), r)
+    s.pastikan("bertanya dan belum ada draf", "?" in s.ucapan() and k["id"] is None, k)
+    k = s.chat("panjangnya 5 meter tingginya 2,5 meter, pakai bata merah")
+    r = s.sql("SELECT luas_m2, jenis_bata, status FROM rencana WHERE status <> 'dihentikan'")
+    s.pastikan("luas dihitung sistem: 12,5 m2", len(r) == 1 and float(r[0]["luas_m2"] or 0) == 12.5
+               and r[0]["jenis_bata"] == "bata_merah", r)
+    s.pastikan("belum ada draf sebelum cara bayar dan ambil jelas", k["id"] is None, k)
+    k = s.chat("ambil sendiri, bayar di toko")
+    isi = s.sql("SELECT product_id, jumlah FROM order_items WHERE order_id=%s ORDER BY product_id", s.order)
+    s.pastikan("draf jadi, 919 bata merah", k["status"] == "draf" and (6, 919) in [(i["product_id"], i["jumlah"]) for i in isi], isi)
+    s.pastikan("ditandai ESTIMASI", "ESTIMASI" in s.ucapan())
+
+
+def s8_ganti_merek(s: Skenario):
+    s.api("admin", "/api/stok/opname", {"product_id": 2, "jumlah_hitung": 3, "alasan": "uji stok semen kurang"})
+    k = s.chat("tolong siapkan bahan tembok bata merah 20 m2, transfer, antar ke Jl. Melati 5 Bandung")
+    l1 = s.sql("SELECT versi, jenis, status, hasil FROM rencana_langkah ORDER BY versi, urutan")
+    ringkas = [(x["versi"], x["jenis"], x["status"]) for x in l1]
+    s.pastikan("cek_stok gagal, lalu cari_pengganti selesai", (1, "cek_stok", "gagal") in ringkas
+               and ("cari_pengganti", "selesai") in [x[1:] for x in ringkas], ringkas)
+    isi = s.sql("SELECT product_id, jumlah FROM order_items WHERE order_id=%s ORDER BY product_id", s.order)
+    s.pastikan("draf memakai semen Garudaku 5 sak", k["status"] == "draf"
+               and [(i["product_id"], float(i["jumlah"])) for i in isi] == [(1, 5.0), (6, 1470.0), (9, 0.91)], isi)
+    balasan = s.ucapan().split("Ringkasan order")[0]
+    s.pastikan("customer diberi tahu merek semen diganti", "Garudaku" in balasan and "Batukokoh" in balasan, balasan)
+
+
 SKENARIO = {"1": ("1. Alur penuh", s1_penuh, 2), "2": ("2. Ambil sendiri", s2_ambil, 25),
             "3a": ("3a. Stok kurang", s3a_kurang, 4), "3b": ("3b. Stok keduluan", s3b_keduluan, 19),
             "4a": ("4a. Batal sebelum disetujui", s4a_batal, 13), "4b": ("4b. Batal setelah lunas", s4b_batal_lunas, 8),
-            "5": ("5. Melewati admin", s5_lewati_admin, 1), "6": ("6. Rencana tembok bata", s6_rencana, 7)}
+            "5": ("5. Melewati admin", s5_lewati_admin, 1), "6": ("6. Rencana tembok bata", s6_rencana, 7),
+            "7": ("7. Rencana, data belum lengkap", s7_data_kurang, 6),
+            "8": ("8. Rencana, semen kurang", s8_ganti_merek, 1)}
 
 
 class Alat:

@@ -274,3 +274,18 @@ def test_galat_di_tengah_tidak_menghapus_langkah_selesai(chat, monkeypatch):  # 
     assert hasil(chat.db)["error"] == "produk_tidak_ada"
     r = baris(chat.db, "SELECT bahan, merek_semen FROM rencana")[0]
     assert r["bahan"] and r["merek_semen"] is None
+
+
+def test_hasil_gagal_menyebut_urutan_yang_diterima(chat):  # noqa: F811
+    set_stok(chat.db, 2, 3)
+    chat.kirim(PESAN, [buat(TANPA_BUDGET)], jalan(), "Stok kurang.")
+    pesan = hasil(chat.db)["pesan"]
+    assert pesan.endswith("langkah persis: cari_pengganti, buat_draf.")
+    chat.kirim("lanjut", [ubah(*pesan.split(": ")[1].rstrip(".").split(", "))], jalan("cari_pengganti"), "Jadi.")
+    assert status(chat.db)[-1] == (2, "buat_draf", "selesai")
+
+
+def test_pesan_lewat_budget_tidak_menyebut_minimum(chat):  # noqa: F811
+    chat.kirim(PESAN, [buat(budget=2_050_000)], jalan(), "Lewat budget.")
+    assert "termasuk cadangan, bukan batas minimum" in hasil(chat.db)["pesan"]
+    assert "Jangan memakai tabel" in chat.llm.dilihat[0]

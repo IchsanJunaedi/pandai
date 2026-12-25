@@ -24,7 +24,7 @@ MAAF = "Maaf, sistem kami sedang ada kendala. Pesan Anda sudah diteruskan ke adm
 def _jalankan(k: tools.Konteks, nama: str, argumen: str) -> dict:
     mulai = time.monotonic()
     args = {"mentah": argumen[:2000]}
-    k.langkah_id = None
+    k.langkah_id = []
     try:
         if nama not in tools.TOOLS:
             raise Galat("tool_tidak_ada", f"Tool {nama} tidak tersedia.")
@@ -37,18 +37,18 @@ def _jalankan(k: tools.Konteks, nama: str, argumen: str) -> dict:
         hasil = {"error": "argumen_salah", "pesan": [f"{x['loc']}: {x['msg']}" for x in e.errors()][:5]}
     except Galat as e:
         hasil = {"error": e.kode, "pesan": e.pesan}
-        k.langkah_id = None  # transaksinya batal
+        k.langkah_id = []  # transaksinya batal
     except Exception:
         log.exception("Tool %s gagal", nama)
         hasil = {"error": "kesalahan_internal", "pesan": "Tool gagal. Teruskan ke admin."}
-        k.langkah_id = None
+        k.langkah_id = []
     hasil = json.loads(json.dumps(hasil, default=str))
     with transaksi() as conn:  # transaksi sendiri, supaya kegagalan pun tetap tercatat
         catatan = conn.execute(
             "INSERT INTO agent_logs (customer_id, tool, argumen, hasil, durasi) VALUES (%s,%s,%s,%s,%s) RETURNING id",
             (k.customer_id, nama[:100], json.dumps(args), json.dumps(hasil), int((time.monotonic() - mulai) * 1000))).fetchone()
         if k.langkah_id:
-            conn.execute("UPDATE rencana_langkah SET agent_log_id=%s WHERE id=%s", (catatan["id"], k.langkah_id))
+            conn.execute("UPDATE rencana_langkah SET agent_log_id=%s WHERE id = ANY(%s)", (catatan["id"], k.langkah_id))
     return hasil
 
 

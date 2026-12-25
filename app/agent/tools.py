@@ -29,7 +29,8 @@ class Konteks:
     tanya_batal: int | None = None  # order yang perlu ditanyakan kepastian batalnya
     diteruskan: bool = field(default=False)
     rencana: bool = False            # sedang mengerjakan rencana, jadi jatah langkahnya lebih banyak
-    langkah_id: int | None = None    # langkah rencana yang baru dijalankan, untuk ditautkan ke agent_logs
+    langkah_id: list[int] = field(default_factory=list)  # langkah yang baru dijalankan, ditautkan ke agent_logs
+    sudah_jalan: set[str] = field(default_factory=set)   # langkah versi ini yang sudah jalan di giliran ini
     tembok: bool = False             # percakapan menyangkut tembok, jadi tool rencana ikut dikirim
     catatan_estimasi: bool = False   # catatan ESTIMASI ditempel kode, bukan mengandalkan LLM
 
@@ -140,7 +141,8 @@ class BuatRencana(Arg):
 
 
 class JalankanLangkah(Arg):
-    """Jalankan langkah rencana berikutnya. Statusnya ditentukan sistem dari hasilnya. data hanya untuk lengkapi_data
+    """Jalankan langkah rencana berikutnya. Sistem otomatis meneruskan ke langkah-langkah setelahnya sampai draf jadi, ada
+    yang gagal, atau butuh jawaban customer, jadi cukup dipanggil sekali. Status ditentukan sistem. data hanya untuk lengkapi_data
     (jawaban customer) dan buat_draf (cara bayar, antar atau ambil, alamat)."""
     langkah: JenisLangkah
     data: DataRencana | None = None

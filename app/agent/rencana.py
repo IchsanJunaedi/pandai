@@ -109,7 +109,7 @@ def _pasang(conn, r: dict, langkah: list[dict]) -> None:
 def _tulis_status(conn, k, langkah: dict, status: str, hasil: dict) -> None:
     conn.execute("UPDATE rencana_langkah SET status=%s, hasil=%s, dijalankan_pada=clock_timestamp() WHERE id=%s",
                  (status, json.dumps(hasil, default=str), langkah["id"]))
-    k.langkah_id = langkah["id"]
+    k.langkah_id.append(langkah["id"])
 
 
 def _yang_kurang(r: dict) -> list[str]:
@@ -338,14 +338,27 @@ def _wajib_aktif(conn, k) -> dict:
     return r
 
 
+def _satu_langkah(conn, k, r: dict, langkah: dict) -> dict:
+    status, hasil = ISI[langkah["jenis"]](conn, k, r)
+    if status == "menunggu":  # belum terjadi apa-apa, jadi statusnya tidak disentuh
+        k.langkah_id.append(langkah["id"])
+    else:
+        _tulis_status(conn, k, langkah, status, hasil)
+    return {"langkah": langkah["jenis"], "status": status, **hasil}
+
+
 def jalankan(conn, k, jenis: str, data: dict) -> dict:
+    """Jalankan satu langkah, lalu teruskan ke langkah berikutnya selama hasilnya selesai."""
+    if jenis in k.sudah_jalan:
+        return {"pesan": f"{jenis} sudah dijalankan otomatis di pesan ini. Pakai hasil sebelumnya; data di panggilan ini "
+                         "tidak dipakai."}
     r = _wajib_aktif(conn, k)
     baris = _langkah(conn, r)
     if any(x["status"] == "gagal" for x in baris):
         raise Galat("rencana_perlu_diubah", "Ada langkah yang gagal. Pakai ubah_rencana, atau tanyakan pilihan customer dulu.")
-    berikut = next((x for x in baris if x["status"] == "menunggu"), None)
-    if not berikut or berikut["jenis"] != jenis:
-        raise Galat("urutan_salah", f"Langkah berikutnya: {berikut['jenis'] if berikut else 'tidak ada'}.")
+    antre = [x for x in baris if x["status"] == "menunggu"]
+    if not antre or antre[0]["jenis"] != jenis:
+        raise Galat("urutan_salah", f"Langkah berikutnya: {antre[0]['jenis'] if antre else 'tidak ada'}.")
     if data := {n: v for n, v in data.items() if v is not None and v is not False}:
         kolom = _gabung(conn, k, r, data)
         boleh = set(CARA) if jenis == "buat_draf" else None if jenis == "lengkapi_data" else set()
@@ -354,16 +367,22 @@ def jalankan(conn, k, jenis: str, data: dict) -> dict:
                 (jenis == "buat_draf" and r["budget"] and "pengambilan" in kolom):
             raise Galat("rencana_perlu_diubah", "Data ini mengubah langkah lain. Pakai ubah_rencana.")
         _simpan(conn, r, **kolom)
-    status, hasil = ISI[jenis](conn, k, r)
-    if status == "menunggu":  # belum terjadi apa-apa, jadi statusnya tidak disentuh
-        k.langkah_id = berikut["id"]
-        return {"langkah": jenis, "status": status, **hasil}
-    _tulis_status(conn, k, berikut, status, hasil)
+    hasil = [_satu_langkah(conn, k, r, antre[0])]
+    for x in antre[1:]:
+        if hasil[-1]["status"] != "selesai":
+            break
+        try:
+            with conn.transaction():  # galat di sini tidak boleh membatalkan langkah yang sudah selesai
+                hasil.append(_satu_langkah(conn, k, r, x))
+        except Galat as e:
+            hasil.append({"langkah": x["jenis"], "status": "menunggu", "error": e.kode, "pesan": e.pesan})
     _simpan(conn, r)
-    if jenis in ("hitung_bahan", "buat_draf"):
-        k.catatan_estimasi = True
-    sisa = next((x["jenis"] for x in baris if x["status"] == "menunggu" and x["id"] != berikut["id"]), None)
-    return {"langkah": jenis, "status": status, **hasil, "langkah_berikutnya": sisa if status == "selesai" else "ubah_rencana"}
+    jalan = {x["langkah"] for x in hasil if x["status"] != "menunggu"}
+    k.sudah_jalan |= jalan
+    k.catatan_estimasi = k.catatan_estimasi or bool(jalan & {"hitung_bahan", "buat_draf"})
+    akhir = hasil[-1]
+    return {"langkah_dijalankan": hasil, "langkah_berikutnya": {
+        "selesai": None, "gagal": "ubah_rencana", "menunggu": akhir["langkah"]}[akhir["status"]]}
 
 
 def ubah(conn, k, alasan: str, data: dict, langkah: list[dict]) -> dict:
@@ -377,6 +396,7 @@ def ubah(conn, k, alasan: str, data: dict, langkah: list[dict]) -> dict:
                  "AND (status='menunggu' OR (status='selesai' AND jenis = ANY(%s)))",
                  (alasan, r["id"], lama, [x["langkah"] for x in langkah]))
     _pasang(conn, r, langkah)
+    k.sudah_jalan = set()
     return ringkas(conn, r)
 
 

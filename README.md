@@ -185,6 +185,8 @@ Untuk permintaan seperti "siapkan bahan tembok bata 20 m2, budget 2 juta", AI me
 
 - AI memilih langkah, alasannya, dan cara menyusun ulang. Kode memeriksa urutan, menjalankan, dan menulis statusnya:
   `menunggu`, `selesai`, `gagal`, atau `diubah`. Tiap langkah yang dijalankan tertaut ke `agent_logs`.
+- Selama hasilnya `selesai`, kode langsung meneruskan ke langkah berikutnya tanpa memanggil AI lagi. Kode berhenti begitu ada
+  yang `gagal` atau butuh jawaban customer, lalu AI yang memutuskan kelanjutannya.
 - Luas dan budget harus tertulis di chat customer. Angka karangan AI ditolak.
 - Stok kurang atau lewat budget: langkahnya `gagal`, lalu rencana disusun ulang sebagai versi baru. Versi lama tetap ada.
 - Ganti merek dengan ukuran sama boleh otomatis dan diberitahukan. Ganti jenis bata atau melewati budget harus dipilih

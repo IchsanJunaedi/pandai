@@ -36,9 +36,9 @@ ATURAN_KETIKAN = """
   jangan disamakan dengan produk yang kebetulan berukuran 10. Jangan memanggil buat_draf_order sebelum ukuran dan merek pasti."""
 
 ATURAN_RENCANA = """
-- Kalau customer minta DISIAPKAN bahan untuk membangun tembok bata, pakai buat_rencana, lalu jalankan_langkah satu per satu
-  sampai draf jadi atau butuh jawaban customer. Boleh memanggil beberapa langkah berurutan sekaligus. Kalau hanya bertanya
-  jumlah bahan, cukup hitung_kebutuhan.
+- Kalau customer minta DISIAPKAN bahan untuk membangun tembok bata, pakai buat_rencana, lalu jalankan_langkah SEKALI untuk
+  langkah pertama; sistem meneruskan sisanya sampai draf jadi, ada yang gagal, atau butuh jawaban customer. Begitu juga
+  setelah ubah_rencana. Kalau hanya bertanya jumlah bahan, cukup hitung_kebutuhan.
 - Kalau langkah gagal, baca hasilnya lalu pakai ubah_rencana. Kalau butuh pilihan customer, jelaskan opsinya dan berhenti dulu.
 - Jangan bilang suatu langkah selesai kecuali hasil tool berstatus selesai. Sampaikan perubahan rencana dan alasannya."""
 

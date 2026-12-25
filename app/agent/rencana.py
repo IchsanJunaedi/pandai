@@ -190,7 +190,7 @@ def _biaya(conn, barang: list[dict], pengambilan: str | None) -> dict:
         "SELECT p.*, s.jumlah_fisik - s.jumlah_ditahan AS tersedia FROM products p JOIN stocks s ON s.product_id=p.id "
         "WHERE p.id = ANY(%s)", ([b["product_id"] for b in barang],))}
     items = [{**produk[b["product_id"]], "jumlah": Decimal(b["jumlah"])} for b in barang]
-    ongkir = order.hitung_ongkir(items, pengambilan) if pengambilan else 0
+    ongkir = order.hitung_ongkir(conn, items, pengambilan) if pengambilan else 0
     return {"total": order._total(items, ongkir), "ongkir": ongkir, "barang": [
         {"nama": i["nama"], "merek": i["merek"], "jumlah": angka(i["jumlah"]), "satuan": i["satuan"],
          "tersedia": angka(i["tersedia"]), "subtotal": rupiah(bulat(i["jumlah"] * i["harga"]))} for i in items]}
@@ -293,8 +293,8 @@ def _buat_draf(conn, k, r):
     if kurang:
         return "menunggu", {"kurang": kurang, "pesan": "Tanyakan ke customer dalam satu pesan."}
     total = _biaya(conn, r["barang"], r["pengambilan"])["total"]
-    if r["budget"] and total > r["budget"]:  # harga bisa berubah sejak budget dicek
-        return "gagal", {"lebih": rupiah(total - r["budget"]), "total": rupiah(total), "pesan": "Harga berubah. Ubah rencana."}
+    if r["budget"] and total > r["budget"]:  # harga atau tarif ongkir bisa berubah sejak budget dicek
+        return "gagal", {"lebih": rupiah(total - r["budget"]), "total": rupiah(total), "pesan": "Harga atau ongkir berubah. Ubah rencana."}
     try:
         with conn.transaction():
             o = order.buat_draf(conn, k.customer_id, [{"product_id": b["product_id"], "jumlah": b["jumlah"]} for b in r["barang"]],

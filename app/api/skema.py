@@ -151,6 +151,18 @@ class ProdukUbah(Masukan):
     stok_minimum: Annotated[Decimal, Field(ge=0, le=10**7, decimal_places=3)] | None = None
 
 
+class TarifOngkirBaru(Masukan):
+    """Batas atasnya mencegah salah ketik nol dan angka yang tidak muat di database."""
+    dasar: Annotated[int, Field(ge=0, le=10**7, description="Rupiah per kiriman")]
+    per_kg: Annotated[int, Field(ge=0, le=10**5, description="Rupiah per kg barang")]
+
+
+class TarifOngkir(BaseModel):
+    dasar: int
+    per_kg: int
+    diubah_pada: datetime | None = Field(description="null = belum pernah diatur admin, masih tarif bawaan")
+
+
 class StokMasuk(Item):
     jenis: Literal["masuk", "retur"] = "masuk"
     catatan: Teks | None = None

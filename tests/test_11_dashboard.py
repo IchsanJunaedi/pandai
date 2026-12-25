@@ -1,5 +1,6 @@
-"""Riwayat chat dan ringkasan beranda. Tiap angka ringkasan harus sama dengan daftar yang dibukanya."""
+"""Riwayat chat, ringkasan beranda, dan tarif ongkir. Tiap angka ringkasan harus sama dengan daftar yang dibukanya."""
 from app.agent import loop
+from app.config import aturan_toko
 from app.whatsapp import notifikasi
 from tests import bantu as b
 from tests.test_3_api import api, kode  # noqa: F401  (api = fixture)
@@ -87,3 +88,43 @@ def test_ringkasan_sama_dengan_daftarnya(api, db):
 
     api.post(f"/api/notifikasi/{nid}/balas", headers=h, json={"pesan": "Baik"})
     assert api.get("/api/ringkasan", headers=h).json()["pertanyaan_belum_dibalas"] == r["pertanyaan_belum_dibalas"] - 1
+
+
+def test_tarif_ongkir_diatur_admin(api, db):
+    cid, h = b.customer(db), api.masuk("admin")
+    bawaan = aturan_toko()["ongkir"]
+
+    def ongkir(oid):
+        return api.get(f"/api/orders/{oid}", headers=h).json()["ongkir"]
+
+    assert api.get("/api/ongkir", headers=h).json() == {**bawaan, "diubah_pada": None}
+    lama = b.terkonfirmasi(db, cid)  # 10 sak x 50 kg
+    assert ongkir(lama) == bawaan["dasar"] + bawaan["per_kg"] * 500
+
+    r = api.put("/api/ongkir", headers=h, json={"dasar": 15000, "per_kg": 100})
+    assert r.status_code == 200 and (r.json()["dasar"], r.json()["per_kg"]) == (15000, 100) and r.json()["diubah_pada"]
+    assert api.get("/api/ongkir", headers=h).json() == r.json()
+    assert ongkir(b.draf(db, cid)) == 15000 + 100 * 500
+    assert ongkir(b.draf(db, cid, pengambilan="ambil")) == 0
+
+    # Yang sudah disetujui customer tidak berubah diam-diam; dihitung ulang hanya kalau admin mengubah pesanannya.
+    assert ongkir(lama) == bawaan["dasar"] + bawaan["per_kg"] * 500
+    assert api.post(f"/api/orders/{lama}/ubah", headers=h, json={"catatan": "tes"}).json()["ongkir"] == 65000
+
+    assert api.put("/api/ongkir", headers=h, json={"dasar": 0, "per_kg": 0}).status_code == 200
+    assert ongkir(b.draf(db, cid)) == 0  # nol adalah tarif sah, bukan "belum diatur"
+    with db() as c:
+        log = c.execute("SELECT aktor, sebelum, sesudah FROM audit_logs WHERE aksi='ubah_tarif_ongkir' ORDER BY id").fetchall()
+    assert [(x["aktor"], x["sebelum"], x["sesudah"]) for x in log] == [
+        ("user:1", bawaan, {"dasar": 15000, "per_kg": 100}),
+        ("user:1", {"dasar": 15000, "per_kg": 100}, {"dasar": 0, "per_kg": 0})]
+
+
+def test_tarif_ongkir_menolak_isian_salah(api, db):
+    h = api.masuk("admin")
+    awal = api.get("/api/ongkir", headers=h).json()
+    for isi in ({"dasar": -1, "per_kg": 50}, {"dasar": 20000, "per_kg": -1}, {"dasar": 20000}, {"dasar": 10**7 + 1, "per_kg": 50},
+                {"dasar": 20000, "per_kg": 10**5 + 1}, {"dasar": 20000.5, "per_kg": 50}, {"dasar": 20000, "per_kg": 50, "x": 1}):
+        assert kode(api.put("/api/ongkir", headers=h, json=isi)) == (422, "input_tidak_valid"), isi
+    assert kode(api.put("/api/ongkir", headers=api.masuk("supir1"), json={"dasar": 1, "per_kg": 1})) == (403, "tidak_berhak")
+    assert api.get("/api/ongkir", headers=h).json() == awal

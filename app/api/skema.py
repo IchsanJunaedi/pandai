@@ -283,6 +283,40 @@ class Riwayat(BaseModel):
     sesudah: Any
 
 
+class Rencana(BaseModel):
+    id: int
+    created_at: datetime
+    diubah_pada: datetime
+    customer_id: int
+    nama_customer: str | None
+    nomor_customer: str
+    tujuan: str
+    status: Literal["aktif", "selesai", "dihentikan"]
+    versi: int = Field(description="Naik setiap kali rencana disusun ulang")
+    luas_m2: Decimal | None
+    jenis_bata: str | None
+    budget: int | None = Field(description="Sudah termasuk ongkir")
+    order_id: int | None
+    status_order: str | None = Field(description="Status order saat ini; draf tetap menunggu SETUJU dan admin")
+
+
+class LangkahRencana(BaseModel):
+    versi: int
+    urutan: int
+    jenis: str
+    alasan: str = Field(description="Ditulis AI saat menyusun rencana")
+    status: Literal["menunggu", "selesai", "gagal", "diubah"] = Field(description="Ditulis sistem dari hasil langkahnya")
+    hasil: Any = Field(description="Hasil langkah; null kalau belum pernah dijalankan")
+    alasan_ubah: str | None
+    dijalankan_pada: datetime | None
+    agent_log_id: int | None = Field(description="Bukti pemanggilan tool, lihat GET /api/log-agen")
+
+
+class RencanaDetail(Rencana):
+    catatan: str
+    langkah: list[LangkahRencana] = Field(description="Semua versi, urut versi lalu urutan")
+
+
 class OrderDetail(Order):
     items: list[ItemKeluar]
     customer: PelangganRingkas | None

@@ -39,7 +39,8 @@ def nilai(db, q):
 
 def test_daftar_tool_persis_yang_diizinkan():
     assert set(tools.TOOLS) == {"cari_produk", "cek_stok_harga", "bandingkan_produk", "hitung_kebutuhan",
-                                "buat_draf_order", "konfirmasi_order", "batalkan_order", "cek_status_order", "teruskan_ke_admin"}
+                                "buat_draf_order", "konfirmasi_order", "batalkan_order", "cek_status_order", "teruskan_ke_admin",
+                                "buat_rencana", "jalankan_langkah", "ubah_rencana"}
     for d in tools.definisi():
         assert "customer_id" not in str(d["function"]["parameters"]) and "harga" not in d["function"]["parameters"]["properties"]
 

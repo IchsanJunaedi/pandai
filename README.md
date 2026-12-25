@@ -178,11 +178,31 @@ Barang pengganti selalu produk yang sama dengan di order. Supir memakai endpoint
 Semua perubahan status order lewat satu fungsi, `pindah()` di `app/orders/status.py`. Efek stok dan bon menempel di sana dan
 berjalan dalam transaksi yang sama, jadi status dan stok tidak mungkin berbeda cerita.
 
+## Rencana kerja tembok bata
+
+Untuk permintaan seperti "siapkan bahan tembok bata 20 m2, budget 2 juta", AI menyusun rencana bertahap:
+`lengkapi_data -> hitung_bahan -> cek_stok -> (cari_pengganti) -> (sesuaikan_budget) -> buat_draf`.
+
+- AI memilih langkah, alasannya, dan cara menyusun ulang. Kode memeriksa urutan, menjalankan, dan menulis statusnya:
+  `menunggu`, `selesai`, `gagal`, atau `diubah`. Tiap langkah yang dijalankan tertaut ke `agent_logs`.
+- Luas dan budget harus tertulis di chat customer. Angka karangan AI ditolak.
+- Stok kurang atau lewat budget: langkahnya `gagal`, lalu rencana disusun ulang sebagai versi baru. Versi lama tetap ada.
+- Ganti merek dengan ukuran sama boleh otomatis dan diberitahukan. Ganti jenis bata atau melewati budget harus dipilih
+  customer lewat pesan berikutnya. Jumlah bahan tidak pernah dikurangi untuk mengejar budget.
+- Hasil akhirnya draf order biasa: customer tetap harus SETUJU dan admin tetap yang menyetujui.
+- Rumus di `config_toko.toml` hanya ESTIMASI dan **perlu divalidasi tukang**, terutama bata merah 70 buah per m2: untuk
+  bata 20x10x5 cm dengan siar 1 cm hitungannya sekitar 79.
+
+| Untuk dashboard admin | Isi |
+|---|---|
+| `GET /rencana?status=aktif` | Daftar rencana, bisa disaring dengan `status` dan `customer_id` |
+| `GET /rencana/{id}` | Semua langkah dari semua versi, dengan hasil dan alasan perubahannya |
+
 ## Kenapa AI-nya aman
 
 Penjagaan ditulis di kode, bukan hanya di prompt:
 
-- Agen hanya punya 9 tool. Tidak ada tool untuk menyetujui, menandai lunas, mengubah harga atau stok, atau refund.
+- Agen punya 9 tool, ditambah 3 tool rencana kalau percakapannya soal tembok. Tidak ada tool untuk menyetujui, menandai lunas, mengubah harga atau stok, atau refund.
 - `customer_id` diambil server dari nomor pengirim. LLM tidak bisa mengisinya.
 - Harga, ongkir, total, dan ringkasan order ditulis kode dari database.
 - `konfirmasi_order` hanya jalan kalau ringkasan sudah terkirim dan **seluruh** pesan customer berupa persetujuan.

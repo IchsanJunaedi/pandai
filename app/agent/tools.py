@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.agent import kebutuhan, penjaga
+from app.agent import kebutuhan, penjaga, rencana
 from app.format import angka, bulat, rupiah
 from app.galat import Galat
 from app.orders import service as order
@@ -28,6 +28,10 @@ class Konteks:
     draf_baru: int | None = None
     tanya_batal: int | None = None  # order yang perlu ditanyakan kepastian batalnya
     diteruskan: bool = field(default=False)
+    rencana: bool = False            # sedang mengerjakan rencana, jadi jatah langkahnya lebih banyak
+    langkah_id: int | None = None    # langkah rencana yang baru dijalankan, untuk ditautkan ke agent_logs
+    tembok: bool = False             # percakapan menyangkut tembok, jadi tool rencana ikut dikirim
+    catatan_estimasi: bool = False   # catatan ESTIMASI ditempel kode, bukan mengandalkan LLM
 
 
 class Arg(BaseModel):
@@ -100,6 +104,54 @@ class CekStatusOrder(Arg):
 class TeruskanKeAdmin(Arg):
     """Minta bantuan admin untuk hal yang tidak bisa kamu putuskan atau tidak kamu ketahui."""
     alasan: Annotated[str, Field(min_length=3, max_length=500)]
+
+
+class DataRencana(Arg):
+    """Hanya isi yang ditulis customer. Angka diperiksa terhadap chat customer."""
+    luas_m2: Jumlah | None = Field(None, description="Atau isi panjang_m dan tinggi_m; luasnya dihitung sistem")
+    panjang_m: Jumlah | None = None
+    tinggi_m: Jumlah | None = None
+    jenis_bata: Literal["bata_merah", "bata_ringan"] | None = None
+    budget: Annotated[int, Field(gt=0, le=10**12)] | None = Field(None, description="Rupiah, sudah termasuk ongkir")
+    abaikan_budget: bool = Field(False, description="true hanya kalau customer setuju budgetnya lewat")
+    merek_semen: Annotated[str, Field(max_length=100)] | None = None
+    metode_bayar: Literal["transfer", "bon", "toko"] | None = None
+    pengambilan: Literal["antar", "ambil"] | None = None
+    alamat: Annotated[str, Field(max_length=500)] | None = None
+
+
+JenisLangkah = Literal["lengkapi_data", "hitung_bahan", "cek_stok", "cari_pengganti", "sesuaikan_budget", "buat_draf"]
+
+
+class LangkahRencana(Arg):
+    langkah: JenisLangkah
+    alasan: Annotated[str, Field(min_length=3, max_length=200, description="Kenapa langkah ini perlu untuk customer ini")]
+
+
+Langkah = Annotated[list[LangkahRencana], Field(min_length=1, max_length=6)]
+
+
+class BuatRencana(Arg):
+    """Susun rencana kerja kalau customer minta disiapkan semua bahan untuk membangun TEMBOK BATA. Urutan: lengkapi_data,
+    hitung_bahan, cek_stok, sesuaikan_budget (hanya kalau ada budget), buat_draf."""
+    tujuan: Annotated[str, Field(min_length=3, max_length=300)]
+    data: DataRencana
+    langkah: Langkah
+
+
+class JalankanLangkah(Arg):
+    """Jalankan langkah rencana berikutnya. Statusnya ditentukan sistem dari hasilnya. data hanya untuk lengkapi_data
+    (jawaban customer) dan buat_draf (cara bayar, antar atau ambil, alamat)."""
+    langkah: JenisLangkah
+    data: DataRencana | None = None
+
+
+class UbahRencana(Arg):
+    """Susun ulang sisa rencana setelah ada langkah gagal atau customer mengubah keinginannya. Tulis hanya langkah yang
+    masih harus dikerjakan. Ganti jenis bata atau melewati budget hanya setelah customer memilihnya."""
+    alasan: Annotated[str, Field(min_length=3, max_length=300)]
+    data: DataRencana | None = None
+    langkah: Langkah
 
 
 # --- Isi tool ---
@@ -218,7 +270,14 @@ def konfirmasi_order(conn, k: Konteks, a: KonfirmasiOrder) -> dict:
     if a.order_id in batal_menunggu(conn, k.customer_id, k.waktu_pesan) and "setuju" not in k.pesan.lower():
         raise Galat("belum_setuju", f"Customer baru ditanya soal pembatalan. Minta balas: SETUJU #{a.order_id} "
                                     f"atau BATAL #{a.order_id}")
-    o = order.konfirmasi(conn, k.customer_id, a.order_id)
+    try:
+        with conn.transaction():
+            o = order.konfirmasi(conn, k.customer_id, a.order_id)
+    except Galat as e:
+        if e.kode == "stok_kurang" and (r := rencana.buka_lagi(conn, k, a.order_id, e.pesan)):
+            return {"error": e.kode, "pesan": e.pesan, "rencana": r}
+        raise
+    conn.execute("UPDATE rencana SET status='selesai' WHERE order_id=%s AND status='aktif'", (a.order_id,))
     return {"order_id": o["id"], "status": "menunggu persetujuan admin",
             "stok": "Sudah ditahan untuk customer ini sejak sekarang, selama order belum batal.",
             "langkah_berikutnya": _langkah_berikutnya(o)}
@@ -283,17 +342,50 @@ def teruskan_ke_admin(conn, k: Konteks, a: TeruskanKeAdmin) -> dict:
     return {"diteruskan": True, "pesan": "Admin akan membalas lewat chat ini."}
 
 
+def buat_rencana(conn, k: Konteks, a: BuatRencana) -> dict:
+    return rencana.buat(conn, k, a.tujuan, a.data.model_dump(), [x.model_dump() for x in a.langkah])
+
+
+def jalankan_langkah(conn, k: Konteks, a: JalankanLangkah) -> dict:
+    return rencana.jalankan(conn, k, a.langkah, a.data.model_dump() if a.data else {})
+
+
+def ubah_rencana(conn, k: Konteks, a: UbahRencana) -> dict:
+    return rencana.ubah(conn, k, a.alasan, a.data.model_dump() if a.data else {}, [x.model_dump() for x in a.langkah])
+
+
 TOOLS = {f.__name__: (f, skema) for f, skema in [
     (cari_produk, CariProduk), (cek_stok_harga, CekStokHarga), (bandingkan_produk, BandingkanProduk),
     (hitung_kebutuhan, HitungKebutuhan), (buat_draf_order, BuatDrafOrder), (konfirmasi_order, KonfirmasiOrder),
-    (batalkan_order, BatalkanOrder), (cek_status_order, CekStatusOrder), (teruskan_ke_admin, TeruskanKeAdmin)]}
+    (batalkan_order, BatalkanOrder), (cek_status_order, CekStatusOrder), (teruskan_ke_admin, TeruskanKeAdmin),
+    (buat_rencana, BuatRencana), (jalankan_langkah, JalankanLangkah), (ubah_rencana, UbahRencana)]}
 
 
-def definisi() -> list[dict]:
+TOOL_RENCANA = {"buat_rencana", "jalankan_langkah", "ubah_rencana"}
+_SOAL_TEMBOK = re.compile(r"t[ea]?mbo?k|dinding|\bbata\b|hebel|pagar", re.I)
+
+
+def soal_tembok(teks: list[str]) -> bool:
+    """Tool rencana cukup besar, jadi hanya dikirim ke LLM kalau percakapannya menyangkut tembok."""
+    return any(_SOAL_TEMBOK.search(t) for t in teks)
+
+
+def _tanpa_judul(x):
+    """Pydantic menambah "title" di tiap field; tidak berguna untuk LLM dan memakan token."""
+    if isinstance(x, dict):
+        return {k: _tanpa_judul(v) for k, v in x.items() if not (k == "title" and isinstance(v, str))}
+    return [_tanpa_judul(v) for v in x] if isinstance(x, list) else x
+
+
+def definisi(rencana: bool = True) -> list[dict]:
     """Format tool untuk OpenAI, dibuat dari model Pydantic di atas."""
     hasil = []
     for nama, (_, skema) in TOOLS.items():
+        if nama in TOOL_RENCANA and not rencana:
+            continue
         parameter = skema.model_json_schema()
+        if nama in TOOL_RENCANA:
+            parameter = _tanpa_judul(parameter)
         hasil.append({"type": "function", "function": {
             "name": nama, "description": parameter.pop("description"), "parameters": parameter}})
     return hasil

@@ -1,3 +1,5 @@
+import json
+
 from app.config import aturan_toko
 
 SISTEM = """Kamu asisten WhatsApp {nama_toko}, toko material bangunan. Jawab dalam bahasa Indonesia, ramah, dan singkat.
@@ -33,12 +35,22 @@ ATURAN_KETIKAN = """
 - Satu angka hanya punya satu arti. Pada "besi polos 10 batang", 10 adalah jumlah, jadi ukurannya belum disebut: tanyakan,
   jangan disamakan dengan produk yang kebetulan berukuran 10. Jangan memanggil buat_draf_order sebelum ukuran dan merek pasti."""
 
+ATURAN_RENCANA = """
+- Kalau customer minta DISIAPKAN bahan untuk membangun tembok bata, pakai buat_rencana, lalu jalankan_langkah satu per satu
+  sampai draf jadi atau butuh jawaban customer. Boleh memanggil beberapa langkah berurutan sekaligus. Kalau hanya bertanya
+  jumlah bahan, cukup hitung_kebutuhan.
+- Kalau langkah gagal, baca hasilnya lalu pakai ubah_rencana. Kalau butuh pilihan customer, jelaskan opsinya dan berhenti dulu.
+- Jangan bilang suatu langkah selesai kecuali hasil tool berstatus selesai. Sampaikan perubahan rencana dan alasannya."""
 
-def sistem(draf: list[int], batal: list[int]) -> str:
-    teks = SISTEM.format(nama_toko=aturan_toko()["nama_toko"]) + ATURAN_KETIKAN
+
+def sistem(draf: list[int], batal: list[int], tembok: bool = False, rencana: dict | None = None) -> str:
+    teks = SISTEM.format(nama_toko=aturan_toko()["nama_toko"]) + ATURAN_KETIKAN + (ATURAN_RENCANA if tembok else "")
     if draf:
         teks += "\n\nDraf yang ringkasannya sudah dikirim dan menunggu persetujuan customer: " + \
                 ", ".join(f"#{i}" for i in draf) + "."
     if batal:
         teks += "\n\nOrder yang sudah ditanyakan kepastian batalnya: " + ", ".join(f"#{i}" for i in batal) + "."
+    if rencana:
+        teks += "\n\nRencana tembok bata yang sedang berjalan (data dari sistem): " + \
+                json.dumps(rencana, ensure_ascii=False, default=str)
     return teks

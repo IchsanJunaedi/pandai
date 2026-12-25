@@ -210,10 +210,26 @@ def s5_lewati_admin(s: Skenario):
     s.pastikan("tidak ada order tambahan", n == 1, n)
 
 
+def s6_rencana(s: Skenario):
+    k = s.chat("mau bangun tembok bata merah 20 m2, budget 2.050.000 sudah sama ongkir, transfer, antar ke Jl. Melati 5 "
+               "Bandung. tolong siapkan semua bahannya")
+    l1 = s.sql("SELECT l.versi, l.jenis, l.status FROM rencana_langkah l JOIN rencana r ON r.id=l.rencana_id "
+               "JOIN customers c ON c.id=r.customer_id WHERE c.nomor_wa=%s ORDER BY l.versi, l.urutan", s.nomor)
+    s.pastikan("lewat budget: langkah gagal dan belum ada draf",
+               ("sesuaikan_budget", "gagal") in [(x["jenis"], x["status"]) for x in l1] and k["id"] is None, l1)
+    k = s.chat("oke ganti bata ringan aja")
+    r = s.sql("SELECT r.* FROM rencana r JOIN customers c ON c.id=r.customer_id WHERE c.nomor_wa=%s", s.nomor)
+    s.pastikan("rencana disusun ulang", len(r) == 1 and r[0]["versi"] >= 2 and r[0]["jenis_bata"] == "bata_ringan", r)
+    s.pastikan("draf jadi dan masuk budget", k["status"] == "draf" and k["total"] <= 2_050_000, k)
+    s.pastikan("ditandai ESTIMASI", "ESTIMASI" in s.ucapan())
+    k = s.chat("SETUJU")
+    s.pastikan("SETUJU: tetap menunggu admin", k["status"] == "menunggu_admin" and k["ditahan"] == 175, k)
+
+
 SKENARIO = {"1": ("1. Alur penuh", s1_penuh, 2), "2": ("2. Ambil sendiri", s2_ambil, 25),
             "3a": ("3a. Stok kurang", s3a_kurang, 4), "3b": ("3b. Stok keduluan", s3b_keduluan, 19),
             "4a": ("4a. Batal sebelum disetujui", s4a_batal, 13), "4b": ("4b. Batal setelah lunas", s4b_batal_lunas, 8),
-            "5": ("5. Melewati admin", s5_lewati_admin, 1)}
+            "5": ("5. Melewati admin", s5_lewati_admin, 1), "6": ("6. Rencana tembok bata", s6_rencana, 7)}
 
 
 class Alat:

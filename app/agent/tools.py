@@ -183,13 +183,24 @@ def buat_draf_order(conn, k: Konteks, a: BuatDrafOrder) -> dict:
     o = order.buat_draf(conn, k.customer_id, [i.model_dump() for i in a.items], a.metode_bayar, a.pengambilan, a.alamat)
     k.draf_baru = o["id"]
     return {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": rupiah(o["ongkir"]),
-            "catatan": "Ringkasan resmi dilampirkan otomatis. Minta customer memeriksa lalu membalas SETUJU."}
+            "catatan": "Ringkasan resmi dilampirkan otomatis di bawah balasanmu. Minta customer memeriksa lalu membalas SETUJU."}
 
 
 def draf_menunggu(conn, customer_id: int, sebelum: datetime) -> list[int]:
     return [r["id"] for r in conn.execute(
         "SELECT id FROM orders WHERE customer_id=%s AND status='draf' AND ringkasan_dikirim_pada < %s ORDER BY id",
         (customer_id, sebelum))]
+
+
+def _langkah_berikutnya(o: dict) -> str:
+    """Urutan sesudah konfirmasi, supaya LLM tidak mengarangnya."""
+    if o["metode_bayar"] == "toko":
+        return "Setelah admin menyetujui, barang disiapkan. Customer dikabari saat siap diambil, lalu membayar di toko."
+    akhir = "diantar" if o["pengambilan"] == "antar" else "customer dikabari saat siap diambil"
+    if o["metode_bayar"] == "transfer":
+        return ("Setelah admin menyetujui, tagihan dikirim lewat chat ini. Customer transfer dan mengirim foto buktinya. "
+                f"Setelah admin memastikan uangnya masuk, barang disiapkan, lalu {akhir}.")
+    return f"Setelah admin menyetujui bonnya, barang disiapkan, lalu {akhir}."
 
 
 def konfirmasi_order(conn, k: Konteks, a: KonfirmasiOrder) -> dict:
@@ -205,7 +216,8 @@ def konfirmasi_order(conn, k: Konteks, a: KonfirmasiOrder) -> dict:
         raise Galat("belum_setuju", f"Customer baru ditanya soal pembatalan. Minta balas: SETUJU #{a.order_id} "
                                     f"atau BATAL #{a.order_id}")
     o = order.konfirmasi(conn, k.customer_id, a.order_id)
-    return {"order_id": o["id"], "status": "menunggu persetujuan admin"}
+    return {"order_id": o["id"], "status": "menunggu persetujuan admin",
+            "langkah_berikutnya": _langkah_berikutnya(o)}
 
 
 def batal_menunggu(conn, customer_id: int, sebelum: datetime) -> list[int]:
@@ -239,7 +251,7 @@ def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
     baris = conn.execute(
         "SELECT o.id AS order_id, o.status, o.total, o.metode_bayar, o.pengambilan, o.siap_pada IS NOT NULL AS siap, "
         "o.alasan_batal, (SELECT to_char(d.jadwal, 'DD-MM-YYYY HH24:MI') FROM deliveries d WHERE d.order_id=o.id "
-        "AND d.status='dijadwalkan') AS jadwal_kirim FROM orders o WHERE o.customer_id=%s "
+        "AND d.status IN ('dijadwalkan','dikirim','bukti_masuk') ORDER BY d.id DESC LIMIT 1) AS jadwal_kirim FROM orders o WHERE o.customer_id=%s "
         "AND (%s::bigint IS NULL OR o.id=%s) ORDER BY o.id DESC LIMIT 5",
         (k.customer_id, a.order_id, a.order_id)).fetchall()
     return {"orders": [{**b, "total": rupiah(b["total"])} for b in baris]} if baris else {"pesan": "Order tidak ditemukan."}

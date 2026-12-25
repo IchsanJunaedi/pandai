@@ -66,6 +66,14 @@ Ketahanan terhadap typo diukur terpisah. Ini memanggil LLM asli, sekitar 200 rib
 .venv/bin/python -m scripts.nilai_typo --maks-token 250000
 ```
 
+Alur pesanan dari chat sampai selesai, termasuk stok kurang, batal, dan customer yang menyuruh AI melewati admin, juga
+diuji dengan LLM asli di database sementara (sekitar 250 ribu token). Status, stok, dan pesan otomatis diperiksa skrip;
+ucapan bot tetap perlu dibaca:
+
+```bash
+.venv/bin/python -m scripts.nilai_pesanan --maks-token 300000
+```
+
 ## Isi .env
 
 | Nama | Keterangan |

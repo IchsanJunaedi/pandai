@@ -78,6 +78,34 @@ def test_pesan_lalu_konfirmasi(chat):
     assert b.status(chat.db, 1) == "menunggu_admin" and b.stok(chat.db) == (200, 10)
 
 
+@pytest.mark.parametrize("cara, isi", [
+    (("transfer", "antar", "Jl. A"), ["tagihan", "foto buktinya", "diantar"]),
+    (("transfer", "ambil", None), ["tagihan", "foto buktinya", "siap diambil"]),
+    (("toko", "ambil", None), ["siap diambil, lalu membayar di toko"]),
+    (("bon", "antar", "Jl. A"), ["bon", "diantar"])])
+def test_konfirmasi_menyebut_langkah_berikutnya(chat, cara, isi):
+    metode, pengambilan, alamat = cara
+    chat.kirim("pesan", [("buat_draf_order", {"items": [{"product_id": 1, "jumlah": 1}], "metode_bayar": metode,
+                                              "pengambilan": pengambilan, "alamat": alamat})], "Ini drafnya.")
+    chat.kirim("setuju", [("konfirmasi_order", {"order_id": 1})], "Diteruskan ke admin.")
+    langkah = log(chat.db)[-1]["hasil"]["langkah_berikutnya"]
+    assert all(i in langkah for i in isi) and ("tagihan" in langkah) == (metode == "transfer")
+
+
+def test_jadwal_tetap_terlihat_setelah_supir_berangkat(chat):
+    from app.delivery import service as kirim
+    oid = b.lunas(chat.db, b.customer(chat.db, NOMOR))
+    did = b.dikirim(chat.db, oid)
+
+    def jadwal():
+        chat.kirim("sampai mana?", [("cek_status_order", {"order_id": oid})], "Sebentar.")
+        return log(chat.db)[-1]["hasil"]["orders"][0]["jadwal_kirim"]
+    assert jadwal()
+    with chat.db() as c:
+        kirim.kirim_bukti(c, b.SUPIR1, did, "kirim/a.jpg")
+    assert jadwal()
+
+
 @pytest.mark.parametrize("pesan", ["ya tapi 5 sak aja", "jangan dulu", "berapa ongkirnya?", "setuju #99", "oke?"])
 def test_konfirmasi_ditolak_kalau_belum_jelas_setuju(chat, pesan):
     chat.kirim("pesan", [DRAF], "Ini drafnya.")

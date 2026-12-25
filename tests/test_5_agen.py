@@ -157,6 +157,11 @@ def test_harga_karangan_terus_menerus_diteruskan_ke_admin(chat):
     assert "5.000" not in r and "diteruskan ke admin" in r
 
 
+def test_tebal_markdown_jadi_format_whatsapp(chat):
+    r = chat.kirim("halo", "Balas **SETUJU** atau **BATAL #1**.\n*sudah benar*, 2 ** 3, 4 ** 5")
+    assert r.startswith("Balas *SETUJU* atau *BATAL #1*.\n*sudah benar*, 2 ** 3, 4 ** 5")
+
+
 def test_llm_mati(chat):
     r = chat.kirim("halo", TimeoutError("x"))
     assert "diteruskan ke admin" in r

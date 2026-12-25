@@ -103,6 +103,8 @@ def _tangani(m: dict) -> None:
         return
     if m["jenis"] == "suara":
         return _balas(cid, "Maaf, kami belum bisa memproses pesan suara. Mohon ketik pesannya ya.")
+    if m["jenis"] == "lain" and not m["lampiran"]:
+        return _tanpa_file(cid)
     if m["jenis"] == "lain":
         with transaksi() as conn:
             notifikasi.ke_admin(conn, "diteruskan", f"Customer mengirim lampiran. Keterangan: {m['isi'] or '-'}", cid,
@@ -113,6 +115,20 @@ def _tangani(m: dict) -> None:
     if minta := re.fullmatch(r"\s*nota(?:\s*#?\s*(\d{1,15}))?\s*", m["isi"], re.I):
         return _nota(cid, minta[1])
     loop.balas(cid, m)
+
+
+def _tanpa_file(cid: int) -> None:
+    """Penyedia tidak menyertakan filenya. Status order tidak diubah karena isinya belum tentu bukti bayar."""
+    with transaksi() as conn:
+        order = [f"#{r['id']}" for r in conn.execute(
+            "SELECT id FROM orders WHERE customer_id=%s AND metode_bayar='transfer' "
+            "AND status IN ('menunggu_bayar','cek_bayar') ORDER BY id", (cid,))]
+        info = f" Order yang menunggu bayar: {', '.join(order)}." if order else ""
+        nomor = conn.execute("SELECT nomor_wa FROM customers WHERE id=%s", (cid,)).fetchone()["nomor_wa"]
+        notifikasi.ke_admin(conn, "foto_customer", f"Customer {nomor} mengirim foto atau lampiran yang tidak bisa dibuka "
+                            f"sistem. Lihat langsung di WhatsApp.{info}", cid)
+        loop.kirim_balasan(conn, cid, "Kiriman Anda sudah masuk ke WhatsApp toko dan admin sudah kami kabari untuk "
+                                      "mengeceknya.")
 
 
 def _nota(cid: int, nomor: str | None) -> None:

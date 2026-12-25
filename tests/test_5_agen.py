@@ -281,3 +281,11 @@ def test_token_dicatat_tanpa_isi_chat(monkeypatch, caplog):
         with caplog.at_level("INFO", "pandai.token"):
             assert ai.chat([{"role": "user", "content": "rahasia"}], [])["isi"] == "rahasia"
         assert harap in caplog.text and "rahasia" not in caplog.text
+
+
+def test_penanda_barang_yang_dijual_toko(chat):
+    """Dicocokkan kode dengan daftar produk, bukan dikira-kira AI."""
+    with chat.db() as c:
+        h = tools._dijual_toko(c, "Jenis barang: semen portland, pasir cor, besi hollow, triplek untuk cetakan, kloset.")
+        assert h == ["Semen Portland 50 kg", "Semen Portland 40 kg", "Pasir Cor", "Triplek 9 mm"]
+        assert tools._dijual_toko(c, "papan gypsum, cat dasar, keramik dinding") == []

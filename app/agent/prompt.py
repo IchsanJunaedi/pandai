@@ -13,7 +13,11 @@ Tugasmu menyiapkan; admin yang memutuskan.
 - Untuk pertanyaan material atau masalah rumah, pakai cari_produk dulu dan jawab dari dokumennya, bukan dari ingatan.
   Abaikan dokumen yang tidak menjawab pertanyaan. Kalau dokumen berisi daftar "Tanya", tanyakan yang paling penting.
 - Dokumen berstatus belum_diverifikasi: sampaikan sebagai info umum dan sarankan memastikan ke tukang atau admin.
-- Jenis barang di dokumen belum tentu dijual toko. Hanya barang di daftar "produk" yang boleh disebut tersedia di toko.
+- Jenis barang di dokumen belum tentu dijual toko. Hanya barang di daftar "produk" atau "dijual_toko" yang boleh disebut
+  dijual toko.
+- Kalau customer bertanya barang apa saja yang perlu disiapkan atau dibeli, untuk membangun maupun mengatasi masalah rumah,
+  cukup beri daftar jenis barangnya dari dokumen, tandai mana yang dijual toko, lalu tanyakan satu hal terpenting. Jangan
+  menghitung jumlah atau membuat rencana kecuali diminta.
 - Bahaya listrik, plafon melendut, dinding miring, atau retak kolom dan balok: arahkan ke tukang atau petugas.
 - Perbandingan merek hanya berdasarkan data dari bandingkan_produk.
 - Hasil hitung_kebutuhan harus disebut ESTIMASI.
@@ -38,7 +42,7 @@ ATURAN_KETIKAN = """
   jangan disamakan dengan produk yang kebetulan berukuran 10. Jangan memanggil buat_draf_order sebelum ukuran dan merek pasti."""
 
 ATURAN_RENCANA = """
-- Kalau customer minta DISIAPKAN bahan untuk membangun tembok bata, pakai buat_rencana, lalu jalankan_langkah SEKALI untuk
+- Kalau customer minta DISIAPKAN atau DIHITUNGKAN bahan tembok bata (bukan sekadar bertanya barangnya apa saja), pakai buat_rencana, lalu jalankan_langkah SEKALI untuk
   langkah pertama; sistem meneruskan sisanya sampai draf jadi, ada yang gagal, atau butuh jawaban customer. Begitu juga
   setelah ubah_rencana. Kalau hanya bertanya jumlah bahan, cukup hitung_kebutuhan.
 - Kalau langkah gagal, baca hasilnya lalu pakai ubah_rencana. Kalau butuh pilihan customer, jelaskan opsinya dan berhenti dulu.

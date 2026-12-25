@@ -324,5 +324,111 @@
       "https://www.suara.com/lifestyle/2025/10/30/175556/keramik-popping-hal-yang-menyebabkan-dan-cara-mengatasinya"
     ],
     "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-01",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Bangun rumah dari awal: material dan barang yang disiapkan per tahap",
+    "teks": "Tanya: sudah sampai tahap mana? Satu lantai atau bertingkat? Urutan dan jenis barang: 1) pondasi: batu kali, pasir, semen portland; 2) sloof dan kolom: besi beton, kawat bendrat, semen portland, pasir cor, batu split; 3) dinding: bata merah, bata ringan, atau batako, semen portland, pasir pasang; 4) atap: rangka baja ringan atau kayu, genteng; 5) pipa air dan kabel listrik; 6) plafon; 7) lantai: keramik lantai; 8) cat tembok. Beli bertahap sesuai pekerjaan, tidak perlu sekaligus.",
+    "sumber": [
+      "https://www.pinhome.id/blog/tahapan-membangun-rumah/",
+      "https://www.pinhome.id/blog/bahan-bangunan-untuk-membangun-rumah/"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-02",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Membuat pondasi batu kali: barang yang disiapkan",
+    "teks": "Tanya: untuk rumah, pagar, atau talud? Jenis barang: batu kali atau batu belah yang keras, pasir urug untuk alas, pasir pasang, semen portland, serta besi beton untuk stek ke sloof dan kolom. Tanah labil atau bangunan bertingkat: ukuran pondasi harus ditentukan perencana atau tukang.",
+    "sumber": [
+      "https://data.jatengprov.go.id/dataset/16ce74d9-8ceb-45f0-a12d-bc545399375d/resource/c6472651-b315-4712-9153-2622989a788c/download/b.3.9.-pembangunan-pagar-keliling-spesifikasi-teknis.pdf",
+      "https://www.pinhome.id/blog/tahapan-membangun-rumah/"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-03",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Cor sloof, kolom (tiang), atau balok: barang yang disiapkan",
+    "teks": "Tanya: bagian apa yang dicor dan apakah sudah ada gambar atau arahan tukang? Jenis barang: semen portland, pasir cor, batu split, besi beton, kawat bendrat untuk mengikat besi, kayu dan triplek untuk cetakan, paku kayu. Ukuran dan jumlah besi mengikuti gambar atau tukang, jangan ditebak.",
+    "sumber": [
+      "https://data.jatengprov.go.id/dataset/16ce74d9-8ceb-45f0-a12d-bc545399375d/resource/c6472651-b315-4712-9153-2622989a788c/download/b.3.9.-pembangunan-pagar-keliling-spesifikasi-teknis.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-04",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Membangun dinding rumah: barang yang disiapkan",
+    "teks": "Tanya: mau bata merah, bata ringan, atau batako? Jenis barang untuk bata merah atau batako: semen portland dan pasir pasang. Untuk bata ringan: perekat bata ringan. Dinding juga butuh kolom praktis (besi beton dan bahan cor), lalu plester dan acian (semen portland dan pasir pasang).",
+    "sumber": [
+      "https://www.pinhome.id/blog/tahapan-membangun-rumah/",
+      "https://www.pinhome.id/blog/bahan-bangunan-untuk-membangun-rumah/"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-05",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Memasang atap genteng metal: barang yang disiapkan",
+    "teks": "Tanya: atap baru atau mengganti yang lama? Ukuran bangunannya berapa? Jenis barang: genteng metal, rangka baja ringan (kanal), reng, sekrup rangka, dan sekrup genteng. Jumlah batang dan jarak rangka dihitung tukang atau pemasang baja ringan.",
+    "sumber": [
+      "https://www.pinhome.id/blog/kuda-kuda-baja-ringan/"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-06",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Cor dak atau lantai dua: barang yang disiapkan",
+    "teks": "Tanya: pakai bondek atau cetakan triplek? Jenis barang: semen portland, pasir cor, batu split, besi beton atau wire mesh, kawat bendrat, bondek atau triplek untuk cetakan, dan tiang penyangga. Dak menahan beban berat, jadi tebal dan pembesiannya harus ditentukan tukang berpengalaman atau perencana.",
+    "sumber": [
+      "https://gnetindonesia.com/blogs/cara-menghitung-kebutuhan-cor-dak-bondek",
+      "https://data.jatengprov.go.id/dataset/16ce74d9-8ceb-45f0-a12d-bc545399375d/resource/c6472651-b315-4712-9153-2622989a788c/download/b.3.9.-pembangunan-pagar-keliling-spesifikasi-teknis.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-07",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Memasang plafon gypsum: barang yang disiapkan",
+    "teks": "Tanya: ruangan apa dan atapnya sudah dipastikan tidak bocor? Jenis barang: papan gypsum, besi hollow untuk rangka, wall angle, kawat penggantung, paku beton, sekrup, sekrup gypsum, dempul, dan cat. Pasang plafon setelah atap selesai, karena gypsum dan triplek tidak tahan air.",
+    "sumber": [
+      "https://www.pinhome.id/blog/cara-pasang-plafon-gypsum/",
+      "https://www.pinhome.id/blog/tahapan-membangun-rumah/"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-08",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Renovasi kamar mandi: barang yang disiapkan",
+    "teks": "Tanya: ganti sebagian atau bongkar total? Ada rembes, pipa bocor, atau keramik pecah? Jenis barang: keramik dinding, keramik lantai, semen portland, pasir pasang, pengisi nat, pelapis anti bocor, pipa PVC untuk air bersih dan pembuangan, kloset, keran, shower, dan saringan lantai. Bereskan kebocoran dulu sebelum memasang keramik.",
+    "sumber": [
+      "https://www.pinhome.id/blog/estimasi-biaya-renovasi-kamar-mandi/"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-09",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Membuat pagar tembok: barang yang disiapkan",
+    "teks": "Tanya: panjang dan tingginya berapa? Jenis barang: batu kali dan pasir untuk pondasi, semen portland, besi beton, kawat bendrat, pasir cor, dan batu split untuk sloof dan kolom, bata merah atau batako, pasir pasang untuk pasangan dan plester, serta cat tembok khusus luar.",
+    "sumber": [
+      "https://data.jatengprov.go.id/dataset/16ce74d9-8ceb-45f0-a12d-bc545399375d/resource/c6472651-b315-4712-9153-2622989a788c/download/b.3.9.-pembangunan-pagar-keliling-spesifikasi-teknis.pdf"
+    ],
+    "status": "belum_diverifikasi"
+  },
+  {
+    "id": "kebutuhan_bangun-10",
+    "kategori": "kebutuhan_bangun",
+    "judul": "Mengecat rumah: barang yang disiapkan",
+    "teks": "Tanya: dinding dalam atau luar, tembok baru atau cat ulang? Jenis barang: cat dasar, cat tembok interior untuk dalam, cat tembok eksterior untuk luar, kuas, kape, dan amplas. Cat setelah plester kering. Kalau tembok lembap atau rembes, bereskan sumber airnya dulu.",
+    "sumber": [
+      "https://data.jatengprov.go.id/dataset/16ce74d9-8ceb-45f0-a12d-bc545399375d/resource/c6472651-b315-4712-9153-2622989a788c/download/b.3.9.-pembangunan-pagar-keliling-spesifikasi-teknis.pdf",
+      "https://www.medcom.id/properti/tips-properti/zNAdZ03K-air-merembes-ke-dinding-rumah-kenali-penyebab-dan-cara-memperbaikinya"
+    ],
+    "status": "belum_diverifikasi"
   }
 ]

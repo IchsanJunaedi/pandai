@@ -174,3 +174,14 @@ def test_dokumen_lemah_tidak_dikirim():
     assert saring([(0.90, 10.0), (0.89, 1.0), (0.86, 5.0), (0.86, 1.0)]) == [0, 1, 2]   # lemah di kedua ukuran = dibuang
     assert saring([(0.84, 0.0), (0.80, 0.0)]) == [0]
     assert saring([(0.80, 1.0), (0.90, 10.0)]) == [0, 1]                                # peringkat pertama selalu ikut
+
+
+def test_daftar_bangunan_punya_jatah_sendiri():
+    """Daftar barang bangunan tidak boleh menggeser dokumen umum, dan tidak ikut kalau jauh kalah mirip."""
+    from app.rag.cari import BANGUN, nilai, pilih
+    teks = [f"semen jenis {i}" for i in range(6)] + ["semen pondasi", "semen pagar", "semen atap"]
+    kategori = ["material"] * 6 + [BANGUN] * 3
+    mirip = [0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.95, 0.94, 0.93]
+    kata, urut = nilai("semen", mirip, teks, kategori)
+    assert pilih(mirip, kata, urut, kategori, (0.8, 99)) == [0, 1, 2, 3, 4, 6, 7]
+    assert pilih(mirip[:6] + [0.85] * 3, kata, urut, kategori, (0.8, 99)) == [0, 1, 2, 3, 4]

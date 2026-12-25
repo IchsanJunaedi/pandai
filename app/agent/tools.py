@@ -45,7 +45,7 @@ Jumlah = Annotated[float, Field(gt=0, le=10**7)]
 
 class CariProduk(Arg):
     """Cari produk, spesifikasi, pengetahuan material (semen, pipa, besi, campuran cor), panduan pemakaian, masalah rumah
-    (rembes, retak, bocor, mampet, keramik terangkat), atau kebijakan toko. Tidak memuat stok dan harga."""
+    (rembes, retak, bocor, mampet, keramik terangkat), daftar barang untuk membangun atau renovasi, atau kebijakan toko. Tidak memuat stok dan harga."""
     pertanyaan: Annotated[str, Field(min_length=2, max_length=300)]
 
 
@@ -162,6 +162,14 @@ KOLOM = "p.id AS product_id, p.nama, p.merek, p.kategori, p.satuan, p.spesifikas
 JUDUL = "p.nama || ' (' || p.merek || ')'"
 
 
+def _dijual_toko(conn, teks: str) -> list[str]:
+    """Produk toko yang jenisnya disebut di dokumen, dicocokkan dari dua kata pertama namanya ('Pasir Cor', 'Besi Beton')."""
+    def jenis(nama):
+        return " ".join(w for w in nama.lower().split()[:2] if w.isalpha())
+    nama = [r["nama"] for r in conn.execute("SELECT nama, min(id) FROM products WHERE aktif GROUP BY nama ORDER BY min(id)")]
+    return [n for n in nama if re.search(rf"\b{re.escape(jenis(n))}\b", teks.lower())]
+
+
 def cari_produk(conn, k: Konteks, a: CariProduk) -> dict:
     try:
         dokumen = cari(conn, a.pertanyaan)
@@ -180,7 +188,9 @@ def cari_produk(conn, k: Konteks, a: CariProduk) -> dict:
     for p in produk:
         del p["dari_dokumen"], p["cocok"]
     return {"ditemukan": True, "produk": produk, "dokumen": [
-        {"judul": d["judul"], "isi": d["isi"]} | ({"status": d["status"]} if d["status"] else {}) for d in dokumen]}
+        {"judul": d["judul"], "isi": d["isi"]} | ({"status": d["status"]} if d["status"] else {}) |
+        ({"dijual_toko": _dijual_toko(conn, d["isi"])} if d["kategori"] in ("kebutuhan_bangun", "masalah_rumah") else {})
+        for d in dokumen]}
 
 
 def _data_harga(conn, product_ids: list[int]) -> list[dict]:

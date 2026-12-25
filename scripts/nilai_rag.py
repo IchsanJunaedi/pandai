@@ -16,7 +16,7 @@ import numpy as np
 
 from app import ai
 from app.config import AKAR, pengaturan
-from app.rag.cari import K, lolos, saring, skor_kata, urutkan
+from app.rag.cari import BANGUN, K, nilai, pilih
 from app.rag.ingest import baca
 
 
@@ -32,8 +32,7 @@ def hitung(soal: list[dict], batas: tuple[float, float], k: int) -> dict:
     ada, kosong = [s for s in soal if s["jawaban"]], [s for s in soal if not s["jawaban"]]
     tp = fp = dikirim = 0
     for s in soal:
-        terambil = [i for i in s["urut"] if lolos(s["mirip"][i], s["kata"][i], *batas)][:k]
-        terambil = [terambil[n] for n in saring([(s["mirip"][i], s["kata"][i]) for i in terambil])]
+        terambil = pilih(s["mirip"], s["kata"], s["urut"], s["kategori"], batas, k)
         dikirim += len(terambil)
         if s["jawaban"]:
             tp += any(i in s["benar"] for i in terambil)
@@ -43,6 +42,11 @@ def hitung(soal: list[dict], batas: tuple[float, float], k: int) -> dict:
     # terambil hilang sama sekali. F2 = 5TP / (5TP + 4FN + FP)
     return {"tp": tp, "fp": fp, "n_ada": len(ada), "n_kosong": len(kosong), "dokumen": dikirim / len(soal),
             "f2": 5 * tp / (5 * tp + 4 * (len(ada) - tp) + fp)}
+
+
+def _peringkat(urut: list[int], i: int, kategori: list) -> int:
+    """Peringkat di kelompoknya sendiri, karena daftar barang bangunan punya jatah terpisah."""
+    return [j for j in urut if (kategori[j] == BANGUN) == (kategori[i] == BANGUN)].index(i) + 1
 
 
 def pilih_batas(soal: list[dict], k: int) -> tuple[float, float]:
@@ -61,18 +65,17 @@ def main() -> None:
     arg.add_argument("--rinci", action="store_true")
     a = arg.parse_args()
     potongan, _ = baca(AKAR / "knowledge")
-    kunci = [p.entri_id or p.judul for p in potongan]
+    kunci, kategori = [p.entri_id or p.judul for p in potongan], [p.kategori for p in potongan]
     soal = json.loads((AKAR / "evaluasi" / "pertanyaan_rag.json").read_text(encoding="utf-8"))
     if salah := {j for s in soal for j in s["jawaban"]} - set(kunci):
         raise SystemExit(f"Kunci jawaban tidak ada di knowledge/: {sorted(salah)}")
     dok = np.array(ai.embed([p.teks_embed for p in potongan], "passage", a.model))
     tanya = np.array(ai.embed([s["tanya"] for s in soal], "query", a.model))
     for s, mirip in zip(soal, (tanya @ dok.T).tolist()):
-        kata = skor_kata(s["tanya"], [p.teks_embed for p in potongan])
-        urut = urutkan(mirip, kata)
+        kata, urut = nilai(s["tanya"], mirip, [p.teks_embed for p in potongan], kategori)
         benar = {i for i, x in enumerate(kunci) if x in s["jawaban"]}
-        s |= {"mirip": mirip, "kata": kata, "urut": urut, "benar": benar,
-              "peringkat": next((n for n, i in enumerate(urut, 1) if i in benar), None)}
+        s |= {"mirip": mirip, "kata": kata, "urut": urut, "benar": benar, "kategori": kategori,
+              "peringkat": min((_peringkat(urut, i, kategori) for i in benar), default=None)}
     bagian = {b: [s for s in soal if s["bagian"] == b] for b in ("kalibrasi", "tes")}
     print(f"Model {a.model}: {len(potongan)} potongan, {len(soal)} pertanyaan")
     for nama, isi in bagian.items():
@@ -90,7 +93,7 @@ def main() -> None:
                   f"  |  rata-rata {h['dokumen']:.1f} dokumen")
     if a.rinci:
         for s in soal:
-            i = next((i for i in s["urut"] if lolos(s["mirip"][i], s["kata"][i], *batas)), None)
+            i = next(iter(pilih(s["mirip"], s["kata"], s["urut"], kategori, batas)), None)
             print(f"  {s['bagian'][:3]} {'ADA' if s['jawaban'] else '-- '} mirip {max(s['mirip']):.3f} kata {max(s['kata']):5.2f} "
                   f"benar#{s['peringkat'] or '-'} {s['tanya']}  => {kunci[i] if i is not None else '(belum tahu)'}")
 

@@ -32,7 +32,7 @@ BAGIAN=[
 ("POST","/api/penggantian/{id}/bukti/terima","Terima bukti. Penggantian selesai dan stok dipotong."),("POST","/api/penggantian/{id}/bukti/gagal","Tolak bukti, dengan alasan."),("POST","/api/penggantian/{id}/batal","Batalkan. Stok pengganti dilepas.")]),
 ("8. Notifikasi, log, dan laporan",[
 ("GET","/api/notifikasi","Pesan yang dikirim sistem, termasuk pertanyaan yang diteruskan AI."),("POST","/api/notifikasi/{id}/balas","Balas pertanyaan customer. Terkirim lewat WhatsApp."),
-("GET","/api/log-agen","Catatan setiap tool yang dipanggil AI."),("GET","/api/ringkasan","Angka untuk beranda: semua yang sedang menunggu admin."),("GET","/api/rekap","Rekap harian. Tanpa tanggal berarti hari ini.")]),
+("GET","/api/log-agen","Catatan setiap tool yang dipanggil AI."),("GET","/api/log-admin","Log aktivitas admin, terbaru dulu. Bisa disaring menurut tanggal, admin, dan tindakan."),("GET","/api/ringkasan","Angka untuk beranda: semua yang sedang menunggu admin."),("GET","/api/rekap","Rekap harian. Tanpa tanggal berarti hari ini.")]),
 ("9. Supir",[
 ("GET","/api/supir/tugas","Tugas kirim milik supir yang login."),("POST","/api/supir/tugas/{id}/berangkat","Tandai berangkat."),
 ("POST","/api/supir/tugas/{id}/bukti","Unggah foto bukti. JPG, PNG, atau WEBP, maksimal 5 MB."),("POST","/api/supir/tugas/{id}/gagal","Laporkan kiriman gagal, dengan alasan.")]),
@@ -166,6 +166,9 @@ FR = [
 ("FR-41", "Admin", "Mengatur tarif ongkir: tarif dasar dan tarif per kg.",
  "Tarif baru dipakai draf berikutnya. Ongkir pesanan yang ringkasannya sudah dikirim tidak berubah sendiri. Setiap perubahan tercatat.", UJI,
  "app/orders/service.py, app/api/toko.py", "test_tarif_ongkir_diatur_admin, test_tarif_ongkir_menolak_isian_salah"),
+("FR-42", "Admin", "Melihat log aktivitas admin.",
+ "Login, logout, dan setiap tindakan yang mengubah data tampil satu baris dengan pelaku, waktu, dan rinciannya. Log tidak bisa diubah lewat API.", UJI,
+ "app/api/log_admin.py, app/audit.py", "test_semua_tindakan_admin_tercatat_satu_baris, test_hanya_tindakan_admin_dan_hanya_untuk_admin"),
 ]
 
 # Kolom id dan created_at ada di semua tabel (kecuali schema_migrations) dan dijelaskan sekali di Bab 5.

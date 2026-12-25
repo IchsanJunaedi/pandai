@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from psycopg import DataError
 from starlette.exceptions import HTTPException
 
-from app.api import akun, bayar, laporan, orders, penggantian, rencana, simulasi, supir, toko
+from app.api import akun, bayar, laporan, log_admin, orders, penggantian, rencana, simulasi, supir, toko
 from app.api.skema import Error
 from app.config import pengaturan
 from app.galat import Galat
@@ -103,7 +103,7 @@ def buat_app() -> FastAPI:
         return _error(500, "kesalahan_server", "Terjadi kesalahan di server.")
 
     api = APIRouter(prefix="/api")
-    for r in (akun, orders, penggantian, rencana, supir, toko, laporan, simulasi):
+    for r in (akun, orders, penggantian, rencana, supir, toko, laporan, log_admin, simulasi):
         api.include_router(r.router)
     app.include_router(api)
     app.include_router(webhook.router)

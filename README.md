@@ -372,6 +372,29 @@ terbaru dan customer harus menyetujui lagi. Ongkir satu pesanan tetap bisa diuba
 `pengirim` di riwayat chat berisi `customer`, `ai`, `admin`, atau `sistem`. Balasan yang diketik langsung di aplikasi
 WhatsApp toko tidak ikut, karena tidak lewat sistem ini.
 
+### Log aktivitas admin
+
+`GET /log-admin` berisi semua yang dilakukan admin, terbaru dulu, satu tindakan satu baris. Hanya admin yang bisa membukanya,
+dan tidak ada endpoint untuk mengubah atau menghapusnya.
+
+```json
+{"id": 57, "created_at": "2026-01-31T09:12:44+07:00", "user_id": 1, "admin": "Admin Contoh",
+ "aksi": "tolak_order", "keterangan": "Menolak order #12", "order_id": 12, "entitas": "orders", "entitas_id": 12,
+ "sebelum": null, "sesudah": {"alasan": "di luar jangkauan"}}
+```
+
+| Untuk dashboard admin | Isi |
+|---|---|
+| `keterangan` | Kalimat siap tampil |
+| `order_id` | Terisi kalau menyangkut order, untuk tautan ke detail order |
+| `sebelum`, `sesudah` | Rincian perubahan, misalnya harga lama dan baru, alasan, atau nominal |
+| `?dari=2026-01-01&sampai=2026-01-31` | Saring tanggal (WIB), keduanya ikut dihitung |
+| `?user_id=1`, `?aksi=ubah_produk` | Saring menurut admin atau jenis tindakan |
+
+Yang dicatat: login, logout, dan semua tindakan yang mengubah data. Membuka halaman dan login yang gagal tidak dicatat.
+Satu akun yang dipakai bersama tampil dengan nama yang sama, jadi beri tiap admin akun sendiri.
+Endpoint admin baru yang mengubah data wajib memanggil `catat()`; `tests/test_13_log_admin.py` gagal kalau terlewat.
+
 ### Kenapa AI-nya aman
 
 Penjagaan ditulis di kode, bukan hanya di prompt:

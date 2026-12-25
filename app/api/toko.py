@@ -85,7 +85,11 @@ def ubah_ongkir(isi: s.TarifOngkirBaru, admin: Admin):
 @router.post("/stok/masuk", tags=["Produk dan stok"], response_model=s.Stok)
 def stok_masuk(isi: s.StokMasuk, admin: Admin):
     with transaksi() as conn:
-        return gudang.barang_masuk(conn, admin["id"], **isi.model_dump())
+        baru = gudang.barang_masuk(conn, admin["id"], **isi.model_dump())
+        catat(conn, f"user:{admin['id']}", "stok_masuk", "stocks", isi.product_id,
+              {"jumlah_fisik": baru["jumlah_fisik"] - isi.jumlah},
+              {"jumlah_fisik": baru["jumlah_fisik"], **isi.model_dump(include={"jenis", "jumlah", "catatan"})})
+        return baru
 
 
 @router.post("/stok/opname", tags=["Produk dan stok"], response_model=s.Stok)

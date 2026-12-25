@@ -175,6 +175,7 @@ def setujui(conn, admin_id: int, order_id: int) -> dict:
         o = pindah(conn, o, "disiapkan", aktor, disetujui_pada=kini)
         pesan = f"Order #{o['id']} disetujui dan sedang disiapkan. Total {rupiah(o['total'])}, " \
                 f"{nota.METODE[o['metode_bayar']].lower()}."
+    catat(conn, aktor, "setujui_order", "orders", order_id, None, {"total": o["total"], "metode_bayar": o["metode_bayar"]})
     notifikasi.ke_customer(conn, o["customer_id"], "order_disetujui", pesan, ("order", order_id))
     return o
 
@@ -182,6 +183,7 @@ def setujui(conn, admin_id: int, order_id: int) -> dict:
 def tolak(conn, admin_id: int, order_id: int, alasan: str) -> dict:
     o = ambil(conn, order_id)
     wajib_status(o, "menunggu_admin")
+    catat(conn, f"user:{admin_id}", "tolak_order", "orders", order_id, None, {"alasan": alasan})
     return batalkan(conn, o, f"user:{admin_id}", alasan, "order_ditolak")
 
 
@@ -234,6 +236,7 @@ def batal_oleh_admin(conn, admin_id: int, order_id: int, alasan: str, sudah_cek_
         raise Galat("cek_mutasi_dulu", "Cek mutasi rekening dulu, lalu kirim sudah_cek_mutasi=true.")
     if bayar.sudah_lunas(conn, order_id):
         raise Galat("sudah_lunas", "Order sudah dibayar. Pakai refund, dan hanya untuk kesalahan toko.")
+    catat(conn, f"user:{admin_id}", "batal_order", "orders", order_id, None, {"alasan": alasan})
     return batalkan(conn, o, f"user:{admin_id}", alasan)
 
 
@@ -247,6 +250,8 @@ def serahkan(conn, admin_id: int, order_id: int, uang_diterima: int | None) -> d
         raise Galat("belum_hitung_fisik", "Konfirmasi hitung fisik dulu lewat aksi siapkan.")
     kembalian = _terima_tunai(conn, o, admin_id, uang_diterima) if o["metode_bayar"] == "toko" else 0
     o = pindah(conn, o, "selesai", f"user:{admin_id}")
+    catat(conn, f"user:{admin_id}", "serahkan_order", "orders", order_id, None,
+          {"total": o["total"], "uang_diterima": uang_diterima, "kembalian": kembalian})
     notifikasi.ke_customer(conn, o["customer_id"], "order_selesai",
                            f"Order #{order_id} sudah diserahkan. Terima kasih! Balas NOTA {order_id} kalau perlu nota.",
                            ("order", order_id))
@@ -273,4 +278,6 @@ def penjualan_langsung(conn, admin_id: int, items: list[dict], uang_diterima: in
         o = pindah(conn, o, ke, aktor)
     kembalian = _terima_tunai(conn, o, admin_id, uang_diterima)
     o = pindah(conn, o, "selesai", aktor)
+    catat(conn, aktor, "penjualan_kasir", "orders", o["id"], None,
+          {"total": o["total"], "uang_diterima": uang_diterima, "kembalian": kembalian})
     return {**o, "kembalian": kembalian, "nota": nota.nota(conn, o)}

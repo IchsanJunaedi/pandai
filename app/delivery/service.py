@@ -115,6 +115,7 @@ def terima_bukti(conn, admin_id: int, order_id: int) -> dict:
         raise Galat("kiriman_gagal", "Supir melaporkan gagal kirim, jadi order tidak bisa diselesaikan.")
     _ubah(conn, d["id"], "diterima")
     o = pindah(conn, o, "selesai", f"user:{admin_id}")
+    catat(conn, f"user:{admin_id}", "terima_bukti_kirim", "orders", order_id)
     notifikasi.ke_customer(conn, o["customer_id"], "order_selesai",
                            f"Order #{order_id} selesai. Terima kasih! Kalau ada barang yang tidak sesuai, hubungi admin.",
                            ("order", order_id))
@@ -132,6 +133,7 @@ def putuskan_gagal(conn, admin_id: int, order_id: int, aksi: str, alasan: str, b
         if not barang_sudah_dicek:
             raise Galat("barang_belum_dicek", "Stok baru dilepas setelah barang yang kembali dicek.")
     _ubah(conn, d["id"], "gagal", catatan=alasan if not d["catatan_gagal"] else None)
+    catat(conn, f"user:{admin_id}", "putuskan_gagal_kirim", "orders", order_id, None, {"keputusan": aksi, "alasan": alasan})
     if aksi == "batal":
         return batalkan(conn, o, f"user:{admin_id}", alasan)
     # siap_pada dikosongkan: hitung fisik dan jadwal harus dikonfirmasi lagi

@@ -65,5 +65,6 @@ def harga_karangan(balasan: str, sumber: list) -> set[int]:
 
 
 def samarkan(teks: str) -> str:
-    """Nomor panjang (rekening, HP, KTP) tidak perlu sampai ke LLM."""
-    return re.sub(r"\+?\d(?:[ -]?\d){8,}", "[nomor disamarkan]", teks)
+    """Nomor panjang (rekening, HP, KTP) tidak perlu sampai ke LLM. Tanggal seperti 26-12-2026 14:00 dibiarkan."""
+    tanggal = r"\d{1,2}-\d{1,2}-\d{4}\b|\d{4}-\d{2}-\d{2}\b"
+    return re.sub(rf"(?<!\d)(?!{tanggal})\+?\d(?:[ -]?\d){{8,}}", "[nomor disamarkan]", teks)

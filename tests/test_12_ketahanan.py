@@ -10,8 +10,9 @@ import pytest
 from app import ai, main
 from app.agent import loop, penjaga, tools
 from app.auth import service as auth
-from app.config import pengaturan
+from app.config import FOLDER_UPLOAD, pengaturan
 from app.db import kolam
+from app.delivery import service as kirim
 from app.galat import Galat
 from app.jobs import tugas
 from app.orders import service as order
@@ -19,7 +20,7 @@ from app.payments import service as bayar
 from app.whatsapp import masuk, media, webhook
 from tests import bantu as b
 from tests import tiruan
-from tests.test_3_api import api, kode  # noqa: F401  (api = fixture)
+from tests.test_3_api import JPG, api, kode  # noqa: F401  (api = fixture)
 from tests.test_5_agen import DRAF, NOMOR, chat  # noqa: F401  (chat = fixture)
 
 
@@ -246,6 +247,13 @@ def test_nominal_tanpa_rp_tetap_diperiksa():
     assert not penjaga.harga_karangan("Rp1,5 juta, 68k, 68 ribu, 68000 rupiah", ["1.500.000", "68.000"])
 
 
+def test_tanggal_tidak_ikut_disamarkan():
+    for tanggal in ("Dikirim 26-12-2026 14:00", "2026-12-26 14:00"):
+        assert penjaga.samarkan(tanggal) == tanggal
+    for nomor in ("1234567890", "0812-3456-7890", "+62 812 3456 7890"):
+        assert penjaga.samarkan(f"ke {nomor} ya") == "ke [nomor disamarkan] ya"
+
+
 def test_unduhan_model_gagal_bisa_dicoba_lagi(monkeypatch):
     import fastembed
     nama, terdaftar, coba = "intfloat/multilingual-e5-small", [], []
@@ -322,6 +330,18 @@ def test_disetujui_tepat_saat_kedaluwarsa(db):
     t = [threading.Thread(target=f) for f in (setujui, tugas.periksa_persetujuan)]
     [x.start() for x in t], [x.join() for x in t]
     assert (b.status(db, oid), b.stok(db)[1]) in {("batal", 0), ("menunggu_bayar", 10)}
+
+
+def test_foto_supir_tidak_tertinggal_kalau_gagal_dicatat(db, api, monkeypatch):
+    did = b.dikirim(db, b.lunas(db, b.customer(db)))
+    folder = FOLDER_UPLOAD / "kirim"
+    sebelum = set(folder.glob("*"))
+
+    def gagal(*_):
+        raise Galat("status_tidak_sesuai", "Sudah berubah.")
+    monkeypatch.setattr(kirim, "kirim_bukti", gagal)
+    r = api.post(f"/api/supir/tugas/{did}/bukti", headers=api.masuk("supir1"), files={"foto": ("a.jpg", JPG)})
+    assert r.status_code == 409 and set(folder.glob("*")) == sebelum
 
 
 def test_satu_order_rusak_tidak_menghentikan_job(db, monkeypatch):

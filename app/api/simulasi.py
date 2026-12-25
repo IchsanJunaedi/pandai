@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from app import simulasi
 from app.berkas import MAKS_BYTE
 
-router = APIRouter(prefix="/simulasi", tags=["Simulasi WhatsApp"], dependencies=[Depends(simulasi.wajib_simulasi)])
+router = APIRouter(prefix="/simulasi", tags=["Simulasi WhatsApp"], dependencies=[Depends(simulasi.wajib_tidak_publik)])
 Nomor = Annotated[str, Field(pattern=r"^62\d{8,13}$", examples=["6281234567890"])]
 
 
@@ -23,7 +23,7 @@ class Keluar(BaseModel):
 
 @router.post("/chat", response_model=list[Keluar])
 def chat(isi: Pesan):
-    """Berpura-pura menjadi customer. Tanpa login, dan mati (404) kalau WA_MODE=fonnte."""
+    """Berpura-pura menjadi customer. Tanpa login, dan mati (404) kalau WA_MODE=fonnte atau PUBLIC_BASE_URL berisi alamat https."""
     return simulasi.kirim(isi.nomor, isi.pesan)
 
 

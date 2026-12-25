@@ -143,7 +143,8 @@ def library() -> str:
 
 TES = {1: "Fondasi: migrasi, data awal, dan batasan database", 2: "Aturan bisnis: stok, status, pembayaran, dan pengiriman", 3: "REST API dan hak akses",
        4: "Pencarian pengetahuan", 5: "Agen AI dan penjaganya", 6: "WhatsApp dan Fonnte", 7: "Pekerjaan terjadwal dan rekap",
-       8: "Pembatalan dan penggantian barang", 9: "Tautan bukti bayar", 10: "Rencana kerja AI", 11: "Ringkasan, riwayat chat, dan tarif ongkir"}
+       8: "Pembatalan dan penggantian barang", 9: "Tautan bukti bayar", 10: "Rencana kerja AI", 11: "Ringkasan, riwayat chat, dan tarif ongkir",
+       12: "Keamanan dan kasus tepi hasil audit"}
 
 
 def hitung_tes() -> dict[int, int]:

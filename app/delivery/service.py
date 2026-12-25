@@ -1,6 +1,4 @@
 """Menyiapkan barang, tugas supir, dan pemeriksaan bukti."""
-from datetime import datetime
-
 from app.audit import catat
 from app.config import ZONA
 from app.galat import Galat, tidak_ada

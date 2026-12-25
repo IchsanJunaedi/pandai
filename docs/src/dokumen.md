@@ -117,7 +117,7 @@ Tabel ini memuat sifat yang sudah diterapkan di kode. Target kinerja, seperti wa
 
 | No. | Aspek | Penerapan | Status |
 |---|---|---|---|
-| NF‑01 | Keamanan akun | Password disimpan sebagai hash Argon2. Sesi berlaku 12 jam. Lima kali gagal login mengunci username itu selama 15 menit. | {ada} |
+| NF‑01 | Keamanan akun | Password disimpan sebagai hash Argon2. Sesi berlaku 12 jam. Lima kali gagal login dari alamat yang sama mengunci username itu di alamat tersebut selama 15 menit. | {ada} |
 | NF‑02 | Keamanan tautan | Token tautan unggah acak, hanya hash-nya yang disimpan, berlaku 24 jam, dan maksimal 10 percobaan. | {ada} |
 | NF‑03 | Keamanan berkas | Foto bukti bayar diperiksa isinya lalu disimpan ulang, sehingga data lokasi hilang. Foto hanya bisa dibuka setelah login. | {ada} |
 | NF‑04 | Privasi | Deretan 9 angka atau lebih, misalnya nomor rekening dan HP, disamarkan sebelum riwayat chat dikirim ke model bahasa. | {ada} |

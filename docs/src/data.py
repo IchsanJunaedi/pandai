@@ -37,8 +37,8 @@ BAGIAN=[
 ("GET","/api/supir/tugas","Tugas kirim milik supir yang login."),("POST","/api/supir/tugas/{id}/berangkat","Tandai berangkat."),
 ("POST","/api/supir/tugas/{id}/bukti","Unggah foto bukti. JPG, PNG, atau WEBP, maksimal 5 MB."),("POST","/api/supir/tugas/{id}/gagal","Laporkan kiriman gagal, dengan alasan.")]),
 ("10. Simulasi dan sistem",[
-("POST","/api/simulasi/chat","Berpura-pura menjadi customer. Mati kalau WA_MODE=fonnte."),("POST","/api/simulasi/foto","Mengirim foto sebagai customer. Mati kalau WA_MODE=fonnte."),
-("GET","/api/simulasi/pesan","Pesan yang diterima satu nomor. Mati kalau WA_MODE=fonnte."),("GET","/sehat","Memeriksa server hidup.")]),
+("POST","/api/simulasi/chat","Berpura-pura menjadi customer. Mati kalau WA_MODE=fonnte atau server punya alamat https."),("POST","/api/simulasi/foto","Mengirim foto sebagai customer. Mati kalau WA_MODE=fonnte atau server punya alamat https."),
+("GET","/api/simulasi/pesan","Pesan yang diterima satu nomor. Mati kalau WA_MODE=fonnte atau server punya alamat https."),("GET","/sehat","Memeriksa server hidup.")]),
 ]
 LUAR=[("GET","/bayar/{token}","Halaman upload bukti bayar untuk customer."),("POST","/bayar/{token}","Mengirim foto bukti. JPG atau PNG, maksimal 15 MB."),("POST","/webhook/fonnte/{secret}","Menerima pesan WhatsApp dari Fonnte.")]
 

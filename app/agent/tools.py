@@ -26,6 +26,7 @@ class Konteks:
     pesan: str                 # pesan customer yang sedang diproses
     waktu_pesan: datetime
     draf_baru: int | None = None
+    dikonfirmasi: int | None = None  # order yang disetujui customer di pesan ini
     tanya_batal: int | None = None  # order yang perlu ditanyakan kepastian batalnya
     diteruskan: bool = field(default=False)
     rencana: bool = False            # sedang mengerjakan rencana, jadi jatah langkahnya lebih banyak
@@ -255,8 +256,12 @@ def buat_draf_order(conn, k: Konteks, a: BuatDrafOrder) -> dict:
 
 
 def draf_menunggu(conn, customer_id: int, sebelum: datetime) -> list[int]:
+    """Draf yang ringkasan terakhirnya sudah terkirim ke customer. Yang masih antre atau gagal belum boleh disetujui."""
     return [r["id"] for r in conn.execute(
-        "SELECT id FROM orders WHERE customer_id=%s AND status='draf' AND ringkasan_dikirim_pada < %s ORDER BY id",
+        "SELECT id FROM orders o WHERE customer_id=%s AND status='draf' AND ringkasan_dikirim_pada < %s AND coalesce(("
+        "SELECT status_kirim FROM notifications n WHERE n.ref_type='order' AND n.ref_id=o.id "
+        "AND n.jenis IN ('balasan_ai','order_diubah') ORDER BY n.id DESC LIMIT 1), 'terkirim') IN ('terkirim','simulasi') "
+        "ORDER BY id",
         (customer_id, sebelum))]
 
 
@@ -292,6 +297,7 @@ def konfirmasi_order(conn, k: Konteks, a: KonfirmasiOrder) -> dict:
             return {"error": e.kode, "pesan": e.pesan, "rencana": r}
         raise
     conn.execute("UPDATE rencana SET status='selesai' WHERE order_id=%s AND status='aktif'", (a.order_id,))
+    k.dikonfirmasi = o["id"]
     return {"order_id": o["id"], "status": "menunggu persetujuan admin",
             "stok": "Sudah ditahan untuk customer ini sejak sekarang, selama order belum batal.",
             "langkah_berikutnya": _langkah_berikutnya(o)}
@@ -345,7 +351,10 @@ def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
         "FROM orders o WHERE o.customer_id=%s "
         "AND (%s::bigint IS NULL OR o.id=%s) ORDER BY o.id DESC LIMIT 5",
         (k.customer_id, a.order_id, a.order_id)).fetchall()
-    return {"orders": [{**b, "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])} for b in baris]} if baris else {"pesan": "Order tidak ditemukan."}
+    if not baris:
+        return {"pesan": "Order tidak ditemukan."}
+    return {"orders": [{**b, "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])}
+                       for b in baris]}
 
 
 def teruskan_ke_admin(conn, k: Konteks, a: TeruskanKeAdmin) -> dict:

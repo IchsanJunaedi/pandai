@@ -123,7 +123,7 @@ def test_rate_limit_per_nomor(hook):
     selesai(hook.db, 14)
     with hook.db() as c:
         isi = [r["isi"] for r in c.execute("SELECT isi FROM chat_messages WHERE arah='keluar' ORDER BY id")]
-    assert isi.count("Halo juga") == 10 and sum("terlalu cepat" in x for x in isi) == 1
+    assert sum(x.startswith("Halo juga") for x in isi) == 10 and sum("terlalu cepat" in x for x in isi) == 1
 
 
 def test_voice_note_diminta_ketik(hook):

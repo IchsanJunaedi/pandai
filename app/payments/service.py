@@ -35,13 +35,12 @@ def _ambil_bayar(conn, order_id: int) -> dict:
 
 
 def terima_bukti(conn, order_id: int, path: str) -> dict:
-    """Foto dari customer. Ini BUKAN tanda lunas."""
+    """Foto dari customer. Ini BUKAN tanda lunas. Bukti yang sedang dicek tidak bisa ditimpa."""
     o = ambil(conn, order_id)
-    wajib_status(o, "menunggu_bayar", "cek_bayar")
+    wajib_status(o, "menunggu_bayar")
     p = _ambil_bayar(conn, order_id)
     conn.execute("UPDATE payments SET status='bukti_masuk', bukti_path=%s WHERE id=%s", (path, p["id"]))
-    if o["status"] == "menunggu_bayar":
-        o = pindah(conn, o, "cek_bayar", f"customer:{o['customer_id']}")
+    o = pindah(conn, o, "cek_bayar", f"customer:{o['customer_id']}")
     notifikasi.ke_admin(conn, "cek_pembayaran", f"Bukti bayar order #{order_id} masuk. Cocokkan {rupiah(p['nominal'])} "
                         "di mutasi rekening.", o["customer_id"], ("order", order_id), path)
     return o
@@ -87,7 +86,8 @@ def tolak_bukti(conn, admin_id: int, order_id: int, alasan: str) -> dict:
     p = _ambil_bayar(conn, order_id)
     conn.execute("UPDATE payments SET status='ditolak', diverifikasi_oleh=%s, catatan=%s WHERE id=%s",
                  (admin_id, alasan, p["id"]))
-    o = pindah(conn, o, "menunggu_bayar", f"user:{admin_id}")
+    # Batas bayarnya dimulai lagi, jadi tandanya ikut dihapus. Kalau tidak, lewat batas berikutnya tidak dikabarkan.
+    o = pindah(conn, o, "menunggu_bayar", f"user:{admin_id}", perlu_cek_mutasi=False)
     from app.payments import link  # di sini supaya tidak impor melingkar
     url = link.buat(conn, order_id)
     ulang = f"Unggah bukti yang benar di link baru ini:\n{url}" if url else "Silakan kirim bukti yang benar."

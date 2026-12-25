@@ -2,7 +2,7 @@ from fastapi import APIRouter, UploadFile
 
 from app.api import skema as s
 from app.auth.akses import Supir
-from app.berkas import MAKS_BYTE, simpan_foto
+from app.berkas import MAKS_BYTE, hapus, simpan_foto
 from app.db import transaksi
 from app.delivery import penggantian
 from app.delivery import service as kirim
@@ -38,7 +38,11 @@ def bukti(id: s.Id, foto: UploadFile, supir: Supir):
     with transaksi() as conn:
         kirim._tugas(conn, supir["id"], id, "dikirim")  # cek dulu sebelum menyimpan file
         path = simpan_foto(foto.file.read(MAKS_BYTE + 1), "kirim")
-        return kirim.kirim_bukti(conn, supir["id"], id, path)
+        try:
+            return kirim.kirim_bukti(conn, supir["id"], id, path)
+        except Exception:
+            hapus(path)  # jangan tinggalkan foto yang tidak tercatat di database
+            raise
 
 
 @router.post("/{id}/gagal", response_model=s.Pengiriman)

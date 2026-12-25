@@ -3,6 +3,7 @@
 Chat lewat API yang kompatibel dengan OpenAI. Embedding dihitung di komputer ini, tanpa API.
 """
 import logging
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -25,15 +26,25 @@ def _klien() -> OpenAI:
     return OpenAI(api_key=p.chat_api_key, base_url=p.chat_base_url, timeout=30, max_retries=1)
 
 
+_kunci_model = threading.Lock()  # dua pesan pertama yang serempak tidak boleh memuat model dua kali
+
+
 @lru_cache
-def _model_embed(nama: str):
+def _muat_model(nama: str):
     from fastembed import TextEmbedding
     from fastembed.common.model_description import ModelSource, PoolingType
     if nama not in DIMENSI_MODEL:
         raise RuntimeError(f"EMBED_MODEL harus salah satu dari: {', '.join(DIMENSI_MODEL)}")
-    TextEmbedding.add_custom_model(model=nama, pooling=PoolingType.MEAN, normalization=True,
-                                   sources=ModelSource(hf=nama), dim=DIMENSI_MODEL[nama])
+    # Kalau unduhannya pernah gagal, modelnya sudah terdaftar; mendaftar lagi akan error sampai server restart.
+    if nama not in {m["model"] for m in TextEmbedding.list_supported_models()}:
+        TextEmbedding.add_custom_model(model=nama, pooling=PoolingType.MEAN, normalization=True,
+                                       sources=ModelSource(hf=nama), dim=DIMENSI_MODEL[nama])
     return TextEmbedding(nama, cache_dir=str(FOLDER_MODEL))
+
+
+def _model_embed(nama: str):
+    with _kunci_model:
+        return _muat_model(nama)
 
 
 def embed(teks: list[str], awalan: Literal["passage", "query"], model: str | None = None) -> list[list[float]]:

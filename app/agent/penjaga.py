@@ -1,6 +1,7 @@
 """Pemeriksaan oleh kode atas hal yang tidak boleh dipercayakan ke LLM."""
 import json
 import re
+from decimal import Decimal
 
 _INTI = {"ya", "iya", "yes", "ok", "oke", "okay", "okey", "setuju", "sip", "siap", "lanjut", "lanjutkan", "deal",
          "betul", "benar", "konfirmasi", "gas", "acc"}
@@ -38,19 +39,21 @@ def membatalkan(pesan: str, order_id: int, banyak: bool) -> bool:
     return bool(huruf & _BATAL) and huruf <= _BATAL | _IYA | _PELENGKAP
 
 
-_UANG = re.compile(r"(rp\.?\s*)?(\d+(?:[.,]\d+)*)(?:\s*(ribu|rb|juta|jt)\b)?", re.I)
+_UANG = re.compile(r"(rp\.?\s*)?(\d+(?:[.,]\d+)*)(?:\s*(ribu|rb|(?<=\d)k|juta|jt|rupiah)\b)?", re.I)
+_SKALA = {"ribu": 1000, "rb": 1000, "k": 1000, "juta": 1_000_000, "jt": 1_000_000}
 
 
 def _nominal(teks: str) -> set[int]:
-    """Angka yang terbaca sebagai uang: berawalan Rp, berakhiran ribu/juta, atau berpola 68.000."""
+    """Angka yang terbaca sebagai uang: berawalan Rp, berakhiran ribu/k/juta/rupiah, atau berpola 68.000."""
     hasil = set()
     for rp, a, skala in _UANG.findall(teks):
         ribuan = re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", a) is not None
         if not (rp or skala or ribuan):
             continue
-        nilai = float(re.sub(r"[.,]", "", a)) if ribuan and not skala else float(
-            re.sub(r"[.,](?=.*[.,])", "", a).replace(",", "."))
-        hasil.add(round(nilai * {"r": 1000, "j": 1_000_000}.get(skala[:1].lower(), 1)))
+        kali = _SKALA.get(skala.lower(), 1)
+        # "68.000" berarti ribuan, tetapi "1.250 juta" memakai pecahan.
+        a = re.sub(r"[.,]", "", a) if ribuan and kali == 1 else re.sub(r"[.,](?=.*[.,])", "", a).replace(",", ".")
+        hasil.add(round(Decimal(a) * kali))
     return hasil
 
 
@@ -62,5 +65,6 @@ def harga_karangan(balasan: str, sumber: list) -> set[int]:
 
 
 def samarkan(teks: str) -> str:
-    """Nomor panjang (rekening, HP, KTP) tidak perlu sampai ke LLM."""
-    return re.sub(r"\+?\d(?:[ -]?\d){8,}", "[nomor disamarkan]", teks)
+    """Nomor panjang (rekening, HP, KTP) tidak perlu sampai ke LLM. Tanggal seperti 26-12-2026 14:00 dibiarkan."""
+    tanggal = r"\d{1,2}-\d{1,2}-\d{4}\b|\d{4}-\d{2}-\d{2}\b"
+    return re.sub(rf"(?<!\d)(?!{tanggal})\+?\d(?:[ -]?\d){{8,}}", "[nomor disamarkan]", teks)

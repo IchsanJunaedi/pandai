@@ -170,7 +170,7 @@ TOKEN=$(curl -s $API/auth/login -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"PASSWORD_ADMIN"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
 AUTH="Authorization: Bearer $TOKEN"; JSON='Content-Type: application/json'
 
-# Berpura-pura jadi customer (hanya WA_MODE=simulasi)
+# Berpura-pura jadi customer (hanya WA_MODE=simulasi, dan mati kalau PUBLIC_BASE_URL berisi alamat https)
 curl $API/simulasi/chat -H "$JSON" -d '{"nomor":"6281234567890","pesan":"Semen ada apa saja?"}'
 
 curl "$API/orders?status=menunggu_admin&halaman=1&per_halaman=20" -H "$AUTH"
@@ -223,7 +223,7 @@ Kode di repo ini memakai [lisensi MIT](LICENSE). Hak cipta © 2026 Muhammad Ichs
 ### Tes
 
 ```bash
-scripts/tes.sh        # semua file tes paralel, masing-masing dengan database sendiri
+scripts/tes.sh        # semua tes, 4 file sekaligus, masing-masing dengan database sendiri
 .venv/bin/pytest      # berurutan
 ```
 
@@ -289,6 +289,7 @@ Paket Fonnte tanpa lampiran tidak meneruskan foto. Kalau `PUBLIC_BASE_URL` diisi
 halaman HTML sederhana tanpa login yang hanya menampilkan nomor order dan nominal.
 
 - Upload hanya memindahkan order ke `cek_bayar` dan mengabari admin. Yang menentukan lunas tetap admin.
+- Selama buktinya dicek, foto lain dari chat hanya diteruskan ke admin dan tidak menimpa bukti itu.
 - Link berlaku `batas_jam`, untuk satu order, maksimal 10 percobaan, dan hanya selama order `menunggu_bayar`.
 - JPG atau PNG, maksimal 15 MB. Gambarnya dibuka lalu disimpan ulang sebagai JPEG, jadi lokasi dan data EXIF hilang.
   HEIC (iPhone) ditolak dengan petunjuk mengirim screenshot; Safari biasanya sudah mengubahnya ke JPEG sendiri.

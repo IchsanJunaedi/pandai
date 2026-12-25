@@ -239,12 +239,16 @@ def test_api_rencana(chat):  # noqa: F811
     assert k.get("/api/rencana/99", headers=admin).status_code == 404 and k.post("/api/rencana", headers=admin).status_code == 405
 
 
-def test_catatan_estimasi_tidak_dobel(chat):  # noqa: F811
-    r = chat.kirim("bahan tembok bata merah 20 m2", [buat(TANPA_BUDGET, pengambilan=None)], jalan(),
-                   "Ini *ESTIMASI*, belum termasuk plester, acian, kolom praktis, besi, dan fondasi.")
-    assert r.count("kolom praktis") == 1
-    r = chat.kirim("ulang hitungannya", [ubah(*TANPA_BUDGET[1:])], jalan("hitung_bahan"), "Ini estimasi ya.")
-    assert r.count("kolom praktis") == 1        # AI tidak lengkap menulisnya, jadi kode yang menempel
+def test_catatan_perkiraan_selalu_ditempel_sekali(chat):  # noqa: F811
+    """Berlaku juga untuk hitungan biasa, walaupun AI menyebut angkanya pasti."""
+    r = chat.kirim("bahan tembok bata merah 20 m2", [buat(TANPA_BUDGET, pengambilan=None)], jalan(), "Butuhnya pasti segini.")
+    assert r.count("bukan angka pasti") == 1 and r.count("kolom praktis") == 1
+    r = chat.kirim("dinding bata ringan 10 m2 butuh berapa?", [("hitung_kebutuhan", {"jenis": "dinding_bata_ringan", "luas_m2": 10})],
+                   "Sekitar 88 bata.")
+    assert r.count("bukan angka pasti") == 1 and "kolom praktis" in r
+    r = chat.kirim("plester 10 m2?", [("hitung_kebutuhan", {"jenis": "plester", "luas_m2": 10})], "2 sak semen.")
+    assert r.count("bukan angka pasti") == 1 and "kolom praktis" not in r
+    assert "bukan angka pasti" not in chat.kirim("makasih", "Sama-sama.")
 
 
 def test_langkah_lanjut_otomatis(chat):  # noqa: F811

@@ -14,6 +14,8 @@ URUTAN = ("lengkapi_data", "hitung_bahan", "cek_stok", "cari_pengganti", "sesuai
 RUMUS = {"bata_merah": "dinding_bata_merah", "bata_ringan": "dinding_bata_ringan"}
 CARA = ("metode_bayar", "pengambilan", "alamat")
 MAKS_VERSI = 6
+CATATAN_OTOMATIS = ("Sistem melampirkan catatan bahwa ini baru perkiraan di BAWAH balasanmu, jadi jangan menulis catatan "
+                    "itu lagi. Jangan menyebut jumlahnya pasti.")
 
 
 # --- Data dari customer ---
@@ -218,14 +220,9 @@ def _opsi_bata_lain(conn, r: dict) -> list[dict]:
     return hasil
 
 
-def catatan() -> str:
-    return ("Jumlah bahan adalah ESTIMASI, belum termasuk " + aturan_toko()["rencana"]["belum_termasuk"] +
-            ". Pastikan ke tukang sebelum membeli.")
-
-
-def sudah_dicatat(teks: str) -> bool:
-    """AI sudah menulis ESTIMASI beserta daftar yang belum termasuk, jadi catatannya tidak perlu ditempel dua kali."""
-    return "estimasi" in teks.lower() and aturan_toko()["rencana"]["belum_termasuk"] in teks
+def catatan(dinding: bool = True) -> str:
+    teks = "Catatan: jumlah bahan ini baru ESTIMASI (perkiraan), bukan angka pasti. Kebutuhan di lapangan bisa berbeda."
+    return teks + (f" Belum termasuk {aturan_toko()['rencana']['belum_termasuk']}." if dinding else "")
 
 
 # --- Isi langkah: mengembalikan (status, hasil). "menunggu" berarti masih butuh jawaban customer. ---
@@ -242,7 +239,7 @@ def _hitung_bahan(conn, k, r):
     _simpan(conn, r, bahan=bahan, barang=None, kurang=None)
     rumus = aturan_toko()["kebutuhan"][RUMUS[r["jenis_bata"]]]
     return "selesai", {"estimasi": True, "rumus": rumus["keterangan"], "cadangan_persen": round(rumus["cadangan"] * 100),
-                       "bahan": [{n: b[n] for n in ("bahan", "jumlah", "satuan")} for b in bahan], "catatan": catatan()}
+                       "bahan": [{n: b[n] for n in ("bahan", "jumlah", "satuan")} for b in bahan], "catatan": CATATAN_OTOMATIS}
 
 
 def _cek_stok(conn, k, r):
@@ -385,7 +382,8 @@ def jalankan(conn, k, jenis: str, data: dict) -> dict:
     _simpan(conn, r)
     jalan = {x["langkah"] for x in hasil if x["status"] != "menunggu"}
     k.sudah_jalan |= jalan
-    k.catatan_estimasi = k.catatan_estimasi or bool(jalan & {"hitung_bahan", "buat_draf"})
+    if jalan & {"hitung_bahan", "buat_draf"}:
+        k.catatan_estimasi = catatan()
     akhir = hasil[-1]
     return {"langkah_dijalankan": hasil, "langkah_berikutnya": {
         "selesai": None, "gagal": "ubah_rencana", "menunggu": akhir["langkah"]}[akhir["status"]]}

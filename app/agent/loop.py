@@ -113,8 +113,8 @@ def balas(customer_id: int, chat: dict) -> None:
         teks = MAAF
         with transaksi() as conn:
             tools.teruskan_ke_admin(conn, k, tools.TeruskanKeAdmin(alasan="Asisten AI sedang gagal menjawab."))
-    if k.catatan_estimasi and not rencana.sudah_dicatat(teks):
-        teks += f"\n\n{rencana.catatan()}"
+    if k.catatan_estimasi and k.catatan_estimasi not in teks:
+        teks += f"\n\n{k.catatan_estimasi}"
     with transaksi() as conn:
         if k.draf_baru:  # ringkasan ditulis kode, jadi angka yang disetujui customer pasti sama dengan database
             o = conn.execute("SELECT * FROM orders WHERE id=%s", (k.draf_baru,)).fetchone()

@@ -200,8 +200,9 @@ Untuk permintaan seperti "siapkan bahan tembok bata 20 m2, budget 2 juta", AI me
 - Ganti merek dengan ukuran sama boleh otomatis dan diberitahukan. Ganti jenis bata atau melewati budget harus dipilih
   customer lewat pesan berikutnya. Jumlah bahan tidak pernah dikurangi untuk mengejar budget.
 - Hasil akhirnya draf order biasa: customer tetap harus SETUJU dan admin tetap yang menyetujui.
-- Rumus di `config_toko.toml` hanya ESTIMASI dan **perlu divalidasi tukang**, terutama bata merah 70 buah per m2: untuk
-  bata 20x10x5 cm dengan siar 1 cm hitungannya sekitar 79.
+- Rumus di `config_toko.toml` hanya perkiraan. Kode selalu menempelkan catatan "baru ESTIMASI (perkiraan), bukan angka
+  pasti" di balasan WhatsApp setiap ada hitungan bahan. Pemilik toko bisa menyesuaikan angkanya, misalnya kalau ukuran
+  batanya bukan 5x11x22 cm.
 
 | Untuk dashboard admin | Isi |
 |---|---|

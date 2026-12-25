@@ -32,7 +32,7 @@ class Konteks:
     langkah_id: list[int] = field(default_factory=list)  # langkah yang baru dijalankan, ditautkan ke agent_logs
     sudah_jalan: set[str] = field(default_factory=set)   # langkah versi ini yang sudah jalan di giliran ini
     tembok: bool = False             # percakapan menyangkut tembok, jadi tool rencana ikut dikirim
-    catatan_estimasi: bool = False   # catatan ESTIMASI ditempel kode, bukan mengandalkan LLM
+    catatan_estimasi: str = ""       # ditempel kode di bawah balasan, bukan mengandalkan LLM
 
 
 class Arg(BaseModel):
@@ -232,7 +232,9 @@ def bandingkan_produk(conn, k: Konteks, a: BandingkanProduk) -> dict:
 
 
 def hitung_kebutuhan(conn, k: Konteks, a: HitungKebutuhan) -> dict:
-    return kebutuhan.hitung(a.jenis, a.model_dump(exclude={"jenis"}))
+    hasil = kebutuhan.hitung(a.jenis, a.model_dump(exclude={"jenis"}))
+    k.catatan_estimasi = rencana.catatan(dinding=a.jenis.startswith("dinding"))
+    return hasil | {"catatan": rencana.CATATAN_OTOMATIS}
 
 
 def buat_draf_order(conn, k: Konteks, a: BuatDrafOrder) -> dict:

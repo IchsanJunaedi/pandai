@@ -1,0 +1,22 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pandai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      POSTGRES_DB: pandai
+    ports:
+      # Hanya bisa diakses dari komputer ini. Port 5433 supaya tidak bentrok
+      # dengan PostgreSQL lain yang mungkin sudah jalan di 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pandai_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pandai -d pandai"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pandai_data:

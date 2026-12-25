@@ -1,0 +1,180 @@
+"""Produk, stok, kasir, bon, pelanggan, restok, notifikasi, log agen (semua khusus admin)."""
+from fastapi import APIRouter
+from psycopg import sql
+from psycopg.errors import UniqueViolation
+
+from app.api import skema as s
+from app.audit import catat
+from app.auth.akses import Admin
+from app.db import transaksi
+from app.debts import service as bon
+from app.galat import Galat, tidak_ada
+from app.inventory import service as gudang
+from app.orders import service as order
+from app.whatsapp import notifikasi
+
+router = APIRouter()
+PRODUK = ("SELECT p.*, s.jumlah_fisik, s.jumlah_ditahan, s.jumlah_fisik - s.jumlah_ditahan AS tersedia, s.stok_minimum "
+          "FROM products p JOIN stocks s ON s.product_id=p.id")
+
+
+@router.get("/produk", tags=["Produk dan stok"], response_model=s.Halaman[s.Produk])
+def daftar_produk(_: Admin, p: s.Paginasi, cari: str = "", kategori: str | None = None, stok_menipis: bool = False):
+    with transaksi() as conn:
+        return s.halaman(conn, p, PRODUK + " WHERE position(lower(%s) IN lower(p.nama || ' ' || p.merek)) > 0 "
+                         "AND (%s::text IS NULL OR p.kategori=%s) "
+                         "AND (NOT %s OR s.jumlah_fisik - s.jumlah_ditahan < s.stok_minimum)",
+                         (cari, kategori, kategori, stok_menipis), "nama, merek, id")
+
+
+@router.post("/produk", tags=["Produk dan stok"], response_model=s.Produk, status_code=201)
+def tambah_produk(isi: s.ProdukBaru, admin: Admin):
+    """Stok awal 0; isi lewat /stok/masuk."""
+    d = isi.model_dump()
+    minimum = d.pop("stok_minimum")
+    try:
+        with transaksi() as conn:
+            pid = conn.execute(sql.SQL("INSERT INTO products ({}) VALUES ({}) RETURNING id").format(
+                sql.SQL(",").join(map(sql.Identifier, d)), sql.SQL(",").join([sql.Placeholder()] * len(d))),
+                list(d.values())).fetchone()["id"]
+            conn.execute("INSERT INTO stocks (product_id, stok_minimum) VALUES (%s,%s)", (pid, minimum))
+            catat(conn, f"user:{admin['id']}", "tambah_produk", "products", pid, None, d)
+            return conn.execute(PRODUK + " WHERE p.id=%s", (pid,)).fetchone()
+    except UniqueViolation:
+        raise Galat("produk_sudah_ada", "Produk dengan nama dan merek ini sudah ada.") from None
+
+
+@router.patch("/produk/{id}", tags=["Produk dan stok"], response_model=s.Produk)
+def ubah_produk(id: s.Id, isi: s.ProdukUbah, admin: Admin):
+    """Harga order yang sudah disetujui tidak ikut berubah."""
+    d = {k: v for k, v in isi.model_dump(exclude_unset=True).items() if v is not None or k == "berat_kg"}
+    minimum = d.pop("stok_minimum", None)
+    try:
+        with transaksi() as conn:
+            lama = conn.execute("SELECT * FROM products WHERE id=%s FOR UPDATE", (id,)).fetchone()
+            if not lama:
+                raise tidak_ada("Produk")
+            if d:
+                conn.execute(sql.SQL("UPDATE products SET {} WHERE id=%s").format(sql.SQL(",").join(
+                    sql.SQL("{}=%s").format(sql.Identifier(k)) for k in d)), [*d.values(), id])
+                catat(conn, f"user:{admin['id']}", "ubah_produk", "products", id, {k: lama[k] for k in d}, d)
+            if minimum is not None:
+                conn.execute("UPDATE stocks SET stok_minimum=%s WHERE product_id=%s", (minimum, id))
+            return conn.execute(PRODUK + " WHERE p.id=%s", (id,)).fetchone()
+    except UniqueViolation:
+        raise Galat("produk_sudah_ada", "Produk dengan nama dan merek ini sudah ada.") from None
+
+
+@router.post("/stok/masuk", tags=["Produk dan stok"], response_model=s.Stok)
+def stok_masuk(isi: s.StokMasuk, admin: Admin):
+    with transaksi() as conn:
+        return gudang.barang_masuk(conn, admin["id"], **isi.model_dump())
+
+
+@router.post("/stok/opname", tags=["Produk dan stok"], response_model=s.Stok)
+def opname(isi: s.Opname, admin: Admin):
+    with transaksi() as conn:
+        return gudang.opname(conn, admin["id"], **isi.model_dump())
+
+
+@router.get("/restok", tags=["Produk dan stok"], response_model=s.Halaman[s.SaranRestok])
+def saran_restok(_: Admin, p: s.Paginasi, status: str | None = None):
+    with transaksi() as conn:
+        return s.halaman(conn, p, "SELECT * FROM restock_suggestions WHERE (%s::text IS NULL OR status=%s)",
+                         (status, status))
+
+
+@router.post("/restok/{id}/setujui", tags=["Produk dan stok"], response_model=s.SaranRestok)
+def setujui_restok(id: s.Id, admin: Admin):
+    """Hanya mencatat persetujuan. Pemesanan ke supplier tetap dilakukan manusia."""
+    with transaksi() as conn:
+        return gudang.putuskan_restok(conn, admin["id"], id, "disetujui")
+
+
+@router.post("/restok/{id}/tolak", tags=["Produk dan stok"], response_model=s.SaranRestok)
+def tolak_restok(id: s.Id, admin: Admin):
+    with transaksi() as conn:
+        return gudang.putuskan_restok(conn, admin["id"], id, "ditolak")
+
+
+@router.post("/kasir/penjualan", tags=["Kasir dan bon"], response_model=s.HasilKasir, status_code=201)
+def penjualan(isi: s.Penjualan, admin: Admin):
+    with transaksi() as conn:
+        return order.penjualan_langsung(conn, admin["id"], [i.model_dump() for i in isi.items], isi.uang_diterima)
+
+
+@router.get("/bon", tags=["Kasir dan bon"], response_model=s.Halaman[s.Bon])
+def daftar_bon(_: Admin, p: s.Paginasi, belum_lunas: bool = True, customer_id: int | None = None):
+    with transaksi() as conn:
+        return s.halaman(conn, p, "SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.customer_id "
+                         "WHERE (NOT %s OR d.sisa > 0) AND (%s::bigint IS NULL OR d.customer_id=%s)",
+                         (belum_lunas, customer_id, customer_id), "jatuh_tempo, id")
+
+
+@router.post("/bon/{id}/bayar", tags=["Kasir dan bon"], response_model=s.Bon)
+def bayar_bon(id: s.Id, isi: s.BayarBon, admin: Admin):
+    with transaksi() as conn:
+        bon.bayar(conn, admin["id"], id, isi.jumlah)
+        return conn.execute("SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.customer_id "
+                            "WHERE d.id=%s", (id,)).fetchone()
+
+
+@router.get("/pengingat", tags=["Kasir dan bon"], response_model=s.Halaman[s.Pengingat])
+def daftar_pengingat(_: Admin, p: s.Paginasi, status: str | None = None):
+    with transaksi() as conn:
+        return s.halaman(conn, p, "SELECT * FROM reminders WHERE (%s::text IS NULL OR status=%s)", (status, status))
+
+
+@router.post("/pengingat/{id}/setujui", tags=["Kasir dan bon"], response_model=s.Pengingat)
+def setujui_pengingat(id: s.Id, admin: Admin):
+    with transaksi() as conn:
+        return bon.setujui_pengingat(conn, admin["id"], id)
+
+
+PELANGGAN = ("SELECT c.*, (SELECT coalesce(sum(sisa),0)::bigint FROM debts d WHERE d.customer_id=c.id) AS tunggakan, "
+             "(SELECT count(*) FROM orders o WHERE o.customer_id=c.id) AS jumlah_order FROM customers c")
+
+
+@router.get("/pelanggan", tags=["Pelanggan"], response_model=s.Halaman[s.Pelanggan])
+def daftar_pelanggan(_: Admin, p: s.Paginasi):
+    with transaksi() as conn:
+        return s.halaman(conn, p, PELANGGAN)
+
+
+@router.patch("/pelanggan/{id}", tags=["Pelanggan"], response_model=s.Pelanggan)
+def ubah_pelanggan(id: s.Id, isi: s.UbahPelanggan, admin: Admin):
+    with transaksi() as conn:
+        lama = conn.execute("SELECT nama, limit_bon FROM customers WHERE id=%s FOR UPDATE", (id,)).fetchone()
+        if not lama:
+            raise tidak_ada("Pelanggan")
+        conn.execute("UPDATE customers SET nama=coalesce(%s,nama), limit_bon=coalesce(%s,limit_bon) WHERE id=%s",
+                     (isi.nama, isi.limit_bon, id))
+        catat(conn, f"user:{admin['id']}", "ubah_pelanggan", "customers", id, lama, isi.model_dump(exclude_none=True))
+        return conn.execute(PELANGGAN + " WHERE c.id=%s", (id,)).fetchone()
+
+
+@router.get("/notifikasi", tags=["Notifikasi dan log"], response_model=s.Halaman[s.Notifikasi])
+def daftar_notifikasi(_: Admin, p: s.Paginasi, jenis: str | None = None, status_kirim: str | None = None):
+    with transaksi() as conn:
+        return s.halaman(conn, p, "SELECT * FROM notifications WHERE (%s::text IS NULL OR jenis=%s) "
+                         "AND (%s::text IS NULL OR status_kirim=%s)", (jenis, jenis, status_kirim, status_kirim))
+
+
+@router.post("/notifikasi/{id}/balas", tags=["Notifikasi dan log"], response_model=s.Notifikasi)
+def balas(id: s.Id, isi: s.Balasan, admin: Admin):
+    """Jawaban admin untuk foto atau pertanyaan yang diteruskan agen. Dikirim ke customer lewat WhatsApp."""
+    with transaksi() as conn:
+        n = conn.execute("UPDATE notifications SET dibalas_pada=now() WHERE id=%s AND customer_id IS NOT NULL "
+                         "AND jenis IN ('foto_customer','diteruskan') RETURNING *", (id,)).fetchone()
+        if not n:
+            raise Galat("tidak_bisa_dibalas", "Notifikasi ini bukan pertanyaan atau foto dari customer.")
+        notifikasi.ke_customer(conn, n["customer_id"], "balasan_admin", f"Jawaban admin: {isi.pesan}", ("notifikasi", id))
+        catat(conn, f"user:{admin['id']}", "balas_customer", "notifications", id, None, {"pesan": isi.pesan})
+        return n
+
+
+@router.get("/log-agen", tags=["Notifikasi dan log"], response_model=s.Halaman[s.LogAgen])
+def log_agen(_: Admin, p: s.Paginasi, customer_id: int | None = None, tool: str | None = None):
+    with transaksi() as conn:
+        return s.halaman(conn, p, "SELECT * FROM agent_logs WHERE (%s::bigint IS NULL OR customer_id=%s) "
+                         "AND (%s::text IS NULL OR tool=%s)", (customer_id, customer_id, tool, tool))

@@ -1,0 +1,122 @@
+"""Semua endpoint di sini khusus admin. Aturannya ada di modul orders, payments, dan delivery."""
+from fastapi import APIRouter
+
+from app.api import skema as s
+from app.auth.akses import Admin
+from app.db import transaksi
+from app.debts import service as bon
+from app.delivery import service as kirim
+from app.galat import tidak_ada
+from app.orders import nota, service
+from app.payments import service as bayar
+
+router = APIRouter(prefix="/orders", tags=["Order (admin)"])
+
+
+@router.get("", response_model=s.Halaman[s.Order])
+def daftar(_: Admin, p: s.Paginasi, status: s.StatusOrder | None = None, customer_id: int | None = None,
+           perlu_cek_mutasi: bool | None = None):
+    with transaksi() as conn:
+        return s.halaman(conn, p, "SELECT * FROM orders WHERE (%s::text IS NULL OR status=%s) "
+                         "AND (%s::bigint IS NULL OR customer_id=%s) AND (%s::boolean IS NULL OR perlu_cek_mutasi=%s)",
+                         (status, status, customer_id, customer_id, perlu_cek_mutasi, perlu_cek_mutasi))
+
+
+@router.get("/{id}", response_model=s.OrderDetail)
+def detail(id: s.Id, _: Admin):
+    with transaksi() as conn:
+        o = conn.execute("SELECT * FROM orders WHERE id=%s", (id,)).fetchone()
+        if not o:
+            raise tidak_ada("Order")
+        cid = o["customer_id"]
+        return {
+            **o,
+            "items": nota.daftar_item(conn, id),
+            "customer": conn.execute("SELECT id, nomor_wa, nama FROM customers WHERE id=%s", (cid,)).fetchone(),
+            "bon": bon.ringkasan(conn, cid) if cid and o["metode_bayar"] == "bon" else None,
+            "pembayaran": conn.execute("SELECT * FROM payments WHERE order_id=%s", (id,)).fetchone(),
+            "pengiriman": conn.execute("SELECT * FROM deliveries WHERE order_id=%s ORDER BY id", (id,)).fetchall(),
+            "riwayat": conn.execute("SELECT * FROM audit_logs WHERE entitas='orders' AND entitas_id=%s ORDER BY id",
+                                    (id,)).fetchall(),
+        }
+
+
+@router.get("/{id}/nota", response_model=s.Nota)
+def lihat_nota(id: s.Id, _: Admin):
+    with transaksi() as conn:
+        o = conn.execute("SELECT * FROM orders WHERE id=%s", (id,)).fetchone()
+        if not o:
+            raise tidak_ada("Order")
+        return {"nota": nota.nota(conn, o)}
+
+
+@router.post("/{id}/setujui", response_model=s.Order)
+def setujui(id: s.Id, admin: Admin):
+    """Harga terkunci. Untuk transfer, tagihan dengan kode unik dikirim ke customer."""
+    with transaksi() as conn:
+        return service.setujui(conn, admin["id"], id)
+
+
+@router.post("/{id}/tolak", response_model=s.Order)
+def tolak(id: s.Id, isi: s.Alasan, admin: Admin):
+    with transaksi() as conn:
+        return service.tolak(conn, admin["id"], id, isi.alasan)
+
+
+@router.post("/{id}/ubah", response_model=s.Order)
+def ubah(id: s.Id, isi: s.UbahOrder, admin: Admin):
+    """Order kembali ke draf sampai customer mengonfirmasi ulang."""
+    with transaksi() as conn:
+        return service.ubah(conn, admin["id"], id, [i.model_dump() for i in isi.items] if isi.items else None,
+                            isi.ongkir, isi.metode_bayar, isi.pengambilan, isi.alamat, isi.catatan)
+
+
+@router.post("/{id}/batal", response_model=s.Order)
+def batal(id: s.Id, isi: s.BatalOrder, admin: Admin):
+    with transaksi() as conn:
+        return service.batal_oleh_admin(conn, admin["id"], id, isi.alasan, isi.sudah_cek_mutasi)
+
+
+@router.post("/{id}/pembayaran/lunas", response_model=s.Order)
+def lunas(id: s.Id, isi: s.Lunas, admin: Admin):
+    """Setelah mencocokkan mutasi. Juga mengaktifkan lagi order batal yang uangnya telat masuk, kalau stok ada."""
+    with transaksi() as conn:
+        return bayar.tandai_lunas(conn, admin["id"], id, **isi.model_dump())
+
+
+@router.post("/{id}/pembayaran/tolak", response_model=s.Order)
+def tolak_bayar(id: s.Id, isi: s.Alasan, admin: Admin):
+    with transaksi() as conn:
+        return bayar.tolak_bukti(conn, admin["id"], id, isi.alasan)
+
+
+@router.post("/{id}/pembayaran/refund", response_model=s.Order)
+def refund(id: s.Id, isi: s.Refund, admin: Admin):
+    """Mencatat keputusan; uang dikembalikan manual oleh admin."""
+    with transaksi() as conn:
+        return bayar.refund(conn, admin["id"], id, **isi.model_dump())
+
+
+@router.post("/{id}/siapkan", response_model=s.Order)
+def siapkan(id: s.Id, isi: s.Siapkan, admin: Admin):
+    with transaksi() as conn:
+        return kirim.siapkan(conn, admin["id"], id, **isi.model_dump())
+
+
+@router.post("/{id}/serahkan", response_model=s.OrderDiserahkan)
+def serahkan(id: s.Id, isi: s.Serahkan, admin: Admin):
+    """Khusus ambil sendiri."""
+    with transaksi() as conn:
+        return service.serahkan(conn, admin["id"], id, isi.uang_diterima)
+
+
+@router.post("/{id}/bukti/terima", response_model=s.Order)
+def bukti_terima(id: s.Id, admin: Admin):
+    with transaksi() as conn:
+        return kirim.terima_bukti(conn, admin["id"], id)
+
+
+@router.post("/{id}/bukti/gagal", response_model=s.Order)
+def bukti_gagal(id: s.Id, isi: s.KeputusanGagal, admin: Admin):
+    with transaksi() as conn:
+        return kirim.putuskan_gagal(conn, admin["id"], id, isi.aksi, isi.alasan, isi.barang_sudah_dicek)

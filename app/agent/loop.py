@@ -1,0 +1,117 @@
+"""Loop tool calling: LLM meminta tool, kode menjalankan dan mencatat, hasilnya dikembalikan, ulangi."""
+import json
+import logging
+import time
+
+from pydantic import ValidationError
+
+from app import ai
+from app.agent import penjaga, prompt, tools
+from app.db import transaksi
+from app.format import rupiah
+from app.galat import Galat
+from app.orders import nota, service
+from app.whatsapp import notifikasi
+
+log = logging.getLogger("pandai.agen")
+MAKS_LANGKAH = 6
+MAKS_DETIK = 90
+MAKS_RIWAYAT = 12
+MAAF = "Maaf, sistem kami sedang ada kendala. Pesan Anda sudah diteruskan ke admin."
+
+
+def _jalankan(k: tools.Konteks, nama: str, argumen: str) -> dict:
+    mulai = time.monotonic()
+    args = {"mentah": argumen[:2000]}
+    try:
+        if nama not in tools.TOOLS:
+            raise Galat("tool_tidak_ada", f"Tool {nama} tidak tersedia.")
+        fungsi, skema = tools.TOOLS[nama]
+        a = skema.model_validate_json(argumen or "{}")
+        args = a.model_dump(mode="json")
+        with transaksi() as conn:
+            hasil = fungsi(conn, k, a)
+    except ValidationError as e:
+        hasil = {"error": "argumen_salah", "pesan": [f"{x['loc']}: {x['msg']}" for x in e.errors()][:5]}
+    except Galat as e:
+        hasil = {"error": e.kode, "pesan": e.pesan}
+    except Exception:
+        log.exception("Tool %s gagal", nama)
+        hasil = {"error": "kesalahan_internal", "pesan": "Tool gagal. Teruskan ke admin."}
+    hasil = json.loads(json.dumps(hasil, default=str))
+    with transaksi() as conn:  # transaksi sendiri, supaya kegagalan pun tetap tercatat
+        conn.execute("INSERT INTO agent_logs (customer_id, tool, argumen, hasil, durasi) VALUES (%s,%s,%s,%s,%s)",
+                     (k.customer_id, nama[:100], json.dumps(args), json.dumps(hasil), int((time.monotonic() - mulai) * 1000)))
+    return hasil
+
+
+def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list[str]]:
+    with transaksi() as conn:
+        riwayat = conn.execute(
+            "SELECT arah, isi FROM chat_messages WHERE customer_id=%s AND id <= %s AND jenis='teks' "
+            "AND created_at > now() - interval '24 hours' ORDER BY id DESC LIMIT %s",
+            (k.customer_id, chat_id, MAKS_RIWAYAT)).fetchall()[::-1]
+        draf = tools.draf_menunggu(conn, k.customer_id, k.waktu_pesan)
+        batal = tools.batal_menunggu(conn, k.customer_id, k.waktu_pesan)
+    pesan = [{"role": "system", "content": prompt.sistem(draf, batal)}]
+    pesan += [{"role": "user" if r["arah"] == "masuk" else "assistant", "content": penjaga.samarkan(r["isi"])[:2000]}
+              for r in riwayat]
+    return pesan, [r["isi"] for r in riwayat if r["arah"] == "keluar"]
+
+
+def _tanya_llm(k: tools.Konteks, chat_id: int) -> str:
+    pesan, sumber_angka = _siapkan_pesan(k, chat_id)
+    batas, sudah_ditegur = time.monotonic() + MAKS_DETIK, False
+    for _ in range(MAKS_LANGKAH):
+        if time.monotonic() > batas:
+            raise TimeoutError("Agen terlalu lama")
+        r = ai.chat(pesan, tools.definisi())
+        if r["tool_calls"]:
+            pesan.append({"role": "assistant", "content": r["isi"] or None, "tool_calls": [
+                {"id": t["id"], "type": "function", "function": {"name": t["nama"], "arguments": t["argumen"]}}
+                for t in r["tool_calls"]]})
+            for t in r["tool_calls"]:
+                hasil = _jalankan(k, t["nama"], t["argumen"])
+                sumber_angka.append(hasil)
+                pesan.append({"role": "tool", "tool_call_id": t["id"], "content": json.dumps(hasil, ensure_ascii=False)})
+            continue
+        if not r["isi"].strip():
+            raise RuntimeError("LLM memberi balasan kosong")
+        karangan = penjaga.harga_karangan(r["isi"], sumber_angka)
+        if not karangan:
+            return r["isi"].strip()
+        if sudah_ditegur:
+            raise RuntimeError(f"LLM tetap menulis nominal tanpa sumber: {karangan}")
+        sudah_ditegur = True
+        pesan += [{"role": "assistant", "content": r["isi"]}, {"role": "system", "content":
+                  f"Balasan itu BELUM dikirim karena memuat nominal yang tidak ada di hasil tool: "
+                  f"{', '.join(map(rupiah, karangan))}. Tulis ulang; pakai hanya angka dari tool."}]
+    raise RuntimeError("Batas langkah tool tercapai")
+
+
+def balas(customer_id: int, chat: dict) -> None:
+    """Proses satu pesan teks sampai balasannya masuk antrean kirim."""
+    k = tools.Konteks(customer_id, chat["isi"], chat["created_at"])
+    try:
+        teks = _tanya_llm(k, chat["id"])
+    except Exception:
+        log.exception("Agen gagal untuk chat %s", chat["id"])
+        teks = MAAF
+        with transaksi() as conn:
+            tools.teruskan_ke_admin(conn, k, tools.TeruskanKeAdmin(alasan="Asisten AI sedang gagal menjawab."))
+    with transaksi() as conn:
+        if k.draf_baru:  # ringkasan ditulis kode, jadi angka yang disetujui customer pasti sama dengan database
+            o = conn.execute("SELECT * FROM orders WHERE id=%s", (k.draf_baru,)).fetchone()
+            teks += "\n\n" + nota.ringkasan(conn, o)
+        if k.tanya_batal:  # pertanyaannya juga ditulis kode, supaya pasti terkirim dan nomornya benar
+            teks += f"\n\nYakin membatalkan order #{k.tanya_batal}? Balas BATAL #{k.tanya_batal} untuk membatalkan."
+        kirim_balasan(conn, customer_id, teks)
+        if k.draf_baru:
+            service._tandai_ringkasan(conn, k.draf_baru)
+        if k.tanya_batal:
+            conn.execute("UPDATE orders SET tanya_batal_pada=now() WHERE id=%s", (k.tanya_batal,))
+
+
+def kirim_balasan(conn, customer_id: int, teks: str) -> None:
+    conn.execute("INSERT INTO chat_messages (customer_id, arah, isi) VALUES (%s,'keluar',%s)", (customer_id, teks))
+    notifikasi.ke_customer(conn, customer_id, "balasan_ai", teks)

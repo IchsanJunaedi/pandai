@@ -1,0 +1,92 @@
+"""Webhook Fonnte. Nama field mengikuti https://docs.fonnte.com/webhook-reply-message/
+
+Catatan dari dokumentasi:
+- inboxid hanya berarti kalau fitur inbox diaktifkan di pengaturan device.
+- url/filename/extension hanya dikirim untuk paket yang mendukung lampiran.
+- Lampiran di luar daftar format mereka tidak diteruskan ke webhook, jadi voice note bisa saja
+  datang tanpa url atau tidak datang sama sekali.
+"""
+import hashlib
+import json
+import logging
+import re
+import secrets
+from urllib.parse import parse_qsl, urlsplit
+
+from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
+
+from app.config import pengaturan
+from app.galat import Galat
+from app.whatsapp import antrean, masuk
+
+log = logging.getLogger("pandai.wa")
+router = APIRouter()
+FOTO = {"jpg", "jpeg", "png", "webp"}
+SUARA = {"ogg", "oga", "opus", "mp3", "m4a", "aac", "amr", "wav"}
+
+
+def normalkan_nomor(x) -> str | None:
+    """'0812..', '+62 812..', '62812..@c.us' -> '62812..'. Grup dan pengirim lain -> None."""
+    teks = str(x or "").strip()
+    if "@" in teks and not teks.endswith(("@c.us", "@s.whatsapp.net")):
+        return None
+    angka = re.sub(r"[+\s]", "", teks.split("@")[0])
+    if angka.startswith("0"):
+        angka = "62" + angka[1:]
+    return angka if re.fullmatch(r"\d{8,15}", angka) else None
+
+
+def baca(data: dict) -> masuk.PesanMasuk | None:
+    """Terjemahkan payload Fonnte. None = abaikan."""
+    nomor = normalkan_nomor(data.get("sender"))
+    if not nomor or data.get("member"):  # member hanya terisi untuk pesan grup
+        return None
+    if nomor in (normalkan_nomor(data.get("device")), normalkan_nomor(pengaturan().admin_wa)):
+        return None
+    isi, url = str(data.get("message") or ""), str(data.get("url") or "") or None
+    jenis = "teks"
+    if url:
+        eks = str(data.get("extension") or urlsplit(url).path.rsplit(".", 1)[-1]).lower().lstrip(".")
+        jenis = "foto" if eks in FOTO else "suara" if eks in SUARA else "lain"
+    inboxid = str(data.get("inboxid") or "")
+    if inboxid in ("", "0"):  # inbox belum aktif: pakai sidik isi pesan sebagai pengganti
+        bahan = json.dumps([nomor, data.get("timestamp"), isi, url])
+        inboxid = "sidik:" + hashlib.sha256(bahan.encode()).hexdigest()
+    return masuk.PesanMasuk(nomor, isi, jenis, url, inboxid)
+
+
+def _catat_payload(data: dict) -> None:
+    if pengaturan().log_payload_webhook:  # sementara, untuk memeriksa format asli
+        log.warning("Payload webhook asli: %s", json.dumps(data, ensure_ascii=False)[:3000])
+    else:
+        log.info("Webhook masuk, field: %s", sorted(map(str, data))[:40])
+
+
+@router.post("/webhook/fonnte/{secret}", tags=["Sistem"], include_in_schema=False)
+async def webhook(secret: str, req: Request):
+    benar = pengaturan().webhook_secret
+    if not benar or not secrets.compare_digest(secret.encode(), benar.encode()):
+        raise Galat("http_error", "Not Found", 404)
+    mentah = await req.body()
+    try:
+        data = json.loads(mentah)
+    except ValueError:
+        data = dict(parse_qsl(mentah.decode(errors="replace")))
+    if not isinstance(data, dict):
+        return {"ok": True}
+    _catat_payload(data)
+    if pesan := baca(data):
+        customer_id, baru = await run_in_threadpool(masuk.simpan, pesan)
+        if baru:
+            antrean.antrekan(customer_id)
+    return {"ok": True}
+
+
+class SamarkanSecret(logging.Filter):
+    """Secret ada di URL, jadi jangan sampai tertulis di access log uvicorn."""
+
+    def filter(self, r: logging.LogRecord) -> bool:
+        if isinstance(r.args, tuple):
+            r.args = tuple(re.sub(r"(/webhook/fonnte/)[^\s?]+", r"\1***", a) if isinstance(a, str) else a for a in r.args)
+        return True

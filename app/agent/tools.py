@@ -1,0 +1,267 @@
+"""Daftar LENGKAP kemampuan agen. Tidak ada tool untuk menyetujui order, menandai lunas,
+mengubah harga atau stok, maupun refund. customer_id selalu dari server lewat Konteks."""
+import logging
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.agent import kebutuhan, penjaga
+from app.format import angka, bulat, rupiah
+from app.galat import Galat
+from app.orders import service as order
+from app.rag.cari import cari
+from app.whatsapp import notifikasi
+
+log = logging.getLogger("pandai.agen")
+
+
+@dataclass
+class Konteks:
+    customer_id: int
+    pesan: str                 # pesan customer yang sedang diproses
+    waktu_pesan: datetime
+    draf_baru: int | None = None
+    tanya_batal: int | None = None  # order yang perlu ditanyakan kepastian batalnya
+    diteruskan: bool = field(default=False)
+
+
+class Arg(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+Id = Annotated[int, Field(ge=1, le=2**63 - 1)]
+Jumlah = Annotated[float, Field(gt=0, le=10**7)]
+
+
+class CariProduk(Arg):
+    """Cari produk, spesifikasi, panduan pemakaian, atau kebijakan toko. Tidak memuat stok dan harga."""
+    pertanyaan: Annotated[str, Field(min_length=2, max_length=300)]
+
+
+class ItemCek(Arg):
+    product_id: Id
+    jumlah: Jumlah | None = Field(None, description="Isi kalau customer menyebut jumlah, supaya subtotal dihitung")
+
+
+class CekStokHarga(Arg):
+    """Stok tersedia, harga per satuan, harga per kg, dan subtotal terkini. Pakai product_id dari cari_produk."""
+    items: Annotated[list[ItemCek], Field(min_length=1, max_length=10)]
+
+
+class BandingkanProduk(Arg):
+    """Bandingkan 2 sampai 4 produk berdasarkan data toko."""
+    product_ids: Annotated[list[Id], Field(min_length=2, max_length=4)]
+
+
+class HitungKebutuhan(Arg):
+    """Estimasi kebutuhan material. dinding_bata_merah, dinding_bata_ringan, plester, dan keramik_lantai butuh luas_m2;
+    cat_tembok butuh luas_m2 dan jumlah_lapis."""
+    jenis: str
+    luas_m2: Jumlah | None = None
+    jumlah_lapis: Jumlah | None = None
+
+
+class ItemOrder(Arg):
+    product_id: Id
+    jumlah: Jumlah
+
+
+class BuatDrafOrder(Arg):
+    """Buat draf order. Harga, ongkir, dan total dihitung sistem. Stok belum ditahan."""
+    items: Annotated[list[ItemOrder], Field(min_length=1, max_length=30)]
+    metode_bayar: Literal["transfer", "bon", "toko"]
+    pengambilan: Literal["antar", "ambil"]
+    alamat: Annotated[str, Field(max_length=500)] | None = Field(None, description="Wajib kalau antar, persis dari customer")
+
+
+class KonfirmasiOrder(Arg):
+    """Teruskan order ke admin setelah customer membalas setuju atas ringkasan."""
+    order_id: Id
+
+
+class BatalkanOrder(Arg):
+    """Batalkan order atas permintaan customer. Panggilan pertama membuat sistem menanyakan kepastian; panggil lagi
+    setelah customer membalas BATAL. Order yang tidak bisa dibatalkan langsung diteruskan ke admin oleh tool ini."""
+    order_id: Id
+
+
+class CekStatusOrder(Arg):
+    """Status order milik customer ini. Kosongkan order_id untuk 5 order terakhir."""
+    order_id: Id | None = None
+
+
+class TeruskanKeAdmin(Arg):
+    """Minta bantuan admin untuk hal yang tidak bisa kamu putuskan atau tidak kamu ketahui."""
+    alasan: Annotated[str, Field(min_length=3, max_length=500)]
+
+
+# --- Isi tool ---
+
+KOLOM = "p.id AS product_id, p.nama, p.merek, p.kategori, p.satuan, p.spesifikasi, p.kegunaan"
+JUDUL = "p.nama || ' (' || p.merek || ')'"
+
+
+def cari_produk(conn, k: Konteks, a: CariProduk) -> dict:
+    try:
+        dokumen = cari(conn, a.pertanyaan)
+    except Exception:  # embedding bermasalah: pencarian kata di bawah masih bisa jalan
+        log.exception("Pencarian RAG gagal")
+        dokumen = []
+    kata = [x for x in re.findall(r"[a-z0-9/]+", a.pertanyaan.lower()) if len(x) >= 3]
+    produk = conn.execute(
+        f"SELECT * FROM (SELECT {KOLOM}, ({JUDUL}) = ANY(%s) AS dari_dokumen, "
+        "(SELECT count(*) FROM unnest(%s::text[]) w WHERE position(w IN lower(p.nama || ' ' || p.merek || ' ' || p.kategori)) > 0) AS cocok "
+        "FROM products p WHERE p.aktif) q WHERE dari_dokumen OR cocok > 0 "
+        "ORDER BY cocok DESC, dari_dokumen DESC, product_id LIMIT 8",
+        ([d["judul"] for d in dokumen], kata)).fetchall()
+    if not produk and not dokumen:
+        return {"ditemukan": False, "pesan": "Tidak ada di data toko. Katakan belum tahu."}
+    for p in produk:
+        del p["dari_dokumen"], p["cocok"]
+    return {"ditemukan": True, "produk": produk, "dokumen": [{"judul": d["judul"], "isi": d["isi"]} for d in dokumen]}
+
+
+def _data_harga(conn, product_ids: list[int]) -> list[dict]:
+    baris = conn.execute(
+        f"SELECT {KOLOM}, p.harga, p.berat_kg, s.jumlah_fisik - s.jumlah_ditahan AS tersedia FROM products p "
+        "JOIN stocks s ON s.product_id=p.id WHERE p.id = ANY(%s) AND p.aktif ORDER BY p.id", (product_ids,)).fetchall()
+    if kurang := set(product_ids) - {b["product_id"] for b in baris}:
+        raise Galat("tidak_ditemukan", f"product_id {sorted(kurang)} tidak ada. Pakai cari_produk dulu.")
+    return baris
+
+
+def _tampil(p: dict) -> dict:
+    return {"product_id": p["product_id"], "nama": p["nama"], "merek": p["merek"], "satuan": p["satuan"],
+            "harga_per_satuan": rupiah(p["harga"]), "tersedia": angka(p["tersedia"]),
+            "harga_per_kg": rupiah(bulat(p["harga"] / p["berat_kg"])) if p["berat_kg"] else None}
+
+
+def cek_stok_harga(conn, k: Konteks, a: CekStokHarga) -> dict:
+    data = {p["product_id"]: p for p in _data_harga(conn, [i.product_id for i in a.items])}
+    hasil = []
+    for i in a.items:
+        p = data[i.product_id]
+        r = _tampil(p)
+        if i.jumlah:
+            jumlah = Decimal(str(i.jumlah))
+            r |= {"jumlah": angka(jumlah), "subtotal": rupiah(bulat(jumlah * p["harga"])), "cukup": jumlah <= p["tersedia"]}
+            if not r["cukup"]:
+                r["pengganti"] = [_tampil(x) for x in conn.execute(
+                    f"SELECT {KOLOM}, p.harga, p.berat_kg, s.jumlah_fisik - s.jumlah_ditahan AS tersedia FROM products p "
+                    "JOIN stocks s ON s.product_id=p.id WHERE p.aktif AND p.id <> %s AND p.kategori=%s AND p.satuan=%s "
+                    "AND s.jumlah_fisik - s.jumlah_ditahan >= %s ORDER BY (p.nama=%s) DESC, p.harga LIMIT 3",
+                    (p["product_id"], p["kategori"], p["satuan"], jumlah, p["nama"])).fetchall()]
+        hasil.append(r)
+    return {"produk": hasil}
+
+
+def bandingkan_produk(conn, k: Konteks, a: BandingkanProduk) -> dict:
+    data = _data_harga(conn, a.product_ids)
+    dokumen = {}
+    for d in conn.execute("SELECT judul, isi FROM documents WHERE judul = ANY(%s) ORDER BY id",
+                          ([f"{p['nama']} ({p['merek']})" for p in data],)):
+        dokumen[d["judul"]] = f"{dokumen.get(d['judul'], '')}\n{d['isi']}".strip()
+    hasil = [{**_tampil(p), "spesifikasi": p["spesifikasi"], "kegunaan": p["kegunaan"],
+              "dokumen": dokumen.get(f"{p['nama']} ({p['merek']})")} for p in data]
+    per_kg = [p for p in data if p["berat_kg"]]
+    termurah = min(per_kg, key=lambda p: p["harga"] / p["berat_kg"]) if len(per_kg) == len(data) else None
+    return {"produk": hasil, "termurah_per_kg": termurah and termurah["merek"],
+            "catatan": "Jangan menambah klaim kualitas yang tidak ada di data ini."}
+
+
+def hitung_kebutuhan(conn, k: Konteks, a: HitungKebutuhan) -> dict:
+    return kebutuhan.hitung(a.jenis, a.model_dump(exclude={"jenis"}))
+
+
+def buat_draf_order(conn, k: Konteks, a: BuatDrafOrder) -> dict:
+    o = order.buat_draf(conn, k.customer_id, [i.model_dump() for i in a.items], a.metode_bayar, a.pengambilan, a.alamat)
+    k.draf_baru = o["id"]
+    return {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": rupiah(o["ongkir"]),
+            "catatan": "Ringkasan resmi dilampirkan otomatis. Minta customer memeriksa lalu membalas SETUJU."}
+
+
+def draf_menunggu(conn, customer_id: int, sebelum: datetime) -> list[int]:
+    return [r["id"] for r in conn.execute(
+        "SELECT id FROM orders WHERE customer_id=%s AND status='draf' AND ringkasan_dikirim_pada < %s ORDER BY id",
+        (customer_id, sebelum))]
+
+
+def konfirmasi_order(conn, k: Konteks, a: KonfirmasiOrder) -> dict:
+    # LLM boleh meminta, tetapi kode yang memastikan customer benar-benar setuju di pesan INI,
+    # dan ringkasannya sudah terkirim sebelum pesan ini.
+    draf = draf_menunggu(conn, k.customer_id, k.waktu_pesan)
+    if a.order_id not in draf:
+        raise Galat("belum_ada_ringkasan", "Tidak ada ringkasan order itu yang menunggu persetujuan customer.")
+    if not penjaga.menyetujui(k.pesan, a.order_id, len(draf) > 1):
+        raise Galat("belum_setuju", f"Customer belum jelas menyetujui. Minta balas: SETUJU #{a.order_id}")
+    # Kalau yang terakhir ditanyakan adalah pembatalan, "ya" saja bermakna ganda.
+    if a.order_id in batal_menunggu(conn, k.customer_id, k.waktu_pesan) and "setuju" not in k.pesan.lower():
+        raise Galat("belum_setuju", f"Customer baru ditanya soal pembatalan. Minta balas: SETUJU #{a.order_id} "
+                                    f"atau BATAL #{a.order_id}")
+    o = order.konfirmasi(conn, k.customer_id, a.order_id)
+    return {"order_id": o["id"], "status": "menunggu persetujuan admin"}
+
+
+def batal_menunggu(conn, customer_id: int, sebelum: datetime) -> list[int]:
+    """Order yang pembatalannya sudah ditanyakan dalam 24 jam terakhir dan belum dijawab dengan ringkasan baru."""
+    return [r["id"] for r in conn.execute(
+        "SELECT id FROM orders WHERE customer_id=%s AND status NOT IN ('batal','selesai') AND tanya_batal_pada < %s "
+        "AND tanya_batal_pada > %s - interval '24 hours' "
+        "AND tanya_batal_pada > coalesce(ringkasan_dikirim_pada, '-infinity') ORDER BY id",
+        (customer_id, sebelum, sebelum))]
+
+
+def batalkan_order(conn, k: Konteks, a: BatalkanOrder) -> dict:
+    # Sama seperti konfirmasi: kode yang memastikan customer sudah ditanya dan menjawab batal di pesan INI.
+    ditanya = batal_menunggu(conn, k.customer_id, k.waktu_pesan)
+    yakin = a.order_id in ditanya and penjaga.membatalkan(k.pesan, a.order_id, len(ditanya) > 1)
+    try:
+        order.batal_oleh_customer(conn, k.customer_id, a.order_id, terapkan=yakin)
+    except Galat as e:
+        if e.kode not in ("batal_perlu_admin", "tidak_ditemukan"):
+            raise
+        teruskan_ke_admin(conn, k, TeruskanKeAdmin(alasan=f"Minta membatalkan order #{a.order_id}. {e.pesan}"))
+        return {"dibatalkan": False, "diteruskan": True, "pesan": f"{e.pesan} Sudah diteruskan ke admin."}
+    if yakin:
+        return {"order_id": a.order_id, "dibatalkan": True}
+    k.tanya_batal = a.order_id
+    return {"order_id": a.order_id, "dibatalkan": False,
+            "pesan": "BELUM dibatalkan. Pertanyaan kepastian dilampirkan otomatis; tunggu balasan customer."}
+
+
+def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
+    baris = conn.execute(
+        "SELECT o.id AS order_id, o.status, o.total, o.metode_bayar, o.pengambilan, o.siap_pada IS NOT NULL AS siap, "
+        "o.alasan_batal, (SELECT to_char(d.jadwal, 'DD-MM-YYYY HH24:MI') FROM deliveries d WHERE d.order_id=o.id "
+        "AND d.status='dijadwalkan') AS jadwal_kirim FROM orders o WHERE o.customer_id=%s "
+        "AND (%s::bigint IS NULL OR o.id=%s) ORDER BY o.id DESC LIMIT 5",
+        (k.customer_id, a.order_id, a.order_id)).fetchall()
+    return {"orders": [{**b, "total": rupiah(b["total"])} for b in baris]} if baris else {"pesan": "Order tidak ditemukan."}
+
+
+def teruskan_ke_admin(conn, k: Konteks, a: TeruskanKeAdmin) -> dict:
+    if not k.diteruskan:  # satu pesan customer cukup satu notifikasi
+        notifikasi.ke_admin(conn, "diteruskan", f"Customer butuh bantuan: {a.alasan}\nPesan customer: {k.pesan[:500]}",
+                            k.customer_id)
+        k.diteruskan = True
+    return {"diteruskan": True, "pesan": "Admin akan membalas lewat chat ini."}
+
+
+TOOLS = {f.__name__: (f, skema) for f, skema in [
+    (cari_produk, CariProduk), (cek_stok_harga, CekStokHarga), (bandingkan_produk, BandingkanProduk),
+    (hitung_kebutuhan, HitungKebutuhan), (buat_draf_order, BuatDrafOrder), (konfirmasi_order, KonfirmasiOrder),
+    (batalkan_order, BatalkanOrder), (cek_status_order, CekStatusOrder), (teruskan_ke_admin, TeruskanKeAdmin)]}
+
+
+def definisi() -> list[dict]:
+    """Format tool untuk OpenAI, dibuat dari model Pydantic di atas."""
+    hasil = []
+    for nama, (_, skema) in TOOLS.items():
+        parameter = skema.model_json_schema()
+        hasil.append({"type": "function", "function": {
+            "name": nama, "description": parameter.pop("description"), "parameters": parameter}})
+    return hasil

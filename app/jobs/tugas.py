@@ -1,0 +1,92 @@
+"""Isi job terjadwal. Semua aman dijalankan berulang, dan tiap order diproses di transaksinya sendiri."""
+import logging
+from datetime import datetime, timedelta
+
+from app.config import ZONA, aturan_toko
+from app.db import transaksi
+from app.debts import service as bon
+from app.format import rupiah
+from app.galat import Galat
+from app.inventory import service as gudang
+from app.orders.service import batalkan
+from app.orders.status import ambil
+from app.reports import service as laporan
+from app.reports import sheets
+from app.whatsapp import notifikasi
+
+log = logging.getLogger("pandai.job")
+
+
+def _tiap_order(syarat: str, params: tuple, kerjakan) -> int:
+    """Kunci order satu per satu lalu periksa ulang syaratnya, karena admin bisa saja baru mengubahnya."""
+    with transaksi() as conn:
+        ids = [r["id"] for r in conn.execute(f"SELECT id FROM orders WHERE {syarat} ORDER BY id", params)]
+    jumlah = 0
+    for i in ids:
+        try:
+            with transaksi() as conn:
+                o = ambil(conn, i)
+                if conn.execute(f"SELECT 1 FROM orders WHERE id=%s AND {syarat}", (i, *params)).fetchone():
+                    kerjakan(conn, o)
+                    jumlah += 1
+        except Galat as e:
+            log.warning("Job untuk order %s dilewati: %s", i, e.kode)
+    return jumlah
+
+
+def periksa_persetujuan() -> None:
+    w = aturan_toko()["waktu"]
+
+    def ingatkan(conn, o):
+        conn.execute("UPDATE orders SET pengingat_dikirim=true WHERE id=%s", (o["id"],))
+        notifikasi.ke_admin(conn, "ingat_persetujuan", f"Order #{o['id']} ({rupiah(o['total'])}) belum diputuskan. Batal "
+                            f"otomatis pada {o['batas_waktu'].astimezone(ZONA):%d-%m-%Y %H:%M}.", o["customer_id"], ("order", o["id"]))
+    _tiap_order("status='menunggu_admin' AND NOT pengingat_dikirim AND batas_waktu > now() AND batas_waktu <= now() + %s",
+                (timedelta(hours=w["ingatkan_sebelum_jam"]),), ingatkan)
+
+    def batal(conn, o):
+        batalkan(conn, o, "sistem", f"Belum ada persetujuan toko dalam {w['batas_jam']} jam. Silakan pesan lagi.")
+        notifikasi.ke_admin(conn, "order_kedaluwarsa", f"Order #{o['id']} batal otomatis karena tidak diputuskan.",
+                            o["customer_id"], ("order", o["id"]))
+    _tiap_order("status='menunggu_admin' AND batas_waktu <= now()", (), batal)
+
+
+def periksa_pembayaran() -> None:
+    """Lewat 24 jam belum lunas: TIDAK dibatalkan, hanya ditandai supaya admin mengecek mutasi."""
+    def tandai(conn, o):
+        conn.execute("UPDATE orders SET perlu_cek_mutasi=true WHERE id=%s", (o["id"],))
+        notifikasi.ke_admin(conn, "perlu_cek_mutasi", f"Order #{o['id']} lewat batas bayar. Cek mutasi "
+                            f"{rupiah(o['total'] + o['kode_unik'])} dulu, baru batalkan kalau memang kosong.",
+                            o["customer_id"], ("order", o["id"]))
+    _tiap_order("status IN ('menunggu_bayar','cek_bayar') AND NOT perlu_cek_mutasi AND batas_waktu <= now()", (), tandai)
+
+
+def periksa_pengambilan() -> None:
+    def ingatkan(conn, o):
+        conn.execute("UPDATE orders SET pengingat_dikirim=true WHERE id=%s", (o["id"],))
+        notifikasi.ke_customer(conn, o["customer_id"], "belum_diambil",
+                               f"Order #{o['id']} sudah siap dan menunggu diambil di toko.", ("order", o["id"]))
+        saran = "Sudah lunas, hubungi customer." if o["metode_bayar"] == "transfer" else "Belum dibayar, boleh dibatalkan."
+        notifikasi.ke_admin(conn, "belum_diambil", f"Order #{o['id']} belum diambil. {saran}", o["customer_id"], ("order", o["id"]))
+    _tiap_order("status='disiapkan' AND pengambilan='ambil' AND NOT pengingat_dikirim AND siap_pada <= now() - %s",
+                (timedelta(hours=aturan_toko()["waktu"]["batas_jam"]),), ingatkan)
+
+
+def pagi() -> None:
+    with transaksi() as conn:
+        bon.buat_draf_pengingat(conn)
+        if saran := gudang.buat_saran_restok(conn):
+            notifikasi.ke_admin(conn, "stok_menipis", f"{len(saran)} produk di bawah stok minimum. Periksa saran restok.")
+        conn.execute("DELETE FROM sessions WHERE kedaluwarsa < now()")
+
+
+def malam() -> None:
+    with transaksi() as conn:
+        r = laporan.rekap(conn, datetime.now(ZONA).date())
+        notifikasi.ke_admin(conn, "rekap_harian", laporan.teks(r))
+    try:
+        sheets.ekspor(r)
+    except Exception as e:  # ekspor opsional, jangan sampai mengganggu rekap
+        log.error("Ekspor Google Sheets gagal: %s", type(e).__name__)
+        with transaksi() as conn:
+            notifikasi.ke_admin(conn, "ekspor_gagal", "Rekap hari ini gagal diekspor ke Google Sheets.")

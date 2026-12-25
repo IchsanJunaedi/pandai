@@ -1,0 +1,411 @@
+"""Bentuk request dan response. Dipakai FastAPI untuk validasi dan dokumentasi OpenAPI (/docs)."""
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Any, Generic, Literal, TypeVar
+
+from fastapi import Path, Query
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+
+T = TypeVar("T")
+Id = Annotated[int, Path(ge=1, le=2**63 - 1)]
+IdBody = Annotated[int, Field(ge=1, le=2**63 - 1)]
+Rupiah = Annotated[int, Field(ge=0, le=10**12, description="Rupiah, bilangan bulat")]
+RupiahPositif = Annotated[int, Field(ge=1, le=10**12, description="Rupiah, bilangan bulat")]
+Jumlah = Annotated[Decimal, Field(gt=0, le=10**7, max_digits=11, decimal_places=3)]
+Teks = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+StatusOrder = Literal["draf", "menunggu_admin", "menunggu_bayar", "cek_bayar", "disiapkan", "dikirim",
+                      "cek_bukti", "selesai", "batal"]
+
+
+class Masukan(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # salah ketik nama field langsung ketahuan
+
+
+class Halaman(BaseModel, Generic[T]):
+    data: list[T]
+    halaman: int
+    per_halaman: int
+    total: int
+
+
+class ParamHalaman(BaseModel):
+    halaman: int = Field(1, ge=1, le=10**6)
+    per_halaman: int = Field(20, ge=1, le=100)
+
+
+Paginasi = Annotated[ParamHalaman, Query()]
+
+
+def halaman(conn, p: ParamHalaman, query: str, params=(), urut="id DESC") -> dict:
+    """query dan urut selalu ditulis di kode, tidak pernah dari input pengguna."""
+    total = conn.execute(f"SELECT count(*) n FROM ({query}) q", params).fetchone()["n"]
+    data = conn.execute(f"SELECT * FROM ({query}) q ORDER BY {urut} LIMIT %s OFFSET %s",
+                        [*params, p.per_halaman, (p.halaman - 1) * p.per_halaman]).fetchall()
+    return {"data": data, "halaman": p.halaman, "per_halaman": p.per_halaman, "total": total}
+
+
+# --- Request ---
+
+class Login(Masukan):
+    username: Annotated[str, Field(max_length=100)]
+    password: Annotated[str, Field(max_length=200)]
+
+
+class Alasan(Masukan):
+    alasan: Teks
+
+
+class Item(Masukan):
+    product_id: IdBody
+    jumlah: Jumlah
+
+
+class UbahOrder(Masukan):
+    """Isi hanya yang berubah. Customer akan diminta konfirmasi ulang."""
+    items: Annotated[list[Item], Field(min_length=1, max_length=50)] | None = None
+    ongkir: Rupiah | None = None
+    metode_bayar: Literal["transfer", "bon", "toko"] | None = None
+    pengambilan: Literal["antar", "ambil"] | None = None
+    alamat: Teks | None = None
+    catatan: Teks | None = None
+
+
+class BatalOrder(Alasan):
+    sudah_cek_mutasi: bool = Field(False, description="Wajib true kalau order sedang menunggu atau dicek bayarnya")
+
+
+class Lunas(Masukan):
+    nominal_masuk: RupiahPositif
+    ref_mutasi: Teks = Field(description="Nomor referensi di mutasi rekening. Satu referensi hanya untuk satu order")
+    terima_selisih: bool = Field(False, description="true kalau nominal beda tetapi admin tetap menerima")
+    catatan: Teks | None = Field(None, description="Wajib kalau terima_selisih")
+
+
+class Refund(Alasan):
+    kesalahan_toko: bool = Field(False, description="Wajib true kalau order sudah lunas")
+    nominal_masuk: RupiahPositif | None = Field(None, description="Wajib untuk uang yang masuk setelah order batal")
+    ref_mutasi: Teks | None = None
+
+
+class Siapkan(Masukan):
+    hitung_fisik_sesuai: bool = Field(description="Admin sudah menghitung barang dan jumlahnya cocok")
+    supir_id: IdBody | None = Field(None, description="Wajib untuk order antar")
+    jadwal: AwareDatetime | None = Field(None, description="Wajib untuk order antar, contoh 2026-01-31T09:00:00+07:00")
+
+
+class Serahkan(Masukan):
+    uang_diterima: Rupiah | None = Field(None, description="Wajib untuk metode bayar toko")
+
+
+class KeputusanGagal(Alasan):
+    aksi: Literal["kirim_ulang", "batal"]
+    barang_sudah_dicek: bool = Field(False, description="Wajib true untuk batal, karena stok akan dilepas")
+
+
+class PenggantianBaru(Alasan):
+    items: Annotated[list[Item], Field(min_length=1, max_length=50)] = Field(description="Barang rusak atau salah yang diganti")
+    kesalahan_toko: bool = Field(False, description="Wajib true; penggantian hanya untuk kesalahan toko")
+
+
+class JadwalPenggantian(Masukan):
+    hitung_fisik_sesuai: bool = Field(description="Admin sudah menghitung barang pengganti dan jumlahnya cocok")
+    supir_id: IdBody
+    jadwal: AwareDatetime
+    alamat: Teks | None = Field(None, description="Wajib kalau order asalnya tidak diantar")
+
+
+class ItemKembali(Item):
+    kondisi: Literal["layak", "rusak"]
+
+
+class BarangKembali(Masukan):
+    items: Annotated[list[ItemKembali], Field(min_length=1, max_length=50)]
+
+
+class BatalPenggantian(Alasan):
+    barang_sudah_dicek: bool = Field(False, description="Wajib true kalau barang pengganti sempat dibawa supir")
+
+
+class ProdukBaru(Masukan):
+    nama: Teks
+    merek: Teks
+    kategori: Teks
+    spesifikasi: Annotated[str, Field(max_length=2000)] = ""
+    kegunaan: Annotated[str, Field(max_length=2000)] = ""
+    satuan: Teks
+    berat_kg: Jumlah | None = None
+    harga: RupiahPositif
+    stok_minimum: Annotated[Decimal, Field(ge=0, le=10**7, decimal_places=3)] = Decimal(0)
+
+
+class ProdukUbah(Masukan):
+    nama: Teks | None = None
+    merek: Teks | None = None
+    kategori: Teks | None = None
+    spesifikasi: Annotated[str, Field(max_length=2000)] | None = None
+    kegunaan: Annotated[str, Field(max_length=2000)] | None = None
+    satuan: Teks | None = None
+    berat_kg: Jumlah | None = None
+    harga: RupiahPositif | None = None
+    aktif: bool | None = None
+    stok_minimum: Annotated[Decimal, Field(ge=0, le=10**7, decimal_places=3)] | None = None
+
+
+class StokMasuk(Item):
+    jenis: Literal["masuk", "retur"] = "masuk"
+    catatan: Teks | None = None
+
+
+class Opname(Masukan):
+    product_id: IdBody
+    jumlah_hitung: Annotated[Decimal, Field(ge=0, le=10**7, decimal_places=3)]
+    alasan: Teks
+
+
+class Penjualan(Masukan):
+    items: Annotated[list[Item], Field(min_length=1, max_length=50)]
+    uang_diterima: Rupiah
+
+
+class BayarBon(Masukan):
+    jumlah: RupiahPositif
+
+
+class UbahPelanggan(Masukan):
+    nama: Teks | None = None
+    limit_bon: Rupiah | None = None
+
+
+class Balasan(Masukan):
+    pesan: Teks
+
+
+# --- Response ---
+
+class Error(BaseModel):
+    class Isi(BaseModel):
+        kode: str
+        pesan: str
+        detail: Any = None
+    error: Isi
+
+
+class UserKeluar(BaseModel):
+    id: int
+    username: str
+    role: Literal["admin", "supir"]
+    nama: str
+
+
+class HasilLogin(BaseModel):
+    token: str
+    kedaluwarsa: datetime
+    user: UserKeluar
+
+
+class Order(BaseModel):
+    id: int
+    created_at: datetime
+    customer_id: int | None
+    sumber: str
+    status: StatusOrder
+    metode_bayar: str
+    pengambilan: str
+    alamat: str | None
+    ongkir: int
+    total: int = Field(description="Barang + ongkir, belum termasuk kode_unik")
+    kode_unik: int | None
+    batas_waktu: datetime | None
+    perlu_cek_mutasi: bool
+    alasan_batal: str | None
+    disetujui_pada: datetime | None
+    siap_pada: datetime | None
+    selesai_pada: datetime | None
+
+
+class ItemKeluar(BaseModel):
+    product_id: int
+    nama: str
+    merek: str
+    satuan: str
+    jumlah: float
+    harga_satuan: int
+
+
+class PelangganRingkas(BaseModel):
+    id: int
+    nomor_wa: str
+    nama: str | None
+
+
+class Pelanggan(PelangganRingkas):
+    alamat: str | None
+    limit_bon: int
+    tunggakan: int
+    jumlah_order: int
+
+
+class RingkasanBon(BaseModel):
+    limit_bon: int
+    tunggakan: int
+    lewat_jatuh_tempo: int
+
+
+class Pembayaran(BaseModel):
+    nominal: int
+    nominal_masuk: int | None
+    status: str
+    bukti_path: str | None = Field(description="Buka lewat GET /api/files/{path}")
+    ref_mutasi: str | None
+    diverifikasi_oleh: int | None
+    lunas_pada: datetime | None
+    refund_pada: datetime | None
+    catatan: str | None
+
+
+class Pengiriman(BaseModel):
+    id: int
+    supir_id: int
+    replacement_id: int | None = Field(description="Terisi kalau ini kiriman barang pengganti")
+    jadwal: datetime
+    status: str
+    foto_path: str | None
+    catatan_gagal: str | None
+
+
+class Riwayat(BaseModel):
+    created_at: datetime
+    aktor: str
+    aksi: str
+    sebelum: Any
+    sesudah: Any
+
+
+class OrderDetail(Order):
+    items: list[ItemKeluar]
+    customer: PelangganRingkas | None
+    bon: RingkasanBon | None = Field(description="Bahan keputusan admin untuk metode bon")
+    pembayaran: Pembayaran | None
+    pengiriman: list[Pengiriman]
+    riwayat: list[Riwayat]
+
+
+class OrderDiserahkan(Order):
+    kembalian: int
+
+
+class HasilKasir(OrderDiserahkan):
+    nota: str
+
+
+class Nota(BaseModel):
+    nota: str
+
+
+class ItemPenggantian(BaseModel):
+    product_id: int
+    nama: str
+    merek: str
+    satuan: str
+    jumlah: float
+    kembali_layak: float
+    kembali_rusak: float
+
+
+class Penggantian(BaseModel):
+    id: int
+    created_at: datetime
+    order_id: int
+    alasan: str
+    alamat: str | None
+    status: Literal["diproses", "selesai", "batal"]
+    selesai_pada: datetime | None
+    alasan_batal: str | None
+    items: list[ItemPenggantian]
+    pengiriman: list[Pengiriman]
+
+
+class Tugas(Pengiriman):
+    order_id: int
+    alamat: str | None
+    nama_customer: str | None
+    nomor_customer: str | None
+    items: list[ItemKeluar]
+
+
+class Produk(BaseModel):
+    id: int
+    nama: str
+    merek: str
+    kategori: str
+    spesifikasi: str
+    kegunaan: str
+    satuan: str
+    berat_kg: float | None
+    harga: int
+    aktif: bool
+    jumlah_fisik: float
+    jumlah_ditahan: float
+    tersedia: float
+    stok_minimum: float
+
+
+class Stok(BaseModel):
+    product_id: int
+    jumlah_fisik: float
+    jumlah_ditahan: float
+    stok_minimum: float
+
+
+class Bon(BaseModel):
+    id: int
+    created_at: datetime
+    customer_id: int
+    nomor_wa: str
+    nama: str | None
+    order_id: int
+    jumlah: int
+    sisa: int
+    jatuh_tempo: date
+
+
+class Pengingat(BaseModel):
+    id: int
+    created_at: datetime
+    debt_id: int
+    isi_draf: str
+    status: str
+
+
+class SaranRestok(BaseModel):
+    id: int
+    created_at: datetime
+    product_id: int
+    jumlah_saran: float
+    status: str
+
+
+class Notifikasi(BaseModel):
+    id: int
+    created_at: datetime
+    tujuan: str
+    jenis: str
+    isi: str
+    status_kirim: str
+    percobaan: int
+    galat: str | None
+    customer_id: int | None
+    ref_type: str | None
+    ref_id: int | None
+    lampiran: str | None
+    dibalas_pada: datetime | None
+
+
+class LogAgen(BaseModel):
+    id: int
+    created_at: datetime
+    customer_id: int | None
+    tool: str
+    argumen: Any
+    hasil: Any
+    durasi: int

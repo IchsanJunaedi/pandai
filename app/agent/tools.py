@@ -229,6 +229,18 @@ def batal_menunggu(conn, customer_id: int, sebelum: datetime) -> list[int]:
         (customer_id, sebelum, sebelum))]
 
 
+STATUS_BAYAR = {"menunggu": "belum ada bukti transfer", "bukti_masuk": "bukti sudah masuk, sedang dicek admin",
+                "ditolak": "bukti ditolak admin, perlu bukti baru", "lunas": "sudah lunas, bukti tidak perlu diminta lagi",
+                "refund": "sudah direfund"}
+
+
+def _status_bayar(conn, customer_id: int, order_id: int) -> str:
+    """Hanya untuk order milik customer ini, supaya tidak membocorkan pembayaran orang lain."""
+    p = conn.execute("SELECT p.status FROM payments p JOIN orders o ON o.id=p.order_id WHERE o.id=%s AND o.customer_id=%s",
+                     (order_id, customer_id)).fetchone()
+    return STATUS_BAYAR[p["status"]] if p else "belum ada pembayaran tercatat"
+
+
 def batalkan_order(conn, k: Konteks, a: BatalkanOrder) -> dict:
     # Sama seperti konfirmasi: kode yang memastikan customer sudah ditanya dan menjawab batal di pesan INI.
     ditanya = batal_menunggu(conn, k.customer_id, k.waktu_pesan)
@@ -239,7 +251,8 @@ def batalkan_order(conn, k: Konteks, a: BatalkanOrder) -> dict:
         if e.kode not in ("batal_perlu_admin", "tidak_ditemukan"):
             raise
         teruskan_ke_admin(conn, k, TeruskanKeAdmin(alasan=f"Minta membatalkan order #{a.order_id}. {e.pesan}"))
-        return {"dibatalkan": False, "diteruskan": True, "pesan": f"{e.pesan} Sudah diteruskan ke admin."}
+        return {"dibatalkan": False, "diteruskan": True, "pesan": f"{e.pesan} Sudah diteruskan ke admin.",
+                "status_bayar": _status_bayar(conn, k.customer_id, a.order_id)}
     if yakin:
         return {"order_id": a.order_id, "dibatalkan": True}
     k.tanya_batal = a.order_id
@@ -251,10 +264,11 @@ def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
     baris = conn.execute(
         "SELECT o.id AS order_id, o.status, o.total, o.metode_bayar, o.pengambilan, o.siap_pada IS NOT NULL AS siap, "
         "o.alasan_batal, (SELECT to_char(d.jadwal, 'DD-MM-YYYY HH24:MI') FROM deliveries d WHERE d.order_id=o.id "
-        "AND d.status IN ('dijadwalkan','dikirim','bukti_masuk') ORDER BY d.id DESC LIMIT 1) AS jadwal_kirim FROM orders o WHERE o.customer_id=%s "
+        "AND d.status IN ('dijadwalkan','dikirim','bukti_masuk') ORDER BY d.id DESC LIMIT 1) AS jadwal_kirim "
+        "FROM orders o WHERE o.customer_id=%s "
         "AND (%s::bigint IS NULL OR o.id=%s) ORDER BY o.id DESC LIMIT 5",
         (k.customer_id, a.order_id, a.order_id)).fetchall()
-    return {"orders": [{**b, "total": rupiah(b["total"])} for b in baris]} if baris else {"pesan": "Order tidak ditemukan."}
+    return {"orders": [{**b, "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])} for b in baris]} if baris else {"pesan": "Order tidak ditemukan."}
 
 
 def teruskan_ke_admin(conn, k: Konteks, a: TeruskanKeAdmin) -> dict:

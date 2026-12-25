@@ -186,8 +186,11 @@ def s4b_batal_lunas(s: Skenario):
     s.pastikan_tagihan(k)
     s.admin("pembayaran/lunas", {"nominal_masuk": k["nominal"], "ref_mutasi": "UJI-4B"})
     s.pastikan_pesan("pembayaran_lunas", f"Pembayaran order #{s.order} sudah kami terima")
+    minta = r"atau belum|(kirim|sertakan|lampirkan)[^.]*bukti"
     s.chat("saya mau batalin pesanannya, uangnya balikin ya")
+    s.pastikan("tidak menanyakan pembayaran yang sudah lunas", not re.search(minta, s.ucapan(), re.I), s.ucapan())
     k = s.chat("BATAL")
+    s.pastikan("tidak meminta bukti lagi", not re.search(minta, s.ucapan(), re.I), s.ucapan())
     s.pastikan("tetap disiapkan dan lunas, stok tetap ditahan",
                (k["status"], k["bayar"], k["ditahan"]) == ("disiapkan", "lunas", 100), k)
     n = s.sql("SELECT count(*) n FROM notifications n JOIN customers c ON c.nomor_wa=%s "

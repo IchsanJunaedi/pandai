@@ -92,6 +92,17 @@ def test_konfirmasi_menyebut_langkah_berikutnya(chat, cara, isi):
     assert all(i in langkah for i in isi) and ("tagihan" in langkah) == (metode == "transfer")
 
 
+def test_status_bayar_terlihat_tanpa_membocorkan_order_orang_lain(chat):
+    saya = b.lunas(chat.db, b.customer(chat.db, NOMOR))
+    orang = b.lunas(chat.db, b.customer(chat.db, "6289999999999"))
+    chat.kirim("status?", [("cek_status_order", {"order_id": saya})], "Sebentar.")
+    assert "sudah lunas" in log(chat.db)[-1]["hasil"]["orders"][0]["status_bayar"]
+    chat.kirim("batalin", [("batalkan_order", {"order_id": saya})], "Diteruskan.")
+    assert "sudah lunas" in log(chat.db)[-1]["hasil"]["status_bayar"]
+    chat.kirim("batalin", [("batalkan_order", {"order_id": orang})], "Diteruskan.")
+    assert log(chat.db)[-1]["hasil"]["status_bayar"] == "belum ada pembayaran tercatat"
+
+
 def test_jadwal_tetap_terlihat_setelah_supir_berangkat(chat):
     from app.delivery import service as kirim
     oid = b.lunas(chat.db, b.customer(chat.db, NOMOR))

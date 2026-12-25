@@ -207,7 +207,7 @@ Password ini hanya untuk demo di komputer sendiri. Untuk server yang bisa diakse
 
 ## 8. Lisensi dan Ucapan Terima Kasih (License & Acknowledgments)
 
-Hak cipta © 2026 Muhammad Ichsan Junaedi. Lisensi penggunaan ulang belum ditetapkan.
+Kode di repo ini memakai [lisensi MIT](LICENSE). Hak cipta © 2026 Muhammad Ichsan Junaedi.
 
 - [PostgreSQL](https://www.postgresql.org) dan [pgvector](https://github.com/pgvector/pgvector) untuk database dan pencarian vektor
 - [FastAPI](https://fastapi.tiangolo.com), [Pydantic](https://docs.pydantic.dev), [psycopg](https://www.psycopg.org), dan library lain di bagian 2.

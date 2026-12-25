@@ -89,6 +89,7 @@ def test_konfirmasi_menyebut_langkah_berikutnya(chat, cara, isi):
                                               "pengambilan": pengambilan, "alamat": alamat})], "Ini drafnya.")
     chat.kirim("setuju", [("konfirmasi_order", {"order_id": 1})], "Diteruskan ke admin.")
     langkah = log(chat.db)[-1]["hasil"]["langkah_berikutnya"]
+    assert "Sudah ditahan" in log(chat.db)[-1]["hasil"]["stok"] and b.stok(chat.db) == (200, 1)
     assert all(i in langkah for i in isi) and ("tagihan" in langkah) == (metode == "transfer")
 
 

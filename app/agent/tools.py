@@ -73,7 +73,8 @@ class ItemOrder(Arg):
 
 
 class BuatDrafOrder(Arg):
-    """Buat draf order. Harga, ongkir, dan total dihitung sistem. Stok belum ditahan."""
+    """Buat draf order. Harga, ongkir, dan total dihitung sistem. Stok baru ditahan setelah
+    customer mengonfirmasi lewat konfirmasi_order, bukan menunggu admin."""
     items: Annotated[list[ItemOrder], Field(min_length=1, max_length=30)]
     metode_bayar: Literal["transfer", "bon", "toko"]
     pengambilan: Literal["antar", "ambil"]
@@ -219,6 +220,7 @@ def konfirmasi_order(conn, k: Konteks, a: KonfirmasiOrder) -> dict:
                                     f"atau BATAL #{a.order_id}")
     o = order.konfirmasi(conn, k.customer_id, a.order_id)
     return {"order_id": o["id"], "status": "menunggu persetujuan admin",
+            "stok": "Sudah ditahan untuk customer ini sejak sekarang, selama order belum batal.",
             "langkah_berikutnya": _langkah_berikutnya(o)}
 
 

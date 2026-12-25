@@ -348,6 +348,17 @@ Untuk permintaan seperti "siapkan bahan tembok bata 20 m2, budget 2 juta", AI me
 | `GET /rencana?status=aktif` | Daftar rencana, bisa disaring dengan `status` dan `customer_id` |
 | `GET /rencana/{id}` | Semua langkah dari semua versi, dengan hasil dan alasan perubahannya |
 
+### Beranda dan riwayat chat
+
+| Untuk dashboard admin | Isi |
+|---|---|
+| `GET /ringkasan` | Jumlah semua yang menunggu admin: order baru, bukti bayar, bukti kirim, pertanyaan customer, stok menipis, dan lainnya |
+| `GET /pelanggan/{id}/chat` | Percakapan customer dengan bot, termasuk pesan otomatis dan jawaban admin, terbaru dulu |
+| `GET /notifikasi?belum_dibalas=true` | Foto dan pertanyaan customer yang belum dijawab admin |
+
+`pengirim` di riwayat chat berisi `customer`, `ai`, `admin`, atau `sistem`. Balasan yang diketik langsung di aplikasi
+WhatsApp toko tidak ikut, karena tidak lewat sistem ini.
+
 ### Kenapa AI-nya aman
 
 Penjagaan ditulis di kode, bukan hanya di prompt:

@@ -139,6 +139,7 @@ def test_foto_bukti_dari_url(hook, monkeypatch):
     selesai(hook.db, 1)
     with hook.db() as c:
         path = c.execute("SELECT bukti_path p FROM payments").fetchone()["p"]
+        assert c.execute("SELECT lampiran l FROM chat_messages WHERE jenis='foto'").fetchone()["l"] == path
     (FOLDER_UPLOAD / path).unlink()
     assert path.endswith(".png") and b.status(hook.db, oid) == "cek_bayar"
 

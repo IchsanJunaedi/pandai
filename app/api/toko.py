@@ -153,11 +153,32 @@ def ubah_pelanggan(id: s.Id, isi: s.UbahPelanggan, admin: Admin):
         return conn.execute(PELANGGAN + " WHERE c.id=%s", (id,)).fetchone()
 
 
+# Balasan bot ada di chat_messages dan notifications; yang dipakai notifications, karena itulah teks yang diterima customer.
+CHAT = ("SELECT 'masuk-' || id AS id, created_at AS waktu, 'customer' AS pengirim, jenis, isi, lampiran, "
+        "NULL::text AS status_kirim, 0 AS arah, id AS nomor FROM chat_messages WHERE customer_id=%s AND arah='masuk' "
+        "UNION ALL SELECT 'keluar-' || n.id, n.created_at, CASE n.jenis WHEN 'balasan_ai' THEN 'ai' "
+        "WHEN 'balasan_admin' THEN 'admin' ELSE 'sistem' END, n.jenis, n.isi, n.lampiran, n.status_kirim, 1, n.id "
+        "FROM notifications n JOIN customers c ON c.id=n.customer_id AND n.tujuan=c.nomor_wa WHERE n.customer_id=%s")
+
+
+@router.get("/pelanggan/{id}/chat", tags=["Pelanggan"], response_model=s.Halaman[s.PesanChat])
+def riwayat_chat(id: s.Id, _: Admin, p: s.Paginasi):
+    """Percakapan customer dengan bot, termasuk pesan otomatis dan jawaban admin. Terbaru lebih dulu."""
+    with transaksi() as conn:
+        if not conn.execute("SELECT 1 FROM customers WHERE id=%s", (id,)).fetchone():
+            raise tidak_ada("Pelanggan")
+        return s.halaman(conn, p, CHAT, (id, id), "waktu DESC, arah DESC, nomor DESC")
+
+
 @router.get("/notifikasi", tags=["Notifikasi dan log"], response_model=s.Halaman[s.Notifikasi])
-def daftar_notifikasi(_: Admin, p: s.Paginasi, jenis: str | None = None, status_kirim: str | None = None):
+def daftar_notifikasi(_: Admin, p: s.Paginasi, jenis: str | None = None, status_kirim: str | None = None,
+                      belum_dibalas: bool = False):
+    """`belum_dibalas=true`: hanya foto dan pertanyaan customer yang masih menunggu jawaban admin."""
     with transaksi() as conn:
         return s.halaman(conn, p, "SELECT * FROM notifications WHERE (%s::text IS NULL OR jenis=%s) "
-                         "AND (%s::text IS NULL OR status_kirim=%s)", (jenis, jenis, status_kirim, status_kirim))
+                         "AND (%s::text IS NULL OR status_kirim=%s) "
+                         f"AND (NOT %s OR {notifikasi.BELUM_DIBALAS})",
+                         (jenis, jenis, status_kirim, status_kirim, belum_dibalas))
 
 
 @router.post("/notifikasi/{id}/balas", tags=["Notifikasi dan log"], response_model=s.Notifikasi)

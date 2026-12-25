@@ -159,6 +159,8 @@ def _foto(m: dict) -> None:
                 return loop.kirim_balasan(conn, cid, "Maaf, fotonya belum bisa kami buka. Mohon kirim ulang (JPG/PNG, "
                                                      "maksimal 5 MB). Admin juga sudah kami kabari.")
     with transaksi() as conn:
+        # URL penyedia bisa kedaluwarsa; riwayat chat menunjuk ke file yang sudah disimpan.
+        conn.execute("UPDATE chat_messages SET lampiran=%s WHERE id=%s", (path, m["id"]))
         calon = [r["id"] for r in conn.execute("SELECT id FROM orders WHERE customer_id=%s AND metode_bayar='transfer' "
                                                "AND status IN ('menunggu_bayar','cek_bayar') ORDER BY id", (cid,))]
         disebut = [i for i in calon if str(i) in re.findall(r"\d+", m["isi"])]

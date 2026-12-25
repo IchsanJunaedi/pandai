@@ -245,6 +245,17 @@ class Pelanggan(PelangganRingkas):
     jumlah_order: int
 
 
+class PesanChat(BaseModel):
+    id: str = Field(description="Unik di seluruh riwayat, misalnya masuk-12 atau keluar-30")
+    waktu: datetime
+    pengirim: Literal["customer", "ai", "admin", "sistem"] = Field(
+        description="ai = balasan bot; sistem = pesan otomatis seperti tagihan dan kabar kirim")
+    jenis: str = Field(description="customer: teks, foto, suara, lain. Selain itu jenis notifikasinya, misalnya order_disetujui")
+    isi: str
+    lampiran: str | None = Field(description="Path untuk /api/files, atau URL dari penyedia WhatsApp")
+    status_kirim: str | None = Field(description="antre, mengirim, terkirim, simulasi, gagal. Kosong untuk pesan customer")
+
+
 class RingkasanBon(BaseModel):
     limit_bon: int
     tunggakan: int

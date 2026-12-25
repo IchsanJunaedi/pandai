@@ -64,3 +64,23 @@ def rekap(_: Admin, tanggal: date | None = None):
     """Tanpa tanggal berarti hari ini (WIB)."""
     with transaksi() as conn:
         return service.rekap(conn, tanggal or datetime.now(ZONA).date())
+
+
+class Ringkasan(BaseModel):
+    order_menunggu_admin: int = Field(description="Perlu disetujui atau ditolak: /orders?status=menunggu_admin")
+    bukti_bayar_perlu_dicek: int = Field(description="/orders?status=cek_bayar")
+    bukti_kirim_perlu_dicek: int = Field(description="/orders?status=cek_bukti")
+    order_perlu_cek_mutasi: int = Field(description="Lewat batas bayar: /orders?perlu_cek_mutasi=true")
+    pertanyaan_belum_dibalas: int = Field(description="/notifikasi?belum_dibalas=true")
+    penggantian_diproses: int = Field(description="/penggantian?status=diproses")
+    pengingat_menunggu: int = Field(description="Draf pengingat bon: /pengingat?status=draf")
+    restok_menunggu: int = Field(description="Saran restok: /restok?status=draf")
+    stok_menipis: int = Field(description="Produk aktif saja, sama dengan stok_menipis di /rekap")
+    pesan_gagal_terkirim: int = Field(description="/notifikasi?status_kirim=gagal")
+
+
+@router.get("/ringkasan", response_model=Ringkasan)
+def ringkasan(_: Admin):
+    """Angka untuk beranda dashboard: apa saja yang menunggu admin saat ini."""
+    with transaksi() as conn:
+        return service.ringkasan(conn)

@@ -51,15 +51,18 @@ def ubah_produk(id: s.Id, isi: s.ProdukUbah, admin: Admin):
     minimum = d.pop("stok_minimum", None)
     try:
         with transaksi() as conn:
-            lama = conn.execute("SELECT * FROM products WHERE id=%s FOR UPDATE", (id,)).fetchone()
+            lama = conn.execute("SELECT p.*, s.stok_minimum FROM products p JOIN stocks s ON s.product_id=p.id "
+                                "WHERE p.id=%s FOR UPDATE", (id,)).fetchone()
             if not lama:
                 raise tidak_ada("Produk")
             if d:
                 conn.execute(sql.SQL("UPDATE products SET {} WHERE id=%s").format(sql.SQL(",").join(
                     sql.SQL("{}=%s").format(sql.Identifier(k)) for k in d)), [*d.values(), id])
-                catat(conn, f"user:{admin['id']}", "ubah_produk", "products", id, {k: lama[k] for k in d}, d)
             if minimum is not None:
                 conn.execute("UPDATE stocks SET stok_minimum=%s WHERE product_id=%s", (minimum, id))
+                d["stok_minimum"] = minimum
+            if d:
+                catat(conn, f"user:{admin['id']}", "ubah_produk", "products", id, {k: lama[k] for k in d}, d)
             return conn.execute(PRODUK + " WHERE p.id=%s", (id,)).fetchone()
     except UniqueViolation:
         raise Galat("produk_sudah_ada", "Produk dengan nama dan merek ini sudah ada.") from None

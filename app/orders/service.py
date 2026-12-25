@@ -31,6 +31,8 @@ def _siapkan_item(conn, items: list[dict]) -> list[dict]:
             raise Galat("jumlah_tidak_valid", "Jumlah harus lebih dari 0, maksimal 3 angka desimal.", 422)
         if p["satuan"] not in SATUAN_BOLEH_PECAHAN and jumlah != jumlah.to_integral_value():
             raise Galat("jumlah_tidak_valid", f"{p['nama']} dijual per {p['satuan']} utuh.", 422)
+        if bulat(jumlah * p["harga"]) < 1:
+            raise Galat("jumlah_tidak_valid", f"Jumlah {p['nama']} terlalu kecil, harganya kurang dari Rp1.", 422)
         hasil.append({**p, "jumlah": jumlah})
     return hasil
 

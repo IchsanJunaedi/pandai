@@ -68,22 +68,41 @@ def proses(customer_id: int, tunggu: bool = False) -> None:
                     log.exception("Gagal memproses chat %s", m["id"])
                     status = "gagal"
                     with transaksi() as conn:
-                        loop.kirim_balasan(conn, customer_id, loop.MAAF)
-                        notifikasi.ke_admin(conn, "diteruskan", f"Pesan customer gagal diproses: {m['isi'][:500]}",
-                                            customer_id, lampiran=m["lampiran"])
+                        _minta_maaf(conn, m)
                 with transaksi() as conn:
                     conn.execute("UPDATE chat_messages SET status_proses=%s WHERE id=%s", (status, m["id"]))
         finally:
             kunci.release()
 
 
+def _minta_maaf(conn, m: dict) -> None:
+    loop.kirim_balasan(conn, m["customer_id"], loop.MAAF)
+    notifikasi.ke_admin(conn, "diteruskan", f"Pesan customer gagal diproses: {m['isi'][:500]}", m["customer_id"],
+                        lampiran=m["lampiran"])
+
+
 def pulihkan() -> list[int]:
-    """Saat server menyala: pesan yang terputus di tengah jalan diantrekan lagi, maksimal 2 percobaan."""
+    """Customer yang pesannya tertinggal karena server mati atau database sempat putus. Dipanggil saat server menyala
+    dan tiap menit. Pesan yang terputus di tengah jalan diulang sekali; kalau gagal lagi, admin dikabari."""
     with transaksi() as conn:
-        conn.execute("UPDATE chat_messages SET status_proses = CASE WHEN percobaan < 2 THEN 'menunggu' ELSE 'gagal' END "
-                     "WHERE status_proses='diproses'")
-        return [r["customer_id"] for r in conn.execute(
-            "SELECT DISTINCT customer_id FROM chat_messages WHERE status_proses='menunggu'")]
+        calon = [r["customer_id"] for r in conn.execute(
+            "SELECT DISTINCT customer_id FROM chat_messages WHERE status_proses IN ('menunggu','diproses')")]
+    hasil = []
+    for cid in calon:
+        kunci = _kunci[cid]
+        if not kunci.acquire(blocking=False):  # sedang dikerjakan, bukan tertinggal
+            continue
+        try:
+            with transaksi() as conn:
+                for m in conn.execute("UPDATE chat_messages SET status_proses='gagal' WHERE customer_id=%s "
+                                      "AND status_proses='diproses' AND percobaan >= 2 RETURNING *", (cid,)).fetchall():
+                    _minta_maaf(conn, m)
+                conn.execute("UPDATE chat_messages SET status_proses='menunggu' WHERE customer_id=%s "
+                             "AND status_proses='diproses'", (cid,))
+        finally:
+            kunci.release()
+        hasil.append(cid)
+    return hasil
 
 
 def _balas(customer_id: int, teks: str) -> None:

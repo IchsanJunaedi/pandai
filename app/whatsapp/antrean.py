@@ -19,3 +19,8 @@ def _kerjakan(customer_id: int) -> None:
 
 def antrekan(customer_id: int) -> None:
     _pekerja.submit(_kerjakan, customer_id)
+
+
+def lanjutkan() -> None:
+    for customer_id in masuk.pulihkan():
+        antrekan(customer_id)

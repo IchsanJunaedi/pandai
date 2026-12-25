@@ -14,7 +14,7 @@ from app.api.skema import Error
 from app.config import pengaturan
 from app.galat import Galat
 from app.jobs import penjadwal
-from app.whatsapp import antrean, masuk, webhook
+from app.whatsapp import antrean, webhook
 
 log = logging.getLogger("pandai")
 MAKS_REQUEST = 6 * 1024 * 1024
@@ -64,8 +64,7 @@ async def siklus(app: FastAPI):
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("uvicorn.access").addFilter(webhook.SamarkanSecret())
     _periksa_pengaturan()
-    for customer_id in masuk.pulihkan():
-        antrean.antrekan(customer_id)
+    antrean.lanjutkan()
     jadwal = penjadwal.buat()
     jadwal.start()
     yield

@@ -223,7 +223,7 @@ Kode di repo ini memakai [lisensi MIT](LICENSE). Hak cipta © 2026 Muhammad Ichs
 ### Tes
 
 ```bash
-scripts/tes.sh        # semua file tes paralel, masing-masing dengan database sendiri
+scripts/tes.sh        # semua tes, 4 file sekaligus, masing-masing dengan database sendiri
 .venv/bin/pytest      # berurutan
 ```
 

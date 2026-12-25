@@ -55,9 +55,11 @@ def _jalankan(k: tools.Konteks, nama: str, argumen: str) -> dict:
 def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list]:
     with transaksi() as conn:
         riwayat = conn.execute(
-            "SELECT arah, isi FROM chat_messages WHERE customer_id=%s AND id <= %s AND jenis='teks' "
-            "AND created_at > now() - interval '24 hours' ORDER BY id DESC LIMIT %s",
-            (k.customer_id, chat_id, MAKS_RIWAYAT)).fetchall()[::-1]
+            # Balasan untuk pesan sebelumnya bisa bernomor lebih besar kalau dua pesan datang berdekatan.
+            "SELECT arah, isi FROM chat_messages WHERE customer_id=%s AND (id <= %s OR arah='keluar') AND jenis='teks' "
+            "AND created_at > %s - interval '24 hours' "  # 24 jam dari waktu pesannya, bukan sekarang
+            "ORDER BY id = %s DESC, id DESC LIMIT %s",
+            (k.customer_id, chat_id, k.waktu_pesan, chat_id, MAKS_RIWAYAT)).fetchall()[::-1]
         draf = tools.draf_menunggu(conn, k.customer_id, k.waktu_pesan)
         batal = tools.batal_menunggu(conn, k.customer_id, k.waktu_pesan)
         r = rencana.aktif(conn, k.customer_id)
@@ -111,6 +113,8 @@ def balas(customer_id: int, chat: dict) -> None:
     except Exception:
         log.exception("Agen gagal untuk chat %s", chat["id"])
         teks = MAAF
+        if k.dikonfirmasi:  # AI gagal setelah ordernya masuk; customer harus tahu supaya tidak memesan dua kali
+            teks += f" Order #{k.dikonfirmasi} sudah masuk dan menunggu persetujuan admin, jadi tidak perlu dipesan ulang."
         with transaksi() as conn:
             tools.teruskan_ke_admin(conn, k, tools.TeruskanKeAdmin(alasan="Asisten AI sedang gagal menjawab."))
     if k.catatan_estimasi and k.catatan_estimasi not in teks:
@@ -121,13 +125,13 @@ def balas(customer_id: int, chat: dict) -> None:
             teks += "\n\n" + nota.ringkasan(conn, o)
         if k.tanya_batal:  # pertanyaannya juga ditulis kode, supaya pasti terkirim dan nomornya benar
             teks += f"\n\nYakin membatalkan order #{k.tanya_batal}? Balas BATAL #{k.tanya_batal} untuk membatalkan."
-        kirim_balasan(conn, customer_id, teks)
+        kirim_balasan(conn, customer_id, teks, ("order", k.draf_baru) if k.draf_baru else None)
         if k.draf_baru:
             service._tandai_ringkasan(conn, k.draf_baru)
         if k.tanya_batal:
             conn.execute("UPDATE orders SET tanya_batal_pada=now() WHERE id=%s", (k.tanya_batal,))
 
 
-def kirim_balasan(conn, customer_id: int, teks: str) -> None:
+def kirim_balasan(conn, customer_id: int, teks: str, ref=None) -> None:
     conn.execute("INSERT INTO chat_messages (customer_id, arah, isi) VALUES (%s,'keluar',%s)", (customer_id, teks))
-    notifikasi.ke_customer(conn, customer_id, "balasan_ai", teks)
+    notifikasi.ke_customer(conn, customer_id, "balasan_ai", teks, ref)

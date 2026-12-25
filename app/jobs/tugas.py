@@ -31,6 +31,8 @@ def _tiap_order(syarat: str, params: tuple, kerjakan) -> int:
                     jumlah += 1
         except Galat as e:
             log.warning("Job untuk order %s dilewati: %s", i, e.kode)
+        except Exception:  # satu order bermasalah tidak boleh menghentikan order lain
+            log.exception("Job untuk order %s gagal", i)
     return jumlah
 
 

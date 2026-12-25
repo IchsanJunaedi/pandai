@@ -87,7 +87,8 @@ def tolak_bukti(conn, admin_id: int, order_id: int, alasan: str) -> dict:
     p = _ambil_bayar(conn, order_id)
     conn.execute("UPDATE payments SET status='ditolak', diverifikasi_oleh=%s, catatan=%s WHERE id=%s",
                  (admin_id, alasan, p["id"]))
-    o = pindah(conn, o, "menunggu_bayar", f"user:{admin_id}")
+    # Batas bayarnya dimulai lagi, jadi tandanya ikut dihapus. Kalau tidak, lewat batas berikutnya tidak dikabarkan.
+    o = pindah(conn, o, "menunggu_bayar", f"user:{admin_id}", perlu_cek_mutasi=False)
     from app.payments import link  # di sini supaya tidak impor melingkar
     url = link.buat(conn, order_id)
     ulang = f"Unggah bukti yang benar di link baru ini:\n{url}" if url else "Silakan kirim bukti yang benar."

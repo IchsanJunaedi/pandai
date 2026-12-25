@@ -12,6 +12,7 @@ import json
 import logging
 import re
 import secrets
+import time
 from urllib.parse import parse_qsl, urlsplit
 
 from fastapi import APIRouter, Request
@@ -48,14 +49,17 @@ def baca(data: dict) -> masuk.PesanMasuk | None:
         return None
     isi, url = str(data.get("message") or ""), str(data.get("url") or "") or None
     jenis = "teks"
-    if url:
+    if url and not url.lower().startswith(("http://", "https://")):  # bukan alamat; jangan sampai dikira file di uploads/
+        url, jenis = None, "lain"
+    elif url:
         eks = str(data.get("extension") or urlsplit(url).path.rsplit(".", 1)[-1]).lower().lstrip(".")
         jenis = "foto" if eks in FOTO else "suara" if eks in SUARA else "lain"
     elif isi.strip().lower() == TANPA_FILE:  # tanpa lampiran; bisa foto, stiker, atau suara
         jenis = "lain"
     inboxid = str(data.get("inboxid") or "")
     if inboxid in ("", "0"):  # inbox belum aktif: pakai sidik isi pesan sebagai pengganti
-        bahan = json.dumps([nomor, data.get("timestamp"), isi, url])
+        # Tanpa waktu dari penyedia dipakai rentang 5 menit, supaya "setuju" minggu depan tidak dikira kiriman ulang.
+        bahan = json.dumps([nomor, data.get("timestamp") or int(time.time() // 300), isi, url])
         inboxid = "sidik:" + hashlib.sha256(bahan.encode()).hexdigest()
     return masuk.PesanMasuk(nomor, isi, jenis, url, inboxid)
 

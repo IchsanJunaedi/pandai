@@ -2,6 +2,7 @@
 from datetime import date
 
 from app.format import angka, rupiah
+from app.whatsapp.notifikasi import BELUM_DIBALAS
 
 HARI = ">= %(t)s::date AND {k} < %(t)s::date + 1"
 
@@ -61,3 +62,19 @@ def teks(r: dict) -> str:
         "Stok menipis: " + (", ".join(f"{s['nama']} {s['merek']} ({angka(s['tersedia'])} {s['satuan']})"
                                       for s in r["stok_menipis"]) or "tidak ada")]
     return "\n".join(baris)
+
+
+def ringkasan(conn) -> dict:
+    return conn.execute(
+        "SELECT o.*, n.*, "
+        "(SELECT count(*) FROM replacements WHERE status='diproses') AS penggantian_diproses, "
+        "(SELECT count(*) FROM reminders WHERE status='draf') AS pengingat_menunggu, "
+        "(SELECT count(*) FROM restock_suggestions WHERE status='draf') AS restok_menunggu, "
+        "(SELECT count(*) FROM stocks s JOIN products p ON p.id=s.product_id WHERE p.aktif "
+        "AND s.jumlah_fisik - s.jumlah_ditahan < s.stok_minimum) AS stok_menipis "
+        "FROM (SELECT count(*) FILTER (WHERE status='menunggu_admin') AS order_menunggu_admin, "
+        "count(*) FILTER (WHERE status='cek_bayar') AS bukti_bayar_perlu_dicek, "
+        "count(*) FILTER (WHERE status='cek_bukti') AS bukti_kirim_perlu_dicek, "
+        "count(*) FILTER (WHERE perlu_cek_mutasi) AS order_perlu_cek_mutasi FROM orders) o, "
+        f"(SELECT count(*) FILTER (WHERE {BELUM_DIBALAS}) AS pertanyaan_belum_dibalas, "
+        "count(*) FILTER (WHERE status_kirim='gagal') AS pesan_gagal_terkirim FROM notifications) n").fetchone()

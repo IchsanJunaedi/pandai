@@ -8,6 +8,10 @@ import re
 from app.config import pengaturan
 
 
+# Pesan customer yang diteruskan ke admin dan belum dijawab. Dipakai daftar notifikasi dan ringkasan beranda.
+BELUM_DIBALAS = "(jenis IN ('foto_customer','diteruskan') AND customer_id IS NOT NULL AND dibalas_pada IS NULL)"
+
+
 def format_wa(teks: str) -> str:
     """LLM sering menulis tebal gaya Markdown (**x**), sedangkan WhatsApp memakai satu bintang (*x*)."""
     return re.sub(r"\*\*(\S(?:.*?\S)?)\*\*", r"*\1*", teks)

@@ -112,8 +112,6 @@ def _balas(customer_id: int, teks: str) -> None:
 
 def _tangani(m: dict) -> None:
     cid = m["customer_id"]
-    if m["jenis"] == "foto":
-        return _foto(m)
     with transaksi() as conn:
         n = conn.execute("SELECT count(*) n FROM chat_messages WHERE customer_id=%s AND arah='masuk' AND id <= %s "
                          "AND created_at > %s - interval '1 minute'", (cid, m["id"], m["created_at"])).fetchone()["n"]
@@ -121,6 +119,8 @@ def _tangani(m: dict) -> None:
         if n == MAKS_PER_MENIT + 1:  # cukup sekali, supaya tidak ikut membanjiri
             _balas(cid, "Pesannya terlalu cepat. Mohon tunggu sebentar lalu kirim lagi.")
         return
+    if m["jenis"] == "foto":
+        return _foto(m)
     if m["jenis"] == "suara":
         return _balas(cid, "Maaf, kami belum bisa memproses pesan suara. Mohon ketik pesannya ya.")
     if m["jenis"] == "lain" and not m["lampiran"]:
@@ -173,7 +173,7 @@ def _foto_gagal(m: dict) -> None:
 
 def _foto(m: dict) -> None:
     """Foto tidak pernah dinilai AI. Kalau jelas untuk satu order yang menunggu bayar, dilampirkan sebagai bukti;
-    selain itu diteruskan ke admin. Hasil keputusan admin dikirim ke customer oleh modul terkait."""
+    selain itu, termasuk kalau bukti order itu sedang dicek, diteruskan ke admin. Hasil keputusan admin dikirim ke customer oleh modul terkait."""
     cid, path = m["customer_id"], m["lampiran"]
     if path.lower().startswith("http"):  # dari penyedia: unduh dan periksa dulu; simulasi sudah berupa file lokal
         try:
@@ -184,14 +184,18 @@ def _foto(m: dict) -> None:
     with transaksi() as conn:
         # URL penyedia bisa kedaluwarsa; riwayat chat menunjuk ke file yang sudah disimpan.
         conn.execute("UPDATE chat_messages SET lampiran=%s WHERE id=%s", (path, m["id"]))
-        calon = [r["id"] for r in conn.execute("SELECT id FROM orders WHERE customer_id=%s AND metode_bayar='transfer' "
-                                               "AND status IN ('menunggu_bayar','cek_bayar') ORDER BY id", (cid,))]
+        calon = {r["id"]: r["status"] for r in conn.execute(
+            "SELECT id, status FROM orders WHERE customer_id=%s AND metode_bayar='transfer' "
+            "AND status IN ('menunggu_bayar','cek_bayar') ORDER BY id FOR UPDATE", (cid,))}
         disebut = [i for i in calon if str(i) in re.findall(r"\d+", m["isi"])]
-        pilih = disebut if len(disebut) == 1 else calon
-        if len(pilih) == 1:
+        pilih = disebut if len(disebut) == 1 else list(calon)
+        if len(pilih) == 1 and calon[pilih[0]] == "menunggu_bayar":
             bayar.terima_bukti(conn, pilih[0], path)
         else:
-            info = f" Order yang menunggu bayar: {', '.join(f'#{i}' for i in calon)}." if calon else ""
+            if len(pilih) == 1:
+                info = f" Bukti order #{pilih[0]} sedang dicek, jadi foto ini tidak menggantikannya."
+            else:
+                info = f" Order yang menunggu bayar: {', '.join(f'#{i}' for i in calon)}." if calon else ""
             notifikasi.ke_admin(conn, "foto_customer", f"Customer mengirim foto. Keterangan: {m['isi'] or '-'}.{info}",
                                 cid, lampiran=path)
         loop.kirim_balasan(conn, cid, "Foto sudah kami terima dan sedang dicek admin. Hasilnya akan kami kabari di sini.")

@@ -41,7 +41,7 @@ def test_username_acak_tidak_menumpuk_di_memori(api, monkeypatch):
     kini = auth.time.monotonic()
     monkeypatch.setattr(auth.time, "monotonic", lambda: kini + auth.JENDELA_DETIK + 1)
     api.post("/api/auth/login", json={"username": "lain", "password": "x"})
-    assert set(auth._gagal) == {"lain"}
+    assert [nama for nama, _ in auth._gagal] == ["lain"]
 
 
 def test_isian_yang_ditolak_database_jadi_422(api):
@@ -386,3 +386,54 @@ def test_perubahan_stok_minimum_tercatat(db, api):
     with db() as c:
         a = c.execute("SELECT * FROM audit_logs WHERE entitas='products'").fetchall()
     assert len(a) == 1 and "stok_minimum" in str(a[0])
+
+
+# --- Keputusan pemilik setelah audit ---
+
+def test_orang_lain_tidak_bisa_mengunci_admin(api):
+    from fastapi.testclient import TestClient
+    iseng = TestClient(main.app, client=("203.0.113.9", 1))
+    salah = {"username": "admin", "password": "salah"}
+    assert [iseng.post("/api/auth/login", json=salah).status_code for _ in range(6)] == [401] * 5 + [429]
+    assert api.post("/api/auth/login", json={"username": "admin", "password": "admin-tes"}).status_code == 200
+    assert iseng.post("/api/auth/login", json={"username": "admin", "password": "admin-tes"}).status_code == 429
+
+
+def test_alamat_ipv6_dihitung_per_jaringan():
+    assert auth._jaringan("2001:db8::1") == auth._jaringan("2001:db8::ffff") != auth._jaringan("2001:db8:1::1")
+    assert auth._jaringan("203.0.113.9") != auth._jaringan("203.0.113.10")
+
+
+def kirim_foto(db, n=1, isi=""):
+    for _ in range(n):
+        cid, _baru = masuk.simpan(masuk.PesanMasuk(NOMOR, isi, "foto", "chat/uji.jpg"))
+        masuk.proses(cid)
+        with db() as c:
+            c.execute("UPDATE payments SET bukti_path='chat/pertama.jpg' WHERE bukti_path='chat/uji.jpg'")
+
+
+def test_foto_kedua_tidak_menimpa_bukti_yang_sedang_dicek(db):
+    oid = b.disetujui(db, b.customer(db, NOMOR))
+    kirim_foto(db, 2)
+    with db() as c:
+        assert c.execute("SELECT bukti_path p FROM payments WHERE order_id=%s", (oid,)).fetchone()["p"] == "chat/pertama.jpg"
+    assert b.status(db, oid) == "cek_bayar" and len(isi_kirim(db, "cek_pembayaran")) == 1
+    assert f"Bukti order #{oid} sedang dicek" in isi_kirim(db, "foto_customer")[0]
+    with db() as c:
+        bayar.tolak_bukti(c, b.ADMIN, oid, "buram")
+    kirim_foto(db)                                                 # setelah ditolak, foto baru jadi bukti lagi
+    assert b.status(db, oid) == "cek_bayar" and len(isi_kirim(db, "cek_pembayaran")) == 2
+
+
+def test_foto_ikut_batas_per_menit(db):
+    kirim_foto(db, masuk.MAKS_PER_MENIT + 3)
+    assert len(isi_kirim(db, "foto_customer")) == masuk.MAKS_PER_MENIT
+    assert sum("terlalu cepat" in x for x in isi_kirim(db, "balasan_ai")) == 1
+
+
+def test_info_ai_sekali_per_customer(chat):
+    pertama, kedua = chat.kirim("halo", "Halo, Kak."), chat.kirim("ada semen?", "Ada.")
+    assert loop.INFO_AI in pertama and loop.INFO_AI not in kedua
+    with chat.db() as c:                                           # customer lama yang belum pernah diberi tahu
+        c.execute("UPDATE chat_messages SET isi='Halo, Kak.' WHERE arah='keluar'")
+    assert loop.INFO_AI in chat.kirim("halo lagi", "Halo.")

@@ -1,5 +1,6 @@
 """Login buatan sendiri: password argon2, token acak yang di database hanya disimpan hash-nya."""
 import hashlib
+import ipaddress
 import secrets
 import threading
 import time
@@ -14,7 +15,7 @@ UMUR_SESI = timedelta(hours=12)
 MAKS_GAGAL, JENDELA_DETIK = 5, 900
 _hasher = PasswordHasher()
 _hash_palsu = _hasher.hash(secrets.token_hex(8))
-_gagal: dict[str, list[float]] = {}  # di memori; reset saat server restart
+_gagal: dict[tuple[str, str], list[float]] = {}  # (username, jaringan), di memori; reset saat server restart
 _kunci_gagal = threading.Lock()
 
 
@@ -22,21 +23,32 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _hitung_percobaan(username: str) -> None:
+def _jaringan(alamat: str) -> str:
+    """Satu pelanggan internet IPv6 punya sangat banyak alamat, jadi yang dihitung 64 bit depannya."""
+    try:
+        ip = ipaddress.ip_address(alamat)
+    except ValueError:
+        return alamat
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else str(ip)
+
+
+def _hitung_percobaan(kunci: tuple[str, str]) -> None:
     """Dihitung SEBELUM password diperiksa, supaya banyak tebakan yang dikirim serempak tidak lolos dari batas."""
     kini = time.monotonic()
     with _kunci_gagal:
-        for nama, waktu in list(_gagal.items()):  # username acak tidak boleh menumpuk di memori
+        for lama, waktu in list(_gagal.items()):  # username acak tidak boleh menumpuk di memori
             if kini - waktu[-1] >= JENDELA_DETIK:
-                del _gagal[nama]
-        riwayat = [t for t in _gagal.get(username, []) if kini - t < JENDELA_DETIK]
+                del _gagal[lama]
+        riwayat = [t for t in _gagal.get(kunci, []) if kini - t < JENDELA_DETIK]
         if len(riwayat) >= MAKS_GAGAL:
             raise Galat("terlalu_banyak_percobaan", "Terlalu banyak percobaan. Coba lagi 15 menit lagi.", 429)
-        _gagal[username] = [*riwayat, kini]
+        _gagal[kunci] = [*riwayat, kini]
 
 
-def login(conn, username: str, password: str) -> dict:
-    _hitung_percobaan(username)
+def login(conn, username: str, password: str, alamat: str) -> dict:
+    # Per username DAN alamat pengirim, supaya orang iseng tidak bisa mengunci admin dari tempat lain.
+    kunci = username, _jaringan(alamat)
+    _hitung_percobaan(kunci)
     u = conn.execute("SELECT * FROM users WHERE username=%s AND aktif", (username,)).fetchone()
     try:
         # Tetap memverifikasi hash palsu supaya lama respons tidak membocorkan username yang ada.
@@ -46,7 +58,7 @@ def login(conn, username: str, password: str) -> dict:
     if not cocok:
         raise Galat("login_gagal", "Username atau password salah.", 401)
     with _kunci_gagal:
-        _gagal.pop(username, None)
+        _gagal.pop(kunci, None)
     token = secrets.token_urlsafe(32)
     s = conn.execute("INSERT INTO sessions (user_id, token_hash, kedaluwarsa) VALUES (%s,%s,now()+%s) "
                      "RETURNING kedaluwarsa", (u["id"], _hash_token(token), UMUR_SESI)).fetchone()

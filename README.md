@@ -289,6 +289,7 @@ Paket Fonnte tanpa lampiran tidak meneruskan foto. Kalau `PUBLIC_BASE_URL` diisi
 halaman HTML sederhana tanpa login yang hanya menampilkan nomor order dan nominal.
 
 - Upload hanya memindahkan order ke `cek_bayar` dan mengabari admin. Yang menentukan lunas tetap admin.
+- Selama buktinya dicek, foto lain dari chat hanya diteruskan ke admin dan tidak menimpa bukti itu.
 - Link berlaku `batas_jam`, untuk satu order, maksimal 10 percobaan, dan hanya selama order `menunggu_bayar`.
 - JPG atau PNG, maksimal 15 MB. Gambarnya dibuka lalu disimpan ulang sebagai JPEG, jadi lokasi dan data EXIF hilang.
   HEIC (iPhone) ditolak dengan petunjuk mengirim screenshot; Safari biasanya sudah mengubahnya ke JPEG sendiri.

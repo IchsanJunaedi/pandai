@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
 
 from app.api.skema import HasilLogin, Login, UserKeluar
@@ -14,10 +14,10 @@ router = APIRouter()
 
 
 @router.post("/auth/login", tags=["Akun"], response_model=HasilLogin)
-def login(isi: Login):
+def login(isi: Login, req: Request):
     """Kirim token di header `Authorization: Bearer <token>`. Berlaku 12 jam."""
     with transaksi() as conn:
-        return service.login(conn, isi.username, isi.password)
+        return service.login(conn, isi.username, isi.password, req.client.host if req.client else "")
 
 
 @router.post("/auth/logout", tags=["Akun"], status_code=204)

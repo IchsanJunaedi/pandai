@@ -19,6 +19,8 @@ MAKS_LANGKAH_RENCANA = 12
 MAKS_DETIK = 90
 MAKS_RIWAYAT = 12
 MAAF = "Maaf, sistem kami sedang ada kendala. Pesan Anda sudah diteruskan ke admin."
+INFO_AI = ("Info: chat ini dijawab asisten AI dan diproses layanan AI pihak ketiga. Mohon jangan mengirim password, PIN, "
+           "atau kode OTP.")
 
 
 def _jalankan(k: tools.Konteks, nama: str, argumen: str) -> dict:
@@ -133,5 +135,9 @@ def balas(customer_id: int, chat: dict) -> None:
 
 
 def kirim_balasan(conn, customer_id: int, teks: str, ref=None) -> None:
+    # Sekali saja per customer. Dicek dari isinya, jadi customer lama yang belum pernah diberi tahu ikut mendapatkannya.
+    if not conn.execute("SELECT 1 FROM chat_messages WHERE customer_id=%s AND arah='keluar' AND position(%s IN isi) > 0 LIMIT 1",
+                        (customer_id, INFO_AI)).fetchone():
+        teks += f"\n\n{INFO_AI}"
     conn.execute("INSERT INTO chat_messages (customer_id, arah, isi) VALUES (%s,'keluar',%s)", (customer_id, teks))
     notifikasi.ke_customer(conn, customer_id, "balasan_ai", teks, ref)

@@ -43,6 +43,12 @@ import type {
 
 const PER_HALAMAN_CHAT = 100
 const BATAS_LIMIT_BON = 10 ** 12
+const TEMPLATE_BALASAN = [
+  { label: 'Siap diambil', teks: 'Halo, pesanan Anda sudah siap diambil di toko. Silakan datang pada jam buka toko. Terima kasih.' },
+  { label: 'Sedang disiapkan', teks: 'Terima kasih, pesanan Anda sedang kami siapkan. Kami akan mengabari Anda kembali setelah siap.' },
+  { label: 'Bukti diterima', teks: 'Terima kasih, bukti pembayaran sudah kami terima dan pesanan Anda segera kami proses.' },
+  { label: 'Mohon maaf', teks: 'Mohon maaf atas ketidaknyamanannya. Kami sedang mengecek permintaan Anda dan akan segera memberi kabar.' },
+]
 
 const META_PENGIRIM: Record<
   PengirimChat,
@@ -341,6 +347,23 @@ function KartuBalasan({
         <label className="label" htmlFor={idInput}>
           Jawaban admin
         </label>
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {TEMPLATE_BALASAN.map((template) => (
+            <button
+              key={template.label}
+              type="button"
+              className="chip !px-2.5 !py-1 !text-[11px]"
+              onClick={() => {
+                setTeks(template.teks)
+                if (galat) setGalat('')
+              }}
+              disabled={sibuk}
+              title={template.teks}
+            >
+              {template.label}
+            </button>
+          ))}
+        </div>
         <textarea
           id={idInput}
           className="input min-h-20"
@@ -790,7 +813,7 @@ export default function ChatAdminPage() {
       </div>
 
       <div className="card-solid overflow-hidden">
-        <div className="grid lg:h-[calc(100dvh-22rem)] lg:min-h-[620px] lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+        <div className="grid lg:h-[calc(100dvh-22rem)] lg:min-h-[620px] lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] 2xl:grid-cols-[minmax(280px,320px)_minmax(0,1fr)_280px]">
           <aside
             className={cn(
               'min-h-0 flex-col border-[var(--color-line)] lg:flex lg:border-r',
@@ -1298,6 +1321,82 @@ export default function ChatAdminPage() {
               </div>
             )}
           </section>
+
+          <aside className="hidden min-h-0 flex-col border-l border-[var(--color-line)] 2xl:flex">
+            <div className="flex h-[53px] shrink-0 items-center gap-2 border-b border-[var(--color-line)] px-4">
+              <UserRound size={14} className="text-[var(--color-dim)]" aria-hidden="true" />
+              <span className="eyebrow">Konteks pelanggan</span>
+            </div>
+            {terpilih ? (
+              <div className="scroll-thin flex-1 overflow-y-auto p-4">
+                <div className="flex items-start gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,140,255,.3)] bg-[rgba(124,140,255,.14)] text-xs font-semibold text-[var(--color-lime)]">
+                    {avatarTerpilih}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold">{namaPelanggan(terpilih)}</div>
+                    <div className="mt-0.5 truncate text-xs text-[var(--color-mute)]">{waTampil(terpilih.nomor_wa)}</div>
+                  </div>
+                  <button type="button" className="btn btn-ghost btn-icon size-7" onClick={bukaModalEdit} aria-label="Edit pelanggan" title="Edit pelanggan">
+                    <Pencil size={13} />
+                  </button>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
+                    <div className="text-[10px] uppercase tracking-[.12em] text-[var(--color-dim)]">Order</div>
+                    <div className="tnum mt-1 text-sm font-semibold">{angka(terpilih.jumlah_order)}</div>
+                  </div>
+                  <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
+                    <div className="text-[10px] uppercase tracking-[.12em] text-[var(--color-dim)]">Tunggakan</div>
+                    <div className={cn('tnum mt-1 text-sm font-semibold', terpilih.tunggakan > 0 ? 'text-[var(--color-coral)]' : 'text-[var(--color-positive)]')}>
+                      {rupiah(terpilih.tunggakan)}
+                    </div>
+                  </div>
+                  <div className="col-span-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
+                    <div className="text-[10px] uppercase tracking-[.12em] text-[var(--color-dim)]">Limit bon</div>
+                    <div className="tnum mt-1 text-sm font-semibold">{rupiah(terpilih.limit_bon)}</div>
+                  </div>
+                </div>
+                {terpilih.alamat ? (
+                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-[var(--color-line)] px-3 py-2.5 text-xs leading-relaxed text-[var(--color-mute)]">
+                    <MapPin size={13} className="mt-0.5 shrink-0 text-[var(--color-dim)]" />
+                    <span>{terpilih.alamat}</span>
+                  </div>
+                ) : null}
+                {notifPelanggan.length > 0 ? (
+                  <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[rgba(240,179,91,.24)] bg-[rgba(240,179,91,.07)] px-3 py-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-[var(--color-amber)]"><Forward size={12} /> Menunggu balasan</span>
+                    <Badge tone="amber">{notifPelanggan.length}</Badge>
+                  </div>
+                ) : null}
+                <div className="mt-4 space-y-2">
+                  <Link to={`/admin/transaksi?customer_id=${terpilih.id}`} className="btn btn-outline btn-sm w-full justify-between">
+                    <span className="inline-flex items-center gap-2"><Receipt size={14} /> Lihat transaksi</span>
+                    <ArrowUpRight size={13} />
+                  </Link>
+                  <a href={waLink(terpilih.nomor_wa)} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm w-full justify-between">
+                    <span className="inline-flex items-center gap-2"><Phone size={14} /> Buka WhatsApp</span>
+                    <ArrowUpRight size={13} />
+                  </a>
+                </div>
+                <p className="mt-4 text-[11px] leading-relaxed text-[var(--color-dim)]">
+                  Konteks ini membantu admin menjawab tanpa berpindah halaman. Semua data diambil langsung dari API.
+                </p>
+              </div>
+            ) : (
+              <div className="grid flex-1 place-items-center p-5 text-center">
+                <div>
+                  <span className="mx-auto mb-3 grid size-10 place-items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-dim)]">
+                    <UserRound size={18} />
+                  </span>
+                  <div className="text-sm font-medium">Belum ada pelanggan dipilih</div>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--color-mute)]">
+                    Pilih pelanggan untuk melihat ringkasan order, tunggakan, limit bon, dan aksi cepat.
+                  </p>
+                </div>
+              </div>
+            )}
+          </aside>
         </div>
       </div>
 

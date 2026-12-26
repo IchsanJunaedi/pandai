@@ -43,7 +43,7 @@ import {
   waLink,
   waTampil,
 } from '../../lib/format'
-import { useActionLoading, useAsyncData } from '../../lib/hooks'
+import { useActionLoading, useAsyncData, useBeforeUnload } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type {
   Delivery,
@@ -55,7 +55,7 @@ import type {
   Pengambilan,
   User,
 } from '../../lib/types'
-import { DeliveryBadge, ItemRows, OrderStatusBadge, PaymentBadge } from './shared'
+import { DeliveryBadge, ItemRows, OrderProgress, OrderStatusBadge, PaymentBadge } from './shared'
 
 interface Pesan {
   teks: string
@@ -209,6 +209,19 @@ export default function TransactionDetailPage() {
   const [notaText, setNotaText] = useState('')
   const [notaError, setNotaError] = useState('')
   const [notaTersalin, setNotaTersalin] = useState(false)
+
+  const formKotor =
+    (tolakOpen && tolakAlasan.trim() !== '') ||
+    (batalOpen && batalAlasan.trim() !== '') ||
+    (lunasOpen && (lunasRef.trim() !== '' || lunasCatatan.trim() !== '')) ||
+    (tolakBayarOpen && tolakBayarAlasan.trim() !== '') ||
+    (gagalOpen && gagalAlasan.trim() !== '') ||
+    (refundOpen && (refundAlasan.trim() !== '' || refundNominal.trim() !== '' || refundRef.trim() !== '')) ||
+    (ubahOpen && (ubahCatatan.trim() !== '' || ubahAlamat.trim() !== '')) ||
+    (siapkanOpen && siapkanJadwal !== '') ||
+    (serahkanOpen && serahkanUang.trim() !== '')
+
+  useBeforeUnload(formKotor)
 
   useEffect(() => {
     const timer = window.setInterval(() => setSekarang(Date.now()), 1000)
@@ -979,6 +992,10 @@ export default function TransactionDetailPage() {
           sub={data.batas_waktu ? tanggalJam(data.batas_waktu) : 'Tidak ada batas waktu'}
           tone={batas && batas.detik <= 0 ? 'coral' : 'amber'}
         />
+      </div>
+
+      <div className="mt-5">
+        <OrderProgress order={data} pengiriman={data.pengiriman} pembayaran={payment} />
       </div>
 
       <section className="card mt-5 p-5">

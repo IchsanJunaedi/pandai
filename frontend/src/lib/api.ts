@@ -1,4 +1,5 @@
 import type { Page, Session } from './types'
+import { toast } from './toast'
 
 export const API_BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/+$/, '')
 export const API_ROOT = API_BASE.replace(/\/api$/i, '')
@@ -123,7 +124,19 @@ async function siapkanGalat(response: Response, path: string, auth: boolean): Pr
       window.dispatchEvent(new CustomEvent('pandai:unauthorized'))
     }
   }
-  return bacaGalat(response)
+  const galat = await bacaGalat(response)
+  if (response.status >= 500) toast.error(galat.message, 'Kesalahan server')
+  return galat
+}
+
+async function minta(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch {
+    const galat = new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi atau pastikan backend berjalan.')
+    toast.error(galat.message, 'Koneksi gagal')
+    throw galat
+  }
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
@@ -138,7 +151,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     finalHeaders.set('Content-Type', 'application/json')
     finalBody = JSON.stringify(body)
   }
-  const response = await fetch(apiUrl(path, root), {
+  const response = await minta(apiUrl(path, root), {
     ...rest,
     headers: finalHeaders,
     body: finalBody,
@@ -166,7 +179,7 @@ export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
   const headers = new Headers()
   headers.set('Accept', 'application/json')
   beriHeaderAuth(headers, true)
-  const response = await fetch(apiUrl(path), { method: 'POST', headers, body: form })
+  const response = await minta(apiUrl(path), { method: 'POST', headers, body: form })
   if (!response.ok) throw await siapkanGalat(response, path, true)
   const teks = await response.text()
   if (!teks) return undefined as T
@@ -180,7 +193,7 @@ export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
 export async function apiBlob(path: string): Promise<Blob> {
   const headers = new Headers()
   beriHeaderAuth(headers, true)
-  const response = await fetch(apiUrl(path), { headers })
+  const response = await minta(apiUrl(path), { headers })
   if (!response.ok) throw await siapkanGalat(response, path, true)
   return response.blob()
 }

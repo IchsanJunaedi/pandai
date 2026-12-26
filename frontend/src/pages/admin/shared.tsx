@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Check, X } from 'lucide-react'
 import { Badge } from '../../components/ui'
 import {
   DELIVERY_STATUS,
@@ -17,6 +18,7 @@ import type {
   Delivery,
   Order,
   OrderItem,
+  OrderStatus,
   PaymentInfo,
   Product,
 } from '../../lib/types'
@@ -136,5 +138,120 @@ export function MiniTimeline({ riwayat, limit = 3 }: { riwayat: AuditLog[]; limi
         )
       })}
     </ol>
+  )
+}
+
+const TAHAP_PROGRES: { label: string; status: OrderStatus[] }[] = [
+  { label: 'Draf', status: ['draf'] },
+  { label: 'Persetujuan', status: ['menunggu_admin'] },
+  { label: 'Pembayaran', status: ['menunggu_bayar', 'cek_bayar'] },
+  { label: 'Disiapkan', status: ['disiapkan'] },
+  { label: 'Pengiriman', status: ['dikirim', 'cek_bukti'] },
+  { label: 'Selesai', status: ['selesai'] },
+]
+
+function indeksProgres(status: OrderStatus): number {
+  if (status === 'batal') return -1
+  if (status === 'draf') return 0
+  if (status === 'menunggu_admin') return 1
+  if (status === 'menunggu_bayar' || status === 'cek_bayar') return 2
+  if (status === 'disiapkan') return 3
+  if (status === 'dikirim' || status === 'cek_bukti') return 4
+  return 5
+}
+
+export function OrderProgress({
+  order,
+  pengiriman = [],
+  pembayaran,
+}: {
+  order: Pick<
+    Order,
+    | 'status'
+    | 'metode_bayar'
+    | 'created_at'
+    | 'disetujui_pada'
+    | 'siap_pada'
+    | 'selesai_pada'
+    | 'alasan_batal'
+  >
+  pengiriman?: Delivery[]
+  pembayaran?: PaymentInfo | null
+}) {
+  if (order.status === 'batal') {
+    return (
+      <div className="flex items-start gap-2.5 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] px-3.5 py-3 text-xs text-[var(--color-coral)]">
+        <X size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>
+          <span className="font-semibold">Pesanan dibatalkan.</span>
+          {order.alasan_batal ? ` Alasan: ${order.alasan_batal}` : ''}
+        </span>
+      </div>
+    )
+  }
+
+  const aktif = indeksProgres(order.status)
+  const kirimanTerakhir = pengiriman.length > 0 ? pengiriman[pengiriman.length - 1] : null
+  const keterangan: (string | null)[] = [
+    tanggalJam(order.created_at),
+    order.disetujui_pada ? tanggalJam(order.disetujui_pada) : null,
+    pembayaran?.lunas_pada
+      ? tanggalJam(pembayaran.lunas_pada)
+      : order.metode_bayar !== 'transfer'
+        ? 'Tanpa transfer'
+        : null,
+    order.siap_pada ? tanggalJam(order.siap_pada) : null,
+    kirimanTerakhir ? tanggalJam(kirimanTerakhir.jadwal) : null,
+    order.selesai_pada ? tanggalJam(order.selesai_pada) : null,
+  ]
+
+  return (
+    <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)]/60 p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="eyebrow">Progres pesanan</span>
+        <OrderStatusBadge order={order} />
+      </div>
+      <div className="scroll-thin overflow-x-auto pb-1">
+        <div className="relative min-w-[620px] md:min-w-0">
+          <div className="absolute top-4 right-4 left-4 h-px bg-[var(--color-line)]" aria-hidden="true" />
+          <ol className="relative grid auto-cols-[minmax(92px,1fr)] grid-flow-col gap-2">
+            {TAHAP_PROGRES.map((tahap, index) => {
+              const selesai = index < aktif || (order.status === 'selesai' && index === aktif)
+              const sekarang = index === aktif && order.status !== 'selesai'
+              return (
+                <li key={tahap.label} className="flex min-w-0 flex-col items-center text-center">
+                  <span
+                    className={
+                      selesai
+                        ? 'grid size-8 place-items-center rounded-full border border-[var(--color-lime)] bg-[var(--color-lime)] text-[#090a0c]'
+                        : sekarang
+                          ? 'grid size-8 place-items-center rounded-full border border-[var(--color-lime)] bg-[rgba(124,140,255,.16)] text-[11px] font-semibold text-[var(--color-lime)] ring-4 ring-[rgba(124,140,255,.1)]'
+                          : 'grid size-8 place-items-center rounded-full border border-[var(--color-line2)] bg-[var(--color-panel)] text-[11px] font-medium text-[var(--color-dim)]'
+                    }
+                    aria-current={sekarang ? 'step' : undefined}
+                  >
+                    {selesai ? <Check size={14} strokeWidth={2.6} aria-hidden="true" /> : index + 1}
+                  </span>
+                  <span
+                    className={
+                      selesai || sekarang
+                        ? 'mt-2 text-[11.5px] font-medium text-[var(--color-ink)]'
+                        : 'mt-2 text-[11.5px] text-[var(--color-dim)]'
+                    }
+                  >
+                    {tahap.label}
+                  </span>
+                  {keterangan[index] ? (
+                    <span className="mt-0.5 max-w-[120px] truncate text-[10px] text-[var(--color-dim)]" title={keterangan[index] ?? undefined}>
+                      {keterangan[index]}
+                    </span>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      </div>
+    </div>
   )
 }

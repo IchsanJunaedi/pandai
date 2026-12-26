@@ -34,7 +34,7 @@ BAGIAN=[
 ("GET","/api/notifikasi","Pesan yang dikirim sistem, termasuk pertanyaan yang diteruskan AI."),("POST","/api/notifikasi/{id}/balas","Balas pertanyaan customer. Terkirim lewat WhatsApp."),
 ("GET","/api/log-agen","Catatan setiap tool yang dipanggil AI."),("GET","/api/log-admin","Log aktivitas admin, terbaru dulu. Bisa disaring menurut tanggal, admin, dan tindakan."),("GET","/api/ringkasan","Angka untuk beranda: semua yang sedang menunggu admin."),("GET","/api/rekap","Rekap harian. Tanpa tanggal berarti hari ini.")]),
 ("9. Supir",[
-("GET","/api/supir/tugas","Tugas kirim milik supir yang login."),("POST","/api/supir/tugas/{id}/berangkat","Tandai berangkat."),
+("GET","/api/supir/tugas","Tugas kirim milik supir yang login."),("POST","/api/supir/tugas/{id}/berangkat","Tandai berangkat. Customer dikabari, dengan perkiraan jam tiba kalau tempatnya dikenali."),
 ("POST","/api/supir/tugas/{id}/bukti","Unggah foto bukti. JPG, PNG, atau WEBP, maksimal 5 MB."),("POST","/api/supir/tugas/{id}/gagal","Laporkan kiriman gagal, dengan alasan.")]),
 ("10. Simulasi dan sistem",[
 ("POST","/api/simulasi/chat","Berpura-pura menjadi customer. Mati kalau WA_MODE=fonnte atau server punya alamat https."),("POST","/api/simulasi/foto","Mengirim foto sebagai customer. Mati kalau WA_MODE=fonnte atau server punya alamat https."),
@@ -166,9 +166,12 @@ FR = [
 ("FR-41", "Admin", "Mengatur tarif ongkir: tarif dasar dan tarif per kg.",
  "Tarif baru dipakai draf berikutnya. Ongkir pesanan yang ringkasannya sudah dikirim tidak berubah sendiri. Setiap perubahan tercatat.", UJI,
  "app/orders/service.py, app/api/toko.py", "test_tarif_ongkir_diatur_admin, test_tarif_ongkir_menolak_isian_salah"),
-("FR-42", "Admin", "Melihat log aktivitas admin.",
+("FR-43", "Admin", "Melihat log aktivitas admin.",
  "Login, logout, dan setiap tindakan yang mengubah data tampil satu baris dengan pelaku, waktu, dan rinciannya. Log tidak bisa diubah lewat API.", UJI,
  "app/api/log_admin.py, app/audit.py", "test_semua_tindakan_admin_tercatat_satu_baris, test_hanya_tindakan_admin_dan_hanya_untuk_admin"),
+("FR-44", "Pelanggan", "Mendapat perkiraan jam tiba saat supir berangkat.",
+ "Rentang jam dihitung dari jarak toko ke desa atau kecamatan tujuan di Jabodetabek. Kalau tempatnya tidak dikenal atau meragukan, pesan terkirim tanpa jam.", UJI,
+ "app/delivery/estimasi.py, app/delivery/service.py, app/api/supir.py", "test_pesan_saat_supir_berangkat, test_mengenali_tempat_atau_diam, test_yang_keluar_hanya_titik"),
 ]
 
 # Kolom id dan created_at ada di semua tabel (kecuali schema_migrations) dan dijelaskan sekali di Bab 5.
@@ -182,7 +185,7 @@ KAMUS = [
 ("orders", "Pesanan dari WhatsApp maupun kasir.", {"customer_id": "Pemesan; kosong hanya untuk kasir.", "sumber": "whatsapp atau kasir.", "status": "Lihat Bab 3.", "metode_bayar": "transfer, bon, atau toko.", "pengambilan": "antar atau ambil.", "alamat": "Wajib untuk antar.", "ongkir": "Ongkos kirim.", "total": "Barang ditambah ongkir, belum termasuk kode unik.", "kode_unik": "1 sampai 999, pembeda nominal transfer.", "batas_waktu": "Batas status yang sedang berjalan.", "pengingat_dikirim": "Pengingat untuk batas ini sudah dikirim.", "perlu_cek_mutasi": "Lewat batas bayar, admin perlu memeriksa rekening.", "alasan_batal": "Alasan pembatalan.", "ringkasan_dikirim_pada": "Syarat persetujuan pelanggan.", "dikonfirmasi_pada": "Waktu pelanggan menyetujui.", "disetujui_pada": "Waktu admin menyetujui; harga terkunci.", "siap_pada": "Hitungan fisik sudah dinyatakan sesuai.", "selesai_pada": "Waktu selesai.", "tanya_batal_pada": "Kapan kepastian batal ditanyakan."}),
 ("order_items", "Isi pesanan. Satu produk satu baris per pesanan.", {"order_id": "Pesanan.", "product_id": "Produk.", "jumlah": "Jumlah dipesan.", "harga_satuan": "Harga saat dipesan."}),
 ("payments", "Pembayaran, paling banyak satu per pesanan.", {"order_id": "Pesanan.", "nominal": "Yang ditagih, termasuk kode unik.", "nominal_masuk": "Yang benar-benar diterima.", "status": "menunggu, bukti_masuk, lunas, ditolak, atau refund.", "bukti_path": "Lokasi foto bukti.", "ref_mutasi": "Referensi mutasi, tidak boleh kembar.", "diverifikasi_oleh": "Admin yang memeriksa.", "lunas_pada": "Waktu lunas.", "refund_pada": "Waktu refund dicatat.", "catatan": "Catatan admin.", "link_hash": "Hash token tautan unggah.", "link_kedaluwarsa": "Batas berlaku tautan.", "link_percobaan": "Jumlah percobaan unggah."}),
-("deliveries", "Tugas kirim. Satu pesanan hanya punya satu tugas aktif.", {"order_id": "Pesanan.", "supir_id": "Supir.", "jadwal": "Jadwal kirim.", "status": "dijadwalkan, dikirim, bukti_masuk, gagal, diterima, atau batal.", "foto_path": "Lokasi foto bukti kirim.", "catatan_gagal": "Alasan gagal.", "replacement_id": "Terisi kalau kiriman ini barang pengganti."}),
+("deliveries", "Tugas kirim. Satu pesanan hanya punya satu tugas aktif.", {"order_id": "Pesanan.", "supir_id": "Supir.", "jadwal": "Jadwal kirim.", "status": "dijadwalkan, dikirim, bukti_masuk, gagal, diterima, atau batal.", "foto_path": "Lokasi foto bukti kirim.", "catatan_gagal": "Alasan gagal.", "tiba_dari": "Awal perkiraan jam tiba; kosong kalau tempatnya tidak dikenal.", "tiba_sampai": "Akhir perkiraan jam tiba.", "replacement_id": "Terisi kalau kiriman ini barang pengganti."}),
 ("tarif_ongkir", "Riwayat tarif ongkir dari admin. Yang berlaku baris terakhir; kosong berarti tarif di config_toko.toml.", {"dasar": "Tarif per kiriman.", "per_kg": "Tarif per kg barang.", "user_id": "Admin yang mengubah."}),
 ("debts", "Bon (utang) pelanggan, satu per pesanan.", {"customer_id": "Pelanggan.", "order_id": "Pesanan.", "jumlah": "Utang awal.", "sisa": "Sisa utang.", "jatuh_tempo": "Tanggal jatuh tempo."}),
 ("debt_payments", "Pembayaran bon.", {"debt_id": "Bon.", "jumlah": "Nominal dibayar.", "user_id": "Admin pencatat."}),

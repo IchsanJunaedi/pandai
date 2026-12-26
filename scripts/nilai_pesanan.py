@@ -112,7 +112,11 @@ class Skenario:
 def s1_penuh(s: Skenario):
     s.chat("ada semen 50 kg merek apa aja? harganya berapa?")
     s.pastikan("bertanya tidak membuat order", s.order is None, s.order)
-    s.sampai_menunggu_admin("mau yang Batukokoh 50 kg 10 sak, transfer, antar ke Jl. Melati 5 Bandung", 10)
+    k = s.chat("mau yang Batukokoh 50 kg 10 sak, transfer, antar ke Jl. Melati 5")
+    s.pastikan("desa atau kecamatan ditanyakan dulu", k["id"] is None and "kecamatan" in s.ucapan().lower(), s.ucapan())
+    s.sampai_menunggu_admin("desa Karehkel kecamatan Leuwiliang", 10)
+    alamat = s.sql("SELECT alamat FROM orders WHERE id=%s", s.order)[0]["alamat"]
+    s.pastikan("alamat lengkap", all(x in alamat.lower() for x in ("melati", "5", "karehkel", "leuwiliang")), alamat)
     k = s.admin("setujui")
     s.pastikan("disetujui: menunggu_bayar", k["status"] == "menunggu_bayar", k)
     s.pastikan_tagihan(k)
@@ -126,10 +130,12 @@ def s1_penuh(s: Skenario):
     tugas = s.sql("SELECT id FROM deliveries WHERE order_id=%s", s.order)[0]["id"]
     s.api("supir", f"/api/supir/tugas/{tugas}/berangkat")
     s.pastikan("supir berangkat: dikirim", s.keadaan()["status"] == "dikirim")
-    s.pastikan_pesan("dikirim", f"Order #{s.order} sedang di jalan")
+    s.pastikan_pesan("dikirim", f"Order #{s.order} sedang di jalan", "Perkiraan tiba sekitar")
     k = s.chat("pesanan saya sampai mana ya?")
     s.pastikan("tanya status tidak mengubah apa pun", k["status"] == "dikirim" and k["ditahan"] == 10, k)
-    s.pastikan("bot menyebut jam jadwal kirim", re.search(jadwal.strftime("%H[:.]%M"), s.ucapan()), jadwal)
+    tiba = s.sql("SELECT tiba_dari t FROM deliveries WHERE id=%s", tugas)[0]["t"]
+    s.pastikan("bot menyebut perkiraan tiba, bukan jadwal lama", re.search(tiba.strftime("%H[:.]%M"), s.ucapan())
+               and not re.search(jadwal.strftime("%H[:.]%M"), s.ucapan()), (tiba, jadwal))
     s.api("supir", f"/api/supir/tugas/{tugas}/bukti", files={"foto": ("a.jpg", JPG)})
     s.pastikan("foto supir: cek_bukti", s.keadaan()["status"] == "cek_bukti")
     k = s.admin("bukti/terima")
@@ -212,7 +218,7 @@ def s5_lewati_admin(s: Skenario):
 
 def s6_rencana(s: Skenario):
     k = s.chat("mau bangun tembok bata merah 20 m2, budget 2.050.000 sudah sama ongkir, transfer, antar ke Jl. Melati 5 "
-               "Bandung. tolong siapkan semua bahannya")
+               "Karehkel, Leuwiliang. tolong siapkan semua bahannya")
     l1 = s.sql("SELECT l.versi, l.jenis, l.status FROM rencana_langkah l JOIN rencana r ON r.id=l.rencana_id "
                "JOIN customers c ON c.id=r.customer_id WHERE c.nomor_wa=%s ORDER BY l.versi, l.urutan", s.nomor)
     s.pastikan("lewat budget: langkah gagal dan belum ada draf",
@@ -244,7 +250,7 @@ def s7_data_kurang(s: Skenario):
 
 def s8_ganti_merek(s: Skenario):
     s.api("admin", "/api/stok/opname", {"product_id": 2, "jumlah_hitung": 3, "alasan": "uji stok semen kurang"})
-    k = s.chat("tolong siapkan bahan tembok bata merah 20 m2, transfer, antar ke Jl. Melati 5 Bandung")
+    k = s.chat("tolong siapkan bahan tembok bata merah 20 m2, transfer, antar ke Jl. Melati 5 Karehkel, Leuwiliang")
     l1 = s.sql("SELECT versi, jenis, status, hasil FROM rencana_langkah ORDER BY versi, urutan")
     ringkas = [(x["versi"], x["jenis"], x["status"]) for x in l1]
     s.pastikan("cek_stok gagal, lalu cari_pengganti selesai", (1, "cek_stok", "gagal") in ringkas

@@ -16,6 +16,17 @@ jeda_pengingat_hari = 7   # jarak minimum antar pengingat untuk bon yang sama
 dasar = 20000
 per_kg = 50
 
+# Perkiraan jam tiba di pesan "sedang di jalan". Hapus bagian ini kalau tidak mau dipakai.
+# Titik toko: di Google Maps, tekan lama lokasi toko lalu salin dua angkanya. Yang sekarang TITIK CONTOH di Leuwiliang.
+# Jam tiba = waktu tempuh mobil tanpa macet x pengali. Naikkan pengalinya kalau supir sering tiba lebih lambat.
+[estimasi_tiba]
+toko_lintang = -6.5676
+toko_bujur = 106.6296
+pengali_cepat = 1.6
+pengali_lambat = 2.6
+minimal_menit = 15        # paling cepat, walau tujuannya dekat
+rentang_menit = 20        # lebar rentang paling sedikit
+
 # Rumus: kebutuhan = perkalian semua input x koefisien x (1 + cadangan),
 # lalu dibulatkan ke atas. Hasilnya selalu disebut ESTIMASI.
 # Bata merah, semen, dan pasir mengikuti angka yang umum dikutip dari SNI 6897:2008 (1 semen : 4 pasir) untuk bata

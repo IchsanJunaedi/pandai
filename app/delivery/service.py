@@ -1,6 +1,7 @@
 """Menyiapkan barang, tugas supir, dan pemeriksaan bukti."""
 from app.audit import catat
 from app.config import ZONA
+from app.delivery import estimasi
 from app.galat import Galat, tidak_ada
 from app.orders.service import batalkan
 from app.orders.status import ambil, pindah, wajib_status
@@ -76,11 +77,24 @@ def _pindah(conn, o: dict, d: dict, ke: str, supir_id: int) -> None:
         pindah(conn, o, ke, f"user:{supir_id}")
 
 
-def berangkat(conn, supir_id: int, delivery_id: int) -> dict:
+def tujuan_sendirian(conn, supir_id: int, delivery_id: int) -> str | None:
+    """Alamat tugas ini, atau None kalau supir masih membawa kiriman lain: jam tibanya tidak bisa diperkirakan."""
+    r = conn.execute(
+        "SELECT coalesce(r.alamat, o.alamat) AS alamat FROM deliveries d JOIN orders o ON o.id=d.order_id "
+        "LEFT JOIN replacements r ON r.id=d.replacement_id WHERE d.id=%s AND d.supir_id=%s AND d.status='dijadwalkan' "
+        "AND NOT EXISTS (SELECT 1 FROM deliveries x WHERE x.supir_id=d.supir_id AND x.status='dikirim')",
+        (delivery_id, supir_id)).fetchone()
+    return r and r["alamat"]
+
+
+def berangkat(conn, supir_id: int, delivery_id: int, tiba=None) -> dict:
+    """tiba: rentang jam dari estimasi.hitung(), dihitung pemanggil sebelum transaksi ini."""
     o, d = _tugas(conn, supir_id, delivery_id, "dijadwalkan")
     _pindah(conn, o, d, "dikirim", supir_id)
     sebut = _sebut(d)
-    notifikasi.ke_customer(conn, o["customer_id"], "dikirim", f"{sebut[0].upper()}{sebut[1:]} sedang di jalan.", ("order", o["id"]))
+    notifikasi.ke_customer(conn, o["customer_id"], "dikirim",
+                           f"{sebut[0].upper()}{sebut[1:]} sedang di jalan.{estimasi.kalimat(tiba)}", ("order", o["id"]))
+    conn.execute("UPDATE deliveries SET tiba_dari=%s, tiba_sampai=%s WHERE id=%s", (*(tiba or (None, None)), delivery_id))
     return _ubah(conn, delivery_id, "dikirim")
 
 

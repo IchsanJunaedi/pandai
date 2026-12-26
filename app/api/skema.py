@@ -296,6 +296,8 @@ class Pengiriman(BaseModel):
     status: str
     foto_path: str | None
     catatan_gagal: str | None
+    tiba_dari: datetime | None = Field(description="Awal perkiraan jam tiba, dihitung saat supir berangkat. Bisa null")
+    tiba_sampai: datetime | None = Field(description="Akhir perkiraan jam tiba")
 
 
 class Riwayat(BaseModel):

@@ -262,11 +262,11 @@ export default function DashboardPage() {
                       <stop offset="100%" stopColor="#7c8cff" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.06)" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--surface-hover)" vertical={false} />
                   <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#8f95a5' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: '#8f95a5' }} axisLine={false} tickLine={false} tickFormatter={(v) => angka(Number(v) / 1000) + 'rb'} />
                   <Tooltip
-                    contentStyle={{ background: '#14161b', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, fontSize: 12 }}
+                    contentStyle={{ background: 'var(--color-panel)', border: '1px solid var(--color-line2)', borderRadius: 12, fontSize: 12 }}
                     formatter={(value) => rupiah(Number(value))}
                   />
                   <Area type="monotone" dataKey="whatsapp" name="WhatsApp" stroke="#7c8cff" fill="url(#gradWhatsapp)" strokeWidth={2} />
@@ -297,7 +297,7 @@ export default function DashboardPage() {
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{ background: '#14161b', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, fontSize: 12 }}
+                      contentStyle={{ background: 'var(--color-panel)', border: '1px solid var(--color-line2)', borderRadius: 12, fontSize: 12 }}
                       formatter={(value) => rupiah(Number(value))}
                     />
                   </PieChart>

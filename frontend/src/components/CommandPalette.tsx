@@ -200,7 +200,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-[80] overflow-y-auto bg-[rgba(0,0,0,.64)] px-4 pt-[10vh] pb-8 backdrop-blur-sm"
+      className="fixed inset-0 z-[80] overflow-y-auto bg-[var(--overlay-bg)] px-4 pt-[10vh] pb-8 backdrop-blur-sm"
       onMouseDown={onClose}
       role="presentation"
     >
@@ -261,7 +261,7 @@ export function CommandPalette({
                         className={
                           aktifItem
                             ? 'flex w-full items-center gap-3 rounded-lg border border-[rgba(124,140,255,.22)] bg-[rgba(124,140,255,.12)] px-3 py-2.5 text-left'
-                            : 'flex w-full items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left hover:bg-[rgba(255,255,255,.045)]'
+                            : 'flex w-full items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left hover:bg-[var(--surface-hover)]'
                         }
                         onMouseEnter={() => setAktif(indeksHasil)}
                         onClick={() => pilih(item)}

@@ -145,7 +145,7 @@ function SisaWaktuChip({ target, sekarang }: { target: string | null; sekarang: 
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-        sisa.detik <= 300 ? 'bg-[rgba(240,179,91,.14)] text-[var(--color-amber)]' : 'bg-[rgba(255,255,255,.05)] text-[var(--color-mute)]',
+        sisa.detik <= 300 ? 'bg-[rgba(240,179,91,.14)] text-[var(--color-amber)]' : 'bg-[var(--surface-hover)] text-[var(--color-mute)]',
       )}
     >
       <Clock size={13} aria-hidden="true" /> {sisa.teks}

@@ -121,7 +121,7 @@ docker compose up -d --wait     # PostgreSQL + pgvector di port 5433
 python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 .venv/bin/python -m migrations.jalankan   # buat tabel
-.venv/bin/python -m app.db.seed           # 1 admin, 2 supir, 25 produk contoh
+.venv/bin/python -m app.db.seed           # 1 admin, 2 supir, 120 produk contoh; aman diulang untuk menambah yang baru
 .venv/bin/python -m app.rag.ingest        # masukkan knowledge/ ke pgvector
 .venv/bin/uvicorn app.main:app --port 8000
 ```

@@ -101,6 +101,7 @@ def test_pengingat_bon_hanya_terkirim_setelah_disetujui(db):
 
 def test_saran_restok(db):
     with db() as c:
+        c.execute("UPDATE stocks SET jumlah_fisik=stok_minimum + 1 WHERE jumlah_fisik <= stok_minimum")  # contoh yang menipis
         c.execute("UPDATE stocks SET jumlah_fisik=5 WHERE product_id=1")
     tugas.pagi(), tugas.pagi()
     with db() as c:

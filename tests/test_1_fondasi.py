@@ -11,14 +11,14 @@ def test_migrasi_hanya_sekali(skema):
 
 
 def test_seed_lengkap_dan_aman_diulang(db):
-    from app.db.seed import seed
+    from app.db.seed import PRODUK, seed
     with db() as c:
         c.execute("UPDATE stocks SET jumlah_fisik = 7 WHERE product_id = 1")
     seed("admin-tes", "supir-tes")
     with db() as c:
         peran = c.execute("SELECT role, count(*) n FROM users GROUP BY role ORDER BY role").fetchall()
         assert [(r["role"], r["n"]) for r in peran] == [("admin", 1), ("supir", 2)]
-        assert c.execute("SELECT count(*) n FROM products").fetchone()["n"] == 25
+        assert c.execute("SELECT count(*) n FROM products").fetchone()["n"] == len(PRODUK)
         assert c.execute("SELECT jumlah_fisik f FROM stocks WHERE product_id=1").fetchone()["f"] == 7
         assert c.execute("SELECT password_hash h FROM users LIMIT 1").fetchone()["h"].startswith("$argon2")
 

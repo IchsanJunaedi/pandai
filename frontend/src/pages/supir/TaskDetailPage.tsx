@@ -245,10 +245,10 @@ export default function TaskDetailPage() {
                 <div
                   className={cn(
                     'mx-auto grid size-8 place-items-center rounded-full border text-xs font-semibold',
-                    aktif && !gagalStep && 'border-[var(--color-lime)] bg-[var(--color-lime)] text-[#0c0d10]',
-                    gagalStep && 'border-[var(--color-coral)] bg-[rgba(255,122,107,.12)] text-[var(--color-coral)]',
+                    aktif && !gagalStep && 'border-[var(--color-lime)] bg-[var(--color-lime)] text-[#090a0c]',
+                    gagalStep && 'border-[var(--color-coral)] bg-[rgba(255,123,123,.12)] text-[var(--color-coral)]',
                     !aktif && !gagalStep && 'border-[var(--color-line2)] text-[var(--color-dim)]',
-                    sekarang && !gagalStep && 'ring-4 ring-[rgba(184,242,109,.12)]',
+                    sekarang && !gagalStep && 'ring-4 ring-[rgba(124,140,255,.12)]',
                   )}
                 >
                   {gagalStep ? <XCircle size={16} /> : aktif ? <Check size={16} /> : index + 1}
@@ -269,7 +269,7 @@ export default function TaskDetailPage() {
       </div>
 
       {gagal ? (
-        <div className="card mb-4 border-[rgba(255,122,107,.25)] p-5">
+        <div className="card mb-4 border-[rgba(255,123,123,.25)] p-5">
           <div className="flex items-start gap-3">
             <AlertTriangle size={20} className="mt-0.5 shrink-0 text-[var(--color-coral)]" />
             <div>
@@ -289,7 +289,7 @@ export default function TaskDetailPage() {
       {tugas.status === 'dijadwalkan' ? (
         <section className="card-solid p-5 md:p-6">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[rgba(184,242,109,.12)] text-[var(--color-lime)]">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[rgba(124,140,255,.12)] text-[var(--color-lime)]">
               <PackageCheck size={20} />
             </span>
             <div>
@@ -311,7 +311,7 @@ export default function TaskDetailPage() {
       {tugas.status === 'dikirim' ? (
         <section className="card-solid p-5 md:p-6">
           <div className="mb-5 flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[rgba(124,200,255,.12)] text-[var(--color-sky)]">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[rgba(112,196,255,.12)] text-[var(--color-sky)]">
               <Truck size={20} />
             </span>
             <div>
@@ -386,8 +386,8 @@ export default function TaskDetailPage() {
               className={cn(
                 'grid size-10 shrink-0 place-items-center rounded-2xl',
                 selesai
-                  ? 'bg-[rgba(184,242,109,.12)] text-[var(--color-lime)]'
-                  : 'bg-[rgba(247,185,85,.12)] text-[var(--color-amber)]',
+                  ? 'bg-[rgba(79,209,161,.12)] text-[var(--color-positive)]'
+                  : 'bg-[rgba(240,179,91,.12)] text-[var(--color-amber)]',
               )}
             >
               {selesai ? <CheckCircle2 size={20} /> : <Clock3 size={20} />}
@@ -509,7 +509,7 @@ export default function TaskDetailPage() {
           </div>
         </div>
         {tugas.replacement_id ? (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(124,200,255,.25)] bg-[rgba(124,200,255,.06)] p-3 text-xs leading-relaxed text-[#a4dbff]">
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(112,196,255,.25)] bg-[rgba(112,196,255,.06)] p-3 text-xs leading-relaxed text-[var(--color-sky)]">
             <ShieldCheck size={14} className="mt-0.5 shrink-0" />
             Ini pengiriman barang pengganti untuk order #{tugas.order_id}. Status order asal tidak berubah.
           </div>

@@ -111,7 +111,7 @@ function LampiranTautan({ path, label }: { path: string; label: string }) {
     return <span className="text-xs text-[var(--color-mute)]">Memuat lampiran...</span>
   }
   if (error || !url) {
-    return <span className="text-xs text-[#ffb0a5]">{error || 'Lampiran tidak tersedia.'}</span>
+    return <span className="text-xs text-[var(--color-coral)]">{error || 'Lampiran tidak tersedia.'}</span>
   }
   return (
     <a href={url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
@@ -534,7 +534,7 @@ export default function NotificationsPage() {
                           <span className="tnum text-[var(--color-ink)]">{n.percobaan}x</span>
                         </span>
                         {n.dibalas_pada ? (
-                          <span className="inline-flex items-center gap-1 text-[var(--color-lime)]">
+                          <span className="inline-flex items-center gap-1 text-[var(--color-positive)]">
                             <Reply size={12} aria-hidden="true" /> Dibalas {tanggalJam(n.dibalas_pada)}
                           </span>
                         ) : null}
@@ -545,7 +545,7 @@ export default function NotificationsPage() {
                       </p>
 
                       {n.galat ? (
-                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.08)] px-3.5 py-2.5 text-xs leading-relaxed text-[#ffb0a5]">
+                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--color-coral)]">
                           <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                           <span>
                             <span className="font-semibold">Galat pengiriman:</span> {n.galat}
@@ -562,7 +562,7 @@ export default function NotificationsPage() {
                             <FileImage
                               path={n.lampiran}
                               alt={`Lampiran notifikasi #${n.id}`}
-                              className="max-h-80 w-full rounded-xl border border-[var(--color-line)] bg-[#0c0d10] object-contain"
+                              className="max-h-80 w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] object-contain"
                             />
                           ) : (
                             <LampiranTautan path={n.lampiran} label="Buka lampiran" />
@@ -581,7 +581,7 @@ export default function NotificationsPage() {
                               <Reply size={14} /> Balas via WhatsApp
                             </button>
                           ) : n.dibalas_pada ? (
-                            <span className="text-xs text-[var(--color-lime)]">
+                            <span className="text-xs text-[var(--color-positive)]">
                               Sudah dibalas pada {tanggalJam(n.dibalas_pada)}
                             </span>
                           ) : null}

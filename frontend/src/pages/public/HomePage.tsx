@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   Brain,
+  Check,
   ClipboardCheck,
   MessageSquare,
   PackageCheck,
   ShieldCheck,
+  Sparkles,
   Truck,
   Wallet,
 } from 'lucide-react'
@@ -40,25 +42,26 @@ const FITUR = [
 ]
 
 export function HomePage() {
-  const sehat = useAsyncData<Sehat>(() => apiRequest<Sehat>('/sehat', { auth: false }), [])
+  const sehat = useAsyncData<Sehat>(() => apiRequest<Sehat>('/sehat', { auth: false, root: true }), [])
 
   return (
     <div>
       <section className="relative overflow-hidden border-b border-[var(--color-line)]">
-        <div className="pointer-events-none absolute inset-0 dot-grid opacity-40" />
-        <div className="pointer-events-none absolute -right-40 -top-40 size-[560px] rounded-full bg-[var(--color-lime)]/8 blur-3xl" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:px-6 md:py-24 lg:grid-cols-[1.1fr_.9fr]">
+        <div className="pointer-events-none absolute inset-0 dot-grid opacity-35" />
+        <div className="pointer-events-none absolute -left-32 top-16 size-[420px] rounded-full bg-[rgba(124,140,255,.13)] blur-3xl" />
+        <div className="pointer-events-none absolute -right-28 top-0 size-[520px] rounded-full bg-[rgba(124,140,255,.13)] blur-3xl" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 md:px-6 md:py-20 lg:grid-cols-[1.04fr_.96fr] lg:gap-10">
           <div className="rise">
-            <div className="eyebrow mb-5 flex items-center gap-2">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.04)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-mute)] shadow-[0_8px_24px_-18px_rgba(0,0,0,.6)] backdrop-blur">
               <span className="size-1.5 rounded-full bg-[var(--color-lime)] pulse-dot" />
               Agen AI niaga digital · toko material
             </div>
-            <h1 className="display text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--color-ink)] md:text-6xl">
+            <h1 className="hero-title text-[42px] text-[var(--color-ink)] sm:text-6xl lg:text-[74px]">
               AI menyiapkan.
               <br />
               <span className="text-[var(--color-lime)]">Manusia memutuskan.</span>
             </h1>
-            <p className="mt-6 max-w-lg text-base leading-relaxed text-[var(--color-mute)]">
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-[var(--color-mute)] md:text-[17px]">
               PANDAI melayani pelanggan toko material lewat WhatsApp: menjawab dari data toko, menyusun draf pesanan,
               menghitung bahan, lalu meneruskan keputusan penting ke admin.
             </p>
@@ -82,74 +85,104 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="card-solid relative overflow-hidden p-6 md:p-7">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <div>
-                <div className="eyebrow mb-1">Alur utama</div>
-                <div className="display text-xl font-semibold">Dari chat sampai selesai</div>
+          <div className="iso-stage rise p-3 md:p-4">
+            <div className="pointer-events-none absolute -inset-x-8 bottom-0 h-36 pixel-floor opacity-45" />
+            <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[rgba(124,140,255,.16)] blur-2xl" />
+            <div className="relative">
+              <div className="mb-3 flex items-center justify-between gap-3 px-1.5">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.05)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--color-ink)] backdrop-blur">
+                  <Sparkles size={13} className="text-[var(--color-lime)]" /> Alur kerja PANDAI
+                </span>
+                <span className="mono rounded-full bg-[rgba(255,255,255,.08)] px-2.5 py-1 text-[10.5px] text-[var(--color-ink)]">
+                  3 tahap
+                </span>
               </div>
-              <span className="grid size-11 place-items-center rounded-2xl bg-[var(--color-lime)] text-[#0c0d10]">
-                <PackageCheck size={21} />
-              </span>
-            </div>
-            <div className="space-y-3">
-              {ALUR.map((item, index) => (
-                <div key={item.judul} className="flex gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--color-line2)] text-[var(--color-lime)]">
-                    <item.icon size={17} />
-                  </span>
+              <div className="rounded-[22px] border border-[var(--color-line2)] bg-[var(--color-panel)] p-5 shadow-[0_26px_60px_-34px_rgba(0,0,0,.65)] md:p-6">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm font-semibold">
-                      <span className="mono mr-2 text-xs text-[var(--color-dim)]">0{index + 1}</span>
-                      {item.judul}
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--color-mute)]">{item.teks}</p>
+                    <div className="eyebrow mb-1">Alur utama</div>
+                    <div className="display text-[22px] font-semibold tracking-[-0.04em]">Dari chat sampai selesai</div>
                   </div>
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-lime)] text-[#090a0c]">
+                    <PackageCheck size={21} />
+                  </span>
                 </div>
-              ))}
+                <div className="mt-5 space-y-2.5">
+                  {ALUR.map((item, index) => (
+                    <div
+                      key={item.judul}
+                      className="flex gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3.5 transition-colors hover:bg-[var(--color-panel3)]"
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
+                        <item.icon size={17} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-baseline gap-2 text-sm font-semibold">
+                          <span className="mono text-[10.5px] text-[var(--color-dim)]">0{index + 1}</span>
+                          {item.judul}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-[var(--color-mute)]">{item.teks}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 flex items-center gap-2 rounded-xl bg-[rgba(79,209,161,.08)] px-3 py-2.5 text-xs font-medium text-[var(--color-positive)]">
+                  <Check size={14} />
+                  Keputusan penting tetap di tangan admin.
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-20">
-        <div className="mb-8 max-w-2xl">
-          <div className="eyebrow mb-2">Yang sudah berjalan di backend</div>
-          <h2 className="display text-3xl font-semibold tracking-tight md:text-4xl">Satu sistem, tiga peran.</h2>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--color-mute)]">
+        <div className="mb-9 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="max-w-2xl">
+            <div className="eyebrow mb-2">Yang sudah berjalan di backend</div>
+            <h2 className="hero-title text-4xl md:text-5xl">Satu sistem, tiga peran.</h2>
+          </div>
+          <p className="max-w-md text-sm leading-relaxed text-[var(--color-mute)]">
             Pelanggan memakai WhatsApp, admin memakai dashboard ini, dan supir mendapat antrean tugas dari ponsel.
             Semua membaca sumber data yang sama.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          {FITUR.map((item) => (
-            <article key={item.judul} className="card p-5">
-              <span className="grid size-10 place-items-center rounded-2xl bg-[rgba(184,242,109,.1)] text-[var(--color-lime)]">
-                <item.icon size={19} />
-              </span>
-              <h3 className="display mt-4 text-lg font-semibold">{item.judul}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-mute)]">{item.teks}</p>
+          {FITUR.map((item, index) => (
+            <article key={item.judul} className="card card-hover p-5 md:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <span className="grid size-10 place-items-center rounded-2xl bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
+                  <item.icon size={19} />
+                </span>
+                <span className="mono text-[11px] text-[var(--color-dim)]">0{index + 1}</span>
+              </div>
+              <h3 className="display mt-5 text-xl font-semibold tracking-[-0.04em]">{item.judul}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--color-mute)]">{item.teks}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="border-y border-[var(--color-line)] bg-[var(--color-panel)]/45">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-5 px-4 py-10 md:flex-row md:items-center md:px-6">
-          <div>
-            <div className="eyebrow mb-2">Untuk pengelola toko</div>
-            <h2 className="display text-2xl font-semibold">Masuk untuk melihat antrean nyata.</h2>
-            <p className="mt-1.5 text-sm text-[var(--color-mute)]">
-              Kredensial mengikuti <code>ADMIN_PASSWORD</code> dan <code>SUPIR_PASSWORD</code> yang dipakai saat seed backend.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/login" className="btn btn-primary">
-              Masuk admin / supir <ArrowRight size={16} />
-            </Link>
-            <Link to="/chat" className="btn btn-outline">
-              Simulasi pelanggan
-            </Link>
+      <section className="mx-auto max-w-6xl px-4 pb-4 md:px-6">
+        <div className="relative overflow-hidden rounded-[20px] border border-[var(--color-line)] bg-[var(--color-panel2)] px-6 py-8 text-white shadow-[0_34px_70px_-42px_rgba(0,0,0,.9)] md:px-10 md:py-10">
+          <div className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-[rgba(124,140,255,.38)] blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 left-1/3 size-56 rounded-full bg-[rgba(79,209,161,.25)] blur-3xl" />
+          <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+            <div className="max-w-xl">
+              <div className="eyebrow mb-2 text-white/55">Untuk pengelola toko</div>
+              <h2 className="hero-title text-3xl md:text-[38px]">Masuk untuk melihat antrean nyata.</h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-white/65">
+                Kredensial mengikuti <code>ADMIN_PASSWORD</code> dan <code>SUPIR_PASSWORD</code> yang dipakai saat seed backend.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/login" className="btn btn-primary">
+                Masuk admin / supir <ArrowRight size={16} />
+              </Link>
+              <Link to="/chat" className="btn border border-[var(--color-line2)] text-[var(--color-ink)] hover:bg-[rgba(255,255,255,.06)]">
+                Simulasi pelanggan
+              </Link>
+            </div>
           </div>
         </div>
       </section>

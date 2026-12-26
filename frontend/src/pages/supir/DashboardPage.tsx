@@ -152,7 +152,7 @@ export default function DashboardPage() {
       {prioritasTugas ? (
         <section
           className="card-solid relative mt-5 overflow-hidden p-5 md:p-6"
-          style={{ background: 'radial-gradient(circle at 92% 15%, rgba(184,242,109,.16), transparent 38%), var(--color-panel)' }}
+          style={{ background: 'radial-gradient(circle at 92% 15%, rgba(124,140,255,.16), transparent 38%), var(--color-panel)' }}
         >
           <div className="eyebrow mb-2 flex items-center gap-2 text-[var(--color-lime)]">
             <span className="pulse-dot size-1.5 rounded-full bg-[var(--color-lime)]" />
@@ -298,7 +298,7 @@ export default function DashboardPage() {
                     <Clock3 size={14} /> Menunggu verifikasi admin
                   </span>
                 ) : task.status === 'diterima' ? (
-                  <span className="flex items-center gap-1.5 text-xs text-[var(--color-lime)]">
+                  <span className="flex items-center gap-1.5 text-xs text-[var(--color-positive)]">
                     <CheckCircle2 size={14} /> Pengantaran selesai
                   </span>
                 ) : (

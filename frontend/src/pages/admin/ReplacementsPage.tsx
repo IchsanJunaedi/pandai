@@ -726,12 +726,12 @@ export default function ReplacementsPage() {
                 </div>
 
                 {p.status === 'selesai' && p.selesai_pada ? (
-                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-[rgba(184,242,109,.2)] bg-[rgba(184,242,109,.07)] px-3 py-2 text-xs text-[#d6ff9c]">
+                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-[rgba(79,209,161,.22)] bg-[rgba(79,209,161,.08)] px-3 py-2 text-xs text-[var(--color-positive)]">
                     <Check size={14} /> Selesai pada {tanggalJam(p.selesai_pada)}
                   </div>
                 ) : null}
                 {p.status === 'batal' && p.alasan_batal ? (
-                  <div className="mt-3 rounded-xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.08)] px-3 py-2 text-xs text-[#ffb0a5]">
+                  <div className="mt-3 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] px-3 py-2 text-xs text-[var(--color-coral)]">
                     Alasan batal: {p.alasan_batal}
                   </div>
                 ) : null}
@@ -772,10 +772,10 @@ export default function ReplacementsPage() {
                                 {qtyFmt(item.jumlah)}{' '}
                                 <span className="text-xs text-[var(--color-mute)]">{item.satuan}</span>
                               </td>
-                              <td className="tnum px-3 py-2.5 text-right align-top whitespace-nowrap text-[#c9f78b]">
+                              <td className="tnum px-3 py-2.5 text-right align-top whitespace-nowrap text-[var(--color-positive)]">
                                 {qtyFmt(item.kembali_layak)}
                               </td>
-                              <td className="tnum px-3 py-2.5 text-right align-top whitespace-nowrap text-[#ff9c90]">
+                              <td className="tnum px-3 py-2.5 text-right align-top whitespace-nowrap text-[var(--color-coral)]">
                                 {qtyFmt(item.kembali_rusak)}
                               </td>
                               <td className="tnum px-3 py-2.5 text-right align-top whitespace-nowrap">
@@ -831,7 +831,7 @@ export default function ReplacementsPage() {
                             ) : null}
                           </div>
                           {d.catatan_gagal ? (
-                            <div className="mt-2 rounded-lg border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.08)] px-3 py-2 text-xs text-[#ffb0a5]">
+                            <div className="mt-2 rounded-lg border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] px-3 py-2 text-xs text-[var(--color-coral)]">
                               Catatan gagal: {d.catatan_gagal}
                             </div>
                           ) : null}
@@ -853,7 +853,7 @@ export default function ReplacementsPage() {
                 {p.status === 'diproses' ? (
                   <div className="mt-4 border-t border-[var(--color-line)] pt-4">
                     {buktiMasuk ? (
-                      <p className="mb-3 flex items-start gap-1.5 rounded-xl border border-[rgba(247,185,85,.24)] bg-[rgba(247,185,85,.07)] px-3 py-2 text-xs text-[#ffd18a]">
+                      <p className="mb-3 flex items-start gap-1.5 rounded-xl border border-[rgba(240,179,91,.24)] bg-[rgba(240,179,91,.07)] px-3 py-2 text-xs text-[var(--color-amber)]">
                         <Info size={14} className="mt-0.5 shrink-0" />
                         Bukti kirim sudah masuk. Periksa foto bukti, lalu terima atau tolak bukti tersebut.
                       </p>
@@ -1044,7 +1044,7 @@ export default function ReplacementsPage() {
                               <span className="shrink-0 text-xs text-[var(--color-mute)]">{item.satuan}</span>
                             </div>
                             {tidakValid ? (
-                              <p className="mt-1 text-xs text-[#ffb0a5]">
+                              <p className="mt-1 text-xs text-[var(--color-coral)]">
                                 Jumlah harus antara 0 dan {qtyFmt(item.jumlah)} {item.satuan}.
                               </p>
                             ) : null}
@@ -1161,7 +1161,7 @@ export default function ReplacementsPage() {
                 ))}
               </select>
               {supir.error ? (
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#ffb0a5]">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--color-coral)]">
                   <span>{supir.error}</span>
                   <button
                     type="button"
@@ -1174,7 +1174,7 @@ export default function ReplacementsPage() {
                 </div>
               ) : null}
               {!supir.loading && !supir.error && (supir.data ?? []).length === 0 ? (
-                <p className="mt-1.5 text-xs text-[#ffd18a]">Belum ada supir aktif yang bisa dipilih.</p>
+                <p className="mt-1.5 text-xs text-[var(--color-amber)]">Belum ada supir aktif yang bisa dipilih.</p>
               ) : null}
             </div>
 
@@ -1308,10 +1308,10 @@ export default function ReplacementsPage() {
                       </div>
                       <div className="tnum mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--color-mute)]">
                         <span>
-                          Kembali layak: <span className="text-[#c9f78b]">{qtyFmt(item.kembali_layak)}</span>
+                          Kembali layak: <span className="text-[var(--color-positive)]">{qtyFmt(item.kembali_layak)}</span>
                         </span>
                         <span>
-                          Kembali rusak: <span className="text-[#ff9c90]">{qtyFmt(item.kembali_rusak)}</span>
+                          Kembali rusak: <span className="text-[var(--color-coral)]">{qtyFmt(item.kembali_rusak)}</span>
                         </span>
                       </div>
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -1357,7 +1357,7 @@ export default function ReplacementsPage() {
                         </div>
                       </div>
                       {!hitung.valid ? (
-                        <p className="mt-1.5 text-xs text-[#ffb0a5]">
+                        <p className="mt-1.5 text-xs text-[var(--color-coral)]">
                           Total layak dan rusak tidak boleh melebihi sisa {qtyFmt(hitung.sisa)} {item.satuan}.
                         </p>
                       ) : null}
@@ -1406,7 +1406,7 @@ export default function ReplacementsPage() {
         {tolakError ? <Alert message={tolakError} ok={false} /> : null}
         {tolakTarget ? (
           <form onSubmit={kirimTolak} className="space-y-4" noValidate>
-            <p className="flex items-start gap-2 rounded-xl border border-[rgba(247,185,85,.24)] bg-[rgba(247,185,85,.07)] p-3 text-xs text-[#ffd18a]">
+            <p className="flex items-start gap-2 rounded-xl border border-[rgba(240,179,91,.24)] bg-[rgba(240,179,91,.07)] p-3 text-xs text-[var(--color-amber)]">
               <Info size={15} className="mt-0.5 shrink-0" />
               Bukti akan ditolak dan kiriman ditandai gagal. Setelah itu penggantian dapat dijadwalkan ulang atau
               dibatalkan.
@@ -1456,7 +1456,7 @@ export default function ReplacementsPage() {
           <form onSubmit={kirimBatal} className="space-y-4" noValidate>
             {batalTerakhir &&
             (batalTerakhir.status === 'dikirim' || batalTerakhir.status === 'bukti_masuk') ? (
-              <p className="flex items-start gap-2 rounded-xl border border-[rgba(247,185,85,.24)] bg-[rgba(247,185,85,.07)] p-3 text-xs text-[#ffd18a]">
+              <p className="flex items-start gap-2 rounded-xl border border-[rgba(240,179,91,.24)] bg-[rgba(240,179,91,.07)] p-3 text-xs text-[var(--color-amber)]">
                 <Info size={15} className="mt-0.5 shrink-0" />
                 Kiriman terakhir berstatus {DELIVERY_STATUS[batalTerakhir.status].label}. Backend akan menolak
                 pembatalan bila kiriman masih dalam perjalanan atau menunggu bukti.

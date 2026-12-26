@@ -50,6 +50,7 @@ import type {
   HasilSerah,
   MetodeBayar,
   Nota,
+  Order,
   OrderDetail,
   Pengambilan,
   User,
@@ -400,7 +401,7 @@ export default function TransactionDetailPage() {
 
   async function prosesSetujui() {
     setNotice(null)
-    const hasil = await prosesAksi(() => api.post<OrderDetail>(`/orders/${data.id}/setujui`))
+    const hasil = await prosesAksi(() => api.post<Order>(`/orders/${data.id}/setujui`))
     if (!hasil.ok) {
       setNotice({ teks: hasil.error, ok: false })
       return
@@ -1067,7 +1068,7 @@ export default function TransactionDetailPage() {
           </div>
         </div>
         {data.status === 'disiapkan' && data.pengambilan === 'ambil' && data.siap_pada === null ? (
-          <p className="mt-3 rounded-xl border border-[rgba(247,185,85,.25)] bg-[rgba(247,185,85,.08)] p-3 text-xs text-[#ffd18a]">
+          <p className="mt-3 rounded-xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] p-3 text-xs text-[var(--color-amber)]">
             Lakukan aksi Siapkan dan konfirmasi hitung fisik sebelum menyerahkan barang kepada pelanggan.
           </p>
         ) : null}
@@ -1350,7 +1351,7 @@ export default function TransactionDetailPage() {
                   <span className="inline-flex flex-wrap items-center gap-2">
                     <Clock size={14} aria-hidden="true" />
                     <span>{tanggalJam(data.batas_waktu)}</span>
-                    <span className={batas && batas.detik <= 0 ? 'text-[#ff9c90]' : 'text-[#ffd18a]'}>
+                    <span className={batas && batas.detik <= 0 ? 'text-[var(--color-coral)]' : 'text-[var(--color-amber)]'}>
                       {batas && batas.detik <= 0 ? 'kedaluwarsa' : batas?.teks}
                     </span>
                   </span>
@@ -1569,7 +1570,7 @@ export default function TransactionDetailPage() {
             </div>
             <span className="tnum text-xl font-semibold">{rupiah(ubahTotal)}</span>
           </div>
-          <p className="mt-3 rounded-xl border border-[rgba(124,200,255,.2)] bg-[rgba(124,200,255,.07)] p-3 text-xs leading-relaxed text-[#a4dbff]">
+          <p className="mt-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-xs leading-relaxed text-[var(--color-sky)]">
             Order dikembalikan ke draf setelah diubah. Pelanggan harus mengonfirmasi ulang sebelum pesanan kembali masuk antrean persetujuan.
           </p>
           <div className="mt-5 flex justify-end gap-2">
@@ -1593,7 +1594,7 @@ export default function TransactionDetailPage() {
         <form onSubmit={simpanBatal}>
           {batalError ? <Alert message={batalError} ok={false} /> : null}
           {data.status === 'disiapkan' ? (
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-[rgba(247,185,85,.25)] bg-[rgba(247,185,85,.08)] p-3 text-sm text-[#ffd18a]">
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] p-3 text-sm text-[var(--color-amber)]">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>Stok yang ditahan akan dilepas. Pastikan barang belum diserahkan.</span>
             </div>
@@ -1682,7 +1683,7 @@ export default function TransactionDetailPage() {
               required
             />
             {lunasBeda ? (
-              <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(247,185,85,.25)] bg-[rgba(247,185,85,.08)] p-3 text-sm text-[#ffd18a]">
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] p-3 text-sm text-[var(--color-amber)]">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>
                   Nominal berbeda {rupiah(Math.abs(lunasNominalAngka - payment.nominal))} dari tagihan.
@@ -1766,7 +1767,7 @@ export default function TransactionDetailPage() {
         desc={`Order #${data.id} · ${nama}`}
       >
         {linkError ? <Alert message={linkError} ok={false} /> : null}
-        <div className="flex items-start gap-3 rounded-xl border border-[rgba(124,200,255,.2)] bg-[rgba(124,200,255,.07)] p-3 text-sm text-[#a4dbff]">
+        <div className="flex items-start gap-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-sm text-[var(--color-sky)]">
           <Link2 size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>
             Link upload bukti yang lama akan langsung tidak berlaku. Status dan batas waktu pembayaran tidak berubah.
@@ -1806,7 +1807,7 @@ export default function TransactionDetailPage() {
               </div>
             </div>
             {refundLunas ? (
-              <div className="flex items-start gap-3 rounded-xl border border-[rgba(247,185,85,.25)] bg-[rgba(247,185,85,.08)] p-3 text-sm text-[#ffd18a]">
+              <div className="flex items-start gap-3 rounded-xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] p-3 text-sm text-[var(--color-amber)]">
                 <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>
                   Pembayaran sudah lunas. Refund hanya untuk kesalahan toko dan hanya berlaku untuk order berstatus
@@ -1815,7 +1816,7 @@ export default function TransactionDetailPage() {
               </div>
             ) : (
               <>
-                <div className="flex items-start gap-3 rounded-xl border border-[rgba(124,200,255,.2)] bg-[rgba(124,200,255,.07)] p-3 text-sm text-[#a4dbff]">
+                <div className="flex items-start gap-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-sm text-[var(--color-sky)]">
                   <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <span>Order batal. Isi nominal dan referensi mutasi uang yang telat masuk.</span>
                 </div>
@@ -2049,7 +2050,7 @@ export default function TransactionDetailPage() {
         <form onSubmit={simpanGagal}>
           {gagalError ? <Alert message={gagalError} ok={false} /> : null}
           {latest?.catatan_gagal ? (
-            <div className="mb-4 rounded-xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.09)] p-3 text-sm text-[#ffb0a5]">
+            <div className="mb-4 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.09)] p-3 text-sm text-[var(--color-coral)]">
               Catatan supir: {latest.catatan_gagal}
             </div>
           ) : null}

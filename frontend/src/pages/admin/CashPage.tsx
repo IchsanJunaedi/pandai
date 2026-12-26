@@ -253,7 +253,7 @@ export default function CashPage() {
       <section className="card mb-5 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(184,242,109,.2)] bg-[rgba(184,242,109,.1)] text-[var(--color-lime)]">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
               <Landmark size={19} aria-hidden="true" />
             </span>
             <div>
@@ -533,7 +533,7 @@ export default function CashPage() {
                             <dd
                               className={cn(
                                 'tnum mt-1 text-sm font-semibold',
-                                bon.sisa > 0 ? 'text-[#ffd18a]' : 'text-[#c9f78b]',
+                                bon.sisa > 0 ? 'text-[var(--color-amber)]' : 'text-[var(--color-positive)]',
                               )}
                             >
                               {rupiah(bon.sisa)}

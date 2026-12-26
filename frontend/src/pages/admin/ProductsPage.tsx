@@ -151,8 +151,8 @@ function bacaForm(form: FormProduk): HasilBaca {
 }
 
 function warnaTersedia(p: Product): string {
-  if (p.tersedia <= 0) return 'text-[#ff9c90]'
-  if (p.tersedia < p.stok_minimum) return 'text-[#ffd18a]'
+  if (p.tersedia <= 0) return 'text-[var(--color-coral)]'
+  if (p.tersedia < p.stok_minimum) return 'text-[var(--color-amber)]'
   return ''
 }
 

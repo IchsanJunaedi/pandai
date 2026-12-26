@@ -1,6 +1,7 @@
 import type { Page, Session } from './types'
 
 export const API_BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/+$/, '')
+export const API_ROOT = API_BASE.replace(/\/api$/i, '')
 const KUNCI_SESI = 'pandai.session.v2'
 
 export class ApiError extends Error {
@@ -68,15 +69,16 @@ export function tokenSaatIni(): string | null {
   return tokenMemori
 }
 
-export function apiUrl(path: string): string {
+export function apiUrl(path: string, root = false): string {
   if (/^https?:\/\//i.test(path)) return path
   const bersih = path.startsWith('/') ? path : `/${path}`
-  return `${API_BASE}${bersih}`
+  return `${root ? API_ROOT : API_BASE}${bersih}`
 }
 
 export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown
   auth?: boolean
+  root?: boolean
 }
 
 async function bacaGalat(response: Response): Promise<ApiError> {
@@ -125,7 +127,7 @@ async function siapkanGalat(response: Response, path: string, auth: boolean): Pr
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { body, headers, auth = true, ...rest } = options
+  const { body, headers, auth = true, root = false, ...rest } = options
   const finalHeaders = new Headers(headers)
   finalHeaders.set('Accept', 'application/json')
   beriHeaderAuth(finalHeaders, auth)
@@ -136,7 +138,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     finalHeaders.set('Content-Type', 'application/json')
     finalBody = JSON.stringify(body)
   }
-  const response = await fetch(apiUrl(path), {
+  const response = await fetch(apiUrl(path, root), {
     ...rest,
     headers: finalHeaders,
     body: finalBody,

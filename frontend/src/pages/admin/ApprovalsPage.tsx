@@ -136,7 +136,7 @@ function SisaWaktuChip({ target, sekarang }: { target: string | null; sekarang: 
   const sisa = sisaWaktu(target, sekarang)
   if (sisa.detik <= 0) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,122,107,.14)] px-2.5 py-1 text-xs font-medium text-[#ff9c90]">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,123,123,.14)] px-2.5 py-1 text-xs font-medium text-[var(--color-coral)]">
         <Clock size={13} aria-hidden="true" /> Lewat batas
       </span>
     )
@@ -145,7 +145,7 @@ function SisaWaktuChip({ target, sekarang }: { target: string | null; sekarang: 
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-        sisa.detik <= 300 ? 'bg-[rgba(247,185,85,.14)] text-[#ffd18a]' : 'bg-white/5 text-[var(--color-mute)]',
+        sisa.detik <= 300 ? 'bg-[rgba(240,179,91,.14)] text-[var(--color-amber)]' : 'bg-[rgba(255,255,255,.05)] text-[var(--color-mute)]',
       )}
     >
       <Clock size={13} aria-hidden="true" /> {sisa.teks}
@@ -1086,7 +1086,7 @@ export default function ApprovalsPage() {
                       </div>
 
                       {order.perlu_cek_mutasi ? (
-                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(247,185,85,.25)] bg-[rgba(247,185,85,.08)] p-3 text-sm text-[#ffd18a]">
+                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] p-3 text-sm text-[var(--color-amber)]">
                           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                           <span>Batas waktu lewat. Cocokkan mutasi rekening secara manual.</span>
                         </div>
@@ -1420,7 +1420,7 @@ export default function ApprovalsPage() {
                           </div>
                         </div>
                         {payment ? (
-                          <span className="tnum text-lg font-semibold text-[#ff9c90]">
+                          <span className="tnum text-lg font-semibold text-[var(--color-coral)]">
                             {rupiah(payment.nominal_masuk ?? payment.nominal)}
                           </span>
                         ) : null}
@@ -1626,7 +1626,7 @@ export default function ApprovalsPage() {
               </div>
               <span className="tnum text-xl font-semibold">{rupiah(editSubtotal + editOngkirTampil)}</span>
             </div>
-            <p className="mt-3 rounded-xl border border-[rgba(124,200,255,.2)] bg-[rgba(124,200,255,.07)] p-3 text-xs leading-relaxed text-[#a4dbff]">
+            <p className="mt-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-xs leading-relaxed text-[var(--color-sky)]">
               Order dikembalikan ke draf setelah diubah. Pelanggan harus mengonfirmasi ulang sebelum pesanan kembali masuk antrean persetujuan.
             </p>
             <div className="mt-5 flex justify-end gap-2">
@@ -1724,7 +1724,7 @@ export default function ApprovalsPage() {
               required
             />
             {lunasBeda ? (
-              <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(247,185,85,.25)] bg-[rgba(247,185,85,.08)] p-3 text-sm text-[#ffd18a]">
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] p-3 text-sm text-[var(--color-amber)]">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>
                   Nominal berbeda {rupiah(Math.abs(lunasNominalAngka - lunasTarget.pembayaran.nominal))} dari tagihan.
@@ -1810,7 +1810,7 @@ export default function ApprovalsPage() {
         {linkTarget ? (
           <>
             {linkError ? <Alert message={linkError} ok={false} /> : null}
-            <div className="flex items-start gap-3 rounded-xl border border-[rgba(124,200,255,.2)] bg-[rgba(124,200,255,.07)] p-3 text-sm text-[#a4dbff]">
+            <div className="flex items-start gap-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-sm text-[var(--color-sky)]">
               <Link2 size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>
                 Link upload bukti yang lama akan langsung tidak berlaku. Status dan batas waktu pembayaran tidak berubah.
@@ -1840,7 +1840,7 @@ export default function ApprovalsPage() {
           <form onSubmit={simpanGagal}>
             {gagalError ? <Alert message={gagalError} ok={false} /> : null}
             {deliveryTerakhir(gagalTarget)?.catatan_gagal ? (
-              <div className="mb-4 rounded-xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.09)] p-3 text-sm text-[#ffb0a5]">
+              <div className="mb-4 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.09)] p-3 text-sm text-[var(--color-coral)]">
                 Catatan supir: {deliveryTerakhir(gagalTarget)?.catatan_gagal}
               </div>
             ) : null}
@@ -1952,7 +1952,7 @@ export default function ApprovalsPage() {
               </div>
             </div>
             {refundLunas ? (
-              <div className="flex items-start gap-3 rounded-xl border border-[rgba(247,185,85,.25)] bg-[rgba(247,185,85,.08)] p-3 text-sm text-[#ffd18a]">
+              <div className="flex items-start gap-3 rounded-xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] p-3 text-sm text-[var(--color-amber)]">
                 <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>
                   Pembayaran sudah lunas. Refund hanya untuk kesalahan toko dan hanya berlaku untuk order berstatus
@@ -1961,7 +1961,7 @@ export default function ApprovalsPage() {
               </div>
             ) : (
               <>
-                <div className="flex items-start gap-3 rounded-xl border border-[rgba(124,200,255,.2)] bg-[rgba(124,200,255,.07)] p-3 text-sm text-[#a4dbff]">
+                <div className="flex items-start gap-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-sm text-[var(--color-sky)]">
                   <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <span>Order batal. Isi nominal dan referensi mutasi uang yang telat masuk.</span>
                 </div>

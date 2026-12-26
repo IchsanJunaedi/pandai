@@ -375,7 +375,7 @@ export default function TransactionsPage() {
                     checked={hanyaCekMutasi}
                     onChange={(e) => setHanyaCekMutasi(e.target.checked)}
                   />
-                  <AlertTriangle size={14} className="shrink-0 text-[#ffd18a]" aria-hidden="true" />
+                  <AlertTriangle size={14} className="shrink-0 text-[var(--color-amber)]" aria-hidden="true" />
                   <span>Perlu cek mutasi</span>
                 </label>
               </div>

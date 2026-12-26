@@ -313,7 +313,7 @@ export default function StoreSettingsPage() {
 
               <section className="card mt-5 p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(184,242,109,.2)] bg-[rgba(184,242,109,.1)] text-[var(--color-lime)]">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
                     <Calculator size={19} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
@@ -453,7 +453,7 @@ export default function StoreSettingsPage() {
             <section className="card mt-5 p-5">
               <div className="flex flex-col gap-4 border-b border-[var(--color-line)] pb-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,200,255,.2)] bg-[rgba(124,200,255,.1)] text-[var(--color-sky)]">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.1)] text-[var(--color-sky)]">
                     <Store size={19} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">

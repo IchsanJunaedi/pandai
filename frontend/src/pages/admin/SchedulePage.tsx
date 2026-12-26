@@ -324,7 +324,7 @@ function KartuJadwal({
               size={14}
               className={cn(
                 'mt-0.5 shrink-0',
-                supirNama ? 'text-[var(--color-lime)]' : 'text-[var(--color-amber)]',
+                supirNama ? 'text-[var(--color-positive)]' : 'text-[var(--color-amber)]',
               )}
             />
             <div className="min-w-0">
@@ -355,14 +355,14 @@ function KartuJadwal({
         </div>
 
         {delivery?.catatan_gagal ? (
-          <div className="flex items-start gap-2 rounded-xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.08)] px-3 py-2 text-xs leading-relaxed text-[#ffb0a5]">
+          <div className="flex items-start gap-2 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] px-3 py-2 text-xs leading-relaxed text-[var(--color-coral)]">
             <AlertTriangle size={14} className="mt-0.5 shrink-0" />
             <span>
               <span className="font-semibold">Catatan gagal:</span> {delivery.catatan_gagal}
             </span>
           </div>
         ) : gagal ? (
-          <div className="flex items-start gap-2 rounded-xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.08)] px-3 py-2 text-xs leading-relaxed text-[#ffb0a5]">
+          <div className="flex items-start gap-2 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] px-3 py-2 text-xs leading-relaxed text-[var(--color-coral)]">
             <AlertTriangle size={14} className="mt-0.5 shrink-0" />
             <span>Gagal kirim tanpa catatan.</span>
           </div>
@@ -380,7 +380,7 @@ function KartuJadwal({
                   ? `Foto bukti kirim penggantian #${item.replacement_id}`
                   : `Foto bukti kirim order #${item.order_id}`
               }
-              className="max-h-72 w-full rounded-xl border border-[var(--color-line)] bg-[#0c0d10] object-contain"
+              className="max-h-72 w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] object-contain"
             />
           </div>
         ) : null}
@@ -996,7 +996,7 @@ export default function SchedulePage() {
                 </span>
               </div>
               {target.delivery?.status === 'gagal' && target.delivery.catatan_gagal ? (
-                <div className="mt-2 flex items-start gap-1.5 text-xs text-[#ff9c90]">
+                <div className="mt-2 flex items-start gap-1.5 text-xs text-[var(--color-coral)]">
                   <AlertTriangle size={13} className="mt-0.5 shrink-0" />
                   <span>Gagal sebelumnya: {target.delivery.catatan_gagal}</span>
                 </div>
@@ -1030,7 +1030,7 @@ export default function SchedulePage() {
                 ))}
               </select>
               {daftarSupir.length === 0 ? (
-                <p className="mt-1.5 text-xs text-[#ffd18a]">
+                <p className="mt-1.5 text-xs text-[var(--color-amber)]">
                   Belum ada supir aktif yang bisa dipilih.
                 </p>
               ) : null}

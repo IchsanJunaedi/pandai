@@ -392,7 +392,7 @@ export default function CashierPage() {
 
       <section className="card mb-5 p-4">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(184,242,109,.2)] bg-[rgba(184,242,109,.1)] text-[var(--color-lime)]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
             <Info size={19} aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -403,16 +403,16 @@ export default function CashierPage() {
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-xs text-[var(--color-mute)]">
               <span className="chip">
-                <CheckCircle2 size={13} className="text-[var(--color-lime)]" aria-hidden="true" /> Langsung selesai
+                <CheckCircle2 size={13} className="text-[var(--color-positive)]" aria-hidden="true" /> Langsung selesai
               </span>
               <span className="chip">
-                <Banknote size={13} className="text-[#ffd18a]" aria-hidden="true" /> Bayar di toko
+                <Banknote size={13} className="text-[var(--color-amber)]" aria-hidden="true" /> Bayar di toko
               </span>
               <span className="chip">
-                <Package size={13} className="text-[#a4dbff]" aria-hidden="true" /> Stok fisik dipotong
+                <Package size={13} className="text-[var(--color-sky)]" aria-hidden="true" /> Stok fisik dipotong
               </span>
               <span className="chip">
-                <Receipt size={13} className="text-[#d0bdff]" aria-hidden="true" /> Nota dari backend
+                <Receipt size={13} className="text-[var(--color-violet)]" aria-hidden="true" /> Nota dari backend
               </span>
             </div>
           </div>
@@ -556,9 +556,9 @@ export default function CashierPage() {
                         <span
                           className={
                             habis
-                              ? 'text-[#ff9c90]'
+                              ? 'text-[var(--color-coral)]'
                               : stock < p.stok_minimum
-                                ? 'text-[#ffd18a]'
+                                ? 'text-[var(--color-amber)]'
                                 : 'text-[var(--color-mute)]'
                           }
                         >
@@ -670,7 +670,7 @@ export default function CashierPage() {
                             inputMode={pecahan ? 'decimal' : 'numeric'}
                             className={cn(
                               'input text-center',
-                              draftInvalid && 'border-[rgba(255,122,107,.6)]',
+                              draftInvalid && 'border-[rgba(255,123,123,.6)]',
                             )}
                             value={nilaiInput}
                             onChange={(e) => ubahQtyInput(product, e.target.value)}
@@ -697,7 +697,7 @@ export default function CashierPage() {
                       </span>
                     </div>
                     {draftInvalid ? (
-                      <p id={`qty-error-${product.id}`} className="mt-1.5 text-xs text-[#ff9c90]">
+                      <p id={`qty-error-${product.id}`} className="mt-1.5 text-xs text-[var(--color-coral)]">
                         Jumlah harus{' '}
                         {pecahan ? 'angka positif dengan maksimal 3 angka desimal' : 'berupa bilangan bulat'}.
                       </p>
@@ -748,7 +748,7 @@ export default function CashierPage() {
                   Masukkan uang tunai yang diterima dari pembeli dalam rupiah bulat.
                 </p>
               ) : uangNilai === null ? (
-                <p className="mt-1.5 text-xs text-[#ff9c90]">
+                <p className="mt-1.5 text-xs text-[var(--color-coral)]">
                   Nominal uang diterima tidak valid. Maksimal Rp1.000.000.000.000.
                 </p>
               ) : items.length === 0 ? (
@@ -756,11 +756,11 @@ export default function CashierPage() {
                   Tambahkan produk untuk menghitung total tagihan.
                 </p>
               ) : uangNilai < total ? (
-                <p className="mt-1.5 text-xs text-[#ffd18a]">
+                <p className="mt-1.5 text-xs text-[var(--color-amber)]">
                   Kurang {rupiah(total - uangNilai)} dari total tagihan.
                 </p>
               ) : (
-                <p className="mt-1.5 text-sm font-medium text-[var(--color-lime)]">
+                <p className="mt-1.5 text-sm font-medium text-[var(--color-positive)]">
                   Kembalian <span className="tnum">{rupiah(kembalian)}</span>
                 </p>
               )}
@@ -868,8 +868,8 @@ export default function CashierPage() {
       >
         {receipt ? (
           <>
-            <div className="mb-4 flex items-center gap-3 rounded-xl border border-[rgba(184,242,109,.22)] bg-[rgba(184,242,109,.08)] p-4">
-              <CheckCircle2 size={24} className="shrink-0 text-[var(--color-lime)]" aria-hidden="true" />
+            <div className="mb-4 flex items-center gap-3 rounded-xl border border-[rgba(79,209,161,.24)] bg-[rgba(79,209,161,.08)] p-4">
+              <CheckCircle2 size={24} className="shrink-0 text-[var(--color-positive)]" aria-hidden="true" />
               <div className="min-w-0">
                 <div className="mono text-lg font-semibold">Order #{receipt.id}</div>
                 <div className="text-xs text-[var(--color-mute)]">
@@ -884,7 +884,7 @@ export default function CashierPage() {
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-[var(--color-mute)]">Kembalian</dt>
-                <dd className="tnum font-semibold text-[var(--color-lime)]">{rupiah(receipt.kembalian)}</dd>
+                <dd className="tnum font-semibold text-[var(--color-positive)]">{rupiah(receipt.kembalian)}</dd>
               </div>
             </dl>
             <div className="mt-4">

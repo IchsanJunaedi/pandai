@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import FOLDER_UPLOAD
+from app.db.seed import PRODUK
 from tests import bantu as b
 
 JPG = b"\xff\xd8\xff\xe0" + b"0" * 100
@@ -116,8 +117,9 @@ def test_path_traversal(api, path):
 
 def test_paginasi_dan_error_seragam(api):
     h = api.masuk("admin")
-    r = api.get("/api/produk?per_halaman=10&halaman=3", headers=h).json()
-    assert (len(r["data"]), r["total"]) == (5, 25)
+    penuh, sisa = divmod(len(PRODUK), 50)
+    r = api.get(f"/api/produk?per_halaman=50&halaman={penuh + 1}", headers=h).json()
+    assert (len(r["data"]), r["total"]) == (sisa, len(PRODUK))
     assert kode(api.get("/api/produk?per_halaman=1000", headers=h)) == (422, "input_tidak_valid")
     assert kode(api.get("/api/orders/999", headers=h)) == (404, "tidak_ditemukan")
     assert kode(api.get("/api/tidak-ada", headers=h)) == (404, "http_error")

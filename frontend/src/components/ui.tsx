@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import type { Tone } from '../lib/types'
@@ -62,11 +63,36 @@ export function Modal({
   children: ReactNode
   wide?: boolean
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    if (!open) return
+    const focusAwal = window.setTimeout(() => dialogRef.current?.focus(), 30)
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current()
+    }
+    const overflowLama = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.clearTimeout(focusAwal)
+      document.body.style.overflow = overflowLama
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
   if (!open) return null
   return (
     <div className="overlay flex items-end justify-center p-0 md:items-center md:p-6" onMouseDown={onClose}>
       <div
-        className={cn('pop card-solid max-h-[92vh] w-full overflow-y-auto scroll-thin shadow-2xl', wide ? 'max-w-3xl' : 'max-w-lg')}
+        ref={dialogRef}
+        tabIndex={-1}
+        className={cn('pop card-solid max-h-[92vh] w-full overflow-y-auto scroll-thin shadow-2xl outline-none', wide ? 'max-w-3xl' : 'max-w-lg')}
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

@@ -11,8 +11,8 @@ import {
   ShoppingCart,
   X,
 } from 'lucide-react'
-import { Alert, Badge, Empty, PageHead, Stat } from '../../components/ui'
-import { getAllPages } from '../../lib/api'
+import { Alert, Badge, Empty, PageHead, Stat, cn } from '../../components/ui'
+import { api, getAllPages } from '../../lib/api'
 import {
   METODE,
   ORDER_STATUS,
@@ -25,14 +25,15 @@ import {
   tanggalJam,
 } from '../../lib/format'
 import { useAsyncData } from '../../lib/hooks'
-import type { CustomerDetail, MetodeBayar, Order, OrderStatus, Pengambilan } from '../../lib/types'
-import { OrderCustomer } from './shared'
+import type { CustomerDetail, MetodeBayar, Order, OrderDetail, OrderStatus, Pengambilan } from '../../lib/types'
+import { DeliveryBadge, OrderCustomer, OrderProgress, PaymentBadge } from './shared'
 
 type FilterStatus = 'semua' | OrderStatus
 type FilterMetode = 'semua' | MetodeBayar
 type FilterPengambilan = 'semua' | Pengambilan
 type FilterSumber = 'semua' | Order['sumber']
 type Rentang = 'semua' | 'hari_ini' | '7h' | '30h'
+type Urutan = 'terbaru' | 'terlama' | 'total_desc' | 'total_asc'
 
 const RENTANG_URUTAN: Rentang[] = ['semua', 'hari_ini', '7h', '30h']
 
@@ -55,6 +56,120 @@ function tanggalSekarang(): Date {
   return new Date()
 }
 
+function OrderDetailPanel({
+  orderId,
+  detail,
+  loading,
+  error,
+  onClose,
+  onReload,
+}: {
+  orderId: number | null
+  detail: OrderDetail | null
+  loading: boolean
+  error: string
+  onClose: () => void
+  onReload: () => void
+}) {
+  if (orderId === null) return null
+  const kirimanTerakhir = detail && detail.pengiriman.length > 0 ? detail.pengiriman[detail.pengiriman.length - 1] : null
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Tutup detail transaksi"
+        className="fixed inset-0 z-40 bg-[rgba(0,0,0,.62)] backdrop-blur-sm xl:hidden"
+        onClick={onClose}
+      />
+      <aside
+        className="card-solid fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto rounded-none border-l border-[var(--color-line)] p-5 xl:static xl:z-auto xl:max-h-[calc(100dvh-7rem)] xl:max-w-none xl:rounded-2xl xl:border xl:shadow-none"
+        aria-label={`Detail cepat order #${orderId}`}
+      >
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <div className="eyebrow mb-1">Detail cepat</div>
+            <h2 className="display text-xl font-semibold">Order #{orderId}</h2>
+          </div>
+          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Tutup detail">
+            <X size={16} />
+          </button>
+        </div>
+        {loading && !detail ? (
+          <div className="flex items-center gap-2 py-10 text-sm text-[var(--color-mute)]">
+            <Loader2 size={16} className="animate-spin" /> Memuat detail order...
+          </div>
+        ) : error && !detail ? (
+          <div>
+            <Alert message={error} ok={false} />
+            <button type="button" className="btn btn-outline btn-sm" onClick={onReload}>
+              <RefreshCw size={14} /> Coba lagi
+            </button>
+          </div>
+        ) : detail ? (
+          <>
+            <OrderCustomer order={detail} customer={detail.customer} />
+            <div className="mt-4">
+              <OrderProgress order={detail} pengiriman={detail.pengiriman} pembayaran={detail.pembayaran} />
+            </div>
+            <div className="mt-4 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3.5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="eyebrow">Barang</span>
+                <span className="text-[11px] text-[var(--color-dim)]">{detail.items.length} jenis</span>
+              </div>
+              <div className="space-y-2">
+                {detail.items.map((item) => (
+                  <div key={`${item.product_id}-${item.harga_satuan}`} className="flex items-start justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{item.nama}</div>
+                      <div className="text-[11px] text-[var(--color-dim)]">{item.merek}</div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="tnum">{item.jumlah} {item.satuan}</div>
+                      <div className="tnum text-[11px] text-[var(--color-mute)]">{rupiah(item.jumlah * item.harga_satuan)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t border-[var(--color-line)] pt-2.5 text-sm font-semibold">
+                <span>Total</span>
+                <span className="tnum">{rupiah(detail.total)}</span>
+              </div>
+            </div>
+            <div className="mt-3 grid gap-2 text-xs">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-line)] px-3 py-2">
+                <span className="text-[var(--color-mute)]">Pembayaran</span>
+                <PaymentBadge payment={detail.pembayaran} />
+              </div>
+              {kirimanTerakhir ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-line)] px-3 py-2">
+                  <span className="text-[var(--color-mute)]">Pengiriman</span>
+                  <DeliveryBadge delivery={kirimanTerakhir} />
+                </div>
+              ) : null}
+              {detail.customer?.nomor_wa ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-line)] px-3 py-2">
+                  <span className="text-[var(--color-mute)]">WhatsApp</span>
+                  <span className="tnum">{detail.customer.nomor_wa}</span>
+                </div>
+              ) : null}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link to={`/admin/transaksi/${detail.id}`} className="btn btn-primary btn-sm">
+                Buka halaman penuh <ChevronRight size={14} />
+              </Link>
+              {detail.customer_id !== null ? (
+                <Link to={`/admin/chat?pelanggan=${detail.customer_id}`} className="btn btn-outline btn-sm">
+                  Chat pelanggan
+                </Link>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+      </aside>
+    </>
+  )
+}
+
 export default function TransactionsPage() {
   const orderSumber = useAsyncData<Order[]>(() => getAllPages<Order>('/orders'), [])
   const pelangganSumber = useAsyncData<CustomerDetail[]>(() => getAllPages<CustomerDetail>('/pelanggan'), [])
@@ -69,6 +184,15 @@ export default function TransactionsPage() {
   const [sumber, setSumber] = useState<FilterSumber>('semua')
   const [rentang, setRentang] = useState<Rentang>('semua')
   const [hanyaCekMutasi, setHanyaCekMutasi] = useState(false)
+  const [urutan, setUrutan] = useState<Urutan>('terbaru')
+  const [rapat, setRapat] = useState(false)
+
+  const paramOrder = Number(searchParams.get('order_id'))
+  const detailOrderId = Number.isInteger(paramOrder) && paramOrder > 0 ? paramOrder : null
+  const detailSumber = useAsyncData<OrderDetail | null>(
+    () => (detailOrderId ? api.get<OrderDetail>(`/orders/${detailOrderId}`) : Promise.resolve(null)),
+    [detailOrderId],
+  )
 
   const orders = useMemo(() => orderSumber.data ?? [], [orderSumber.data])
   const pelanggan = useMemo(() => pelangganSumber.data ?? [], [pelangganSumber.data])
@@ -133,10 +257,16 @@ export default function TransactionsPage() {
         return qAngka.length >= 3 && nomorWa(nomor).includes(qAngka)
       })
       .sort((a, b) => {
+        if (urutan === 'terlama') {
+          const beda = new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          return beda !== 0 ? beda : a.id - b.id
+        }
+        if (urutan === 'total_desc') return b.total - a.total || b.id - a.id
+        if (urutan === 'total_asc') return a.total - b.total || a.id - b.id
         const beda = new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         return beda !== 0 ? beda : b.id - a.id
       })
-  }, [orders, petaPelanggan, cari, status, metode, pengambilan, sumber, kunciRentang, hanyaCekMutasi, filterPelangganId])
+  }, [orders, petaPelanggan, cari, status, metode, pengambilan, sumber, kunciRentang, hanyaCekMutasi, filterPelangganId, urutan])
 
   const memuatAwal =
     (orderSumber.loading && orderSumber.data === null) || (pelangganSumber.loading && pelangganSumber.data === null)
@@ -170,9 +300,32 @@ export default function TransactionsPage() {
     )
   }
 
+  function bukaDetail(id: number) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.set('order_id', String(id))
+        return next
+      },
+      { replace: true },
+    )
+  }
+
+  function tutupDetail() {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('order_id')
+        return next
+      },
+      { replace: true },
+    )
+  }
+
   function muatUlang() {
     orderSumber.reload()
     pelangganSumber.reload()
+    detailSumber.reload()
   }
 
   function reset() {
@@ -381,6 +534,46 @@ export default function TransactionsPage() {
               </div>
             </div>
 
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <div className="w-full sm:w-52">
+                <label className="label" htmlFor="transaksi-urutan">
+                  Urutkan
+                </label>
+                <select
+                  id="transaksi-urutan"
+                  className="input"
+                  value={urutan}
+                  onChange={(e) => setUrutan(e.target.value as Urutan)}
+                >
+                  <option value="terbaru">Terbaru</option>
+                  <option value="terlama">Terlama</option>
+                  <option value="total_desc">Total terbesar</option>
+                  <option value="total_asc">Total terkecil</option>
+                </select>
+              </div>
+              <div>
+                <span className="label">Kepadatan tabel</span>
+                <div className="flex h-[43px] items-center gap-1 rounded-[10px] border border-[var(--color-line2)] bg-[var(--color-panel2)] p-1">
+                  <button
+                    type="button"
+                    className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', rapat ? 'text-[var(--color-mute)] hover:text-[var(--color-ink)]' : 'bg-[var(--color-panel3)] text-[var(--color-ink)]')}
+                    onClick={() => setRapat(false)}
+                    aria-pressed={!rapat}
+                  >
+                    Nyaman
+                  </button>
+                  <button
+                    type="button"
+                    className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', rapat ? 'bg-[var(--color-panel3)] text-[var(--color-ink)]' : 'text-[var(--color-mute)] hover:text-[var(--color-ink)]')}
+                    onClick={() => setRapat(true)}
+                    aria-pressed={rapat}
+                  >
+                    Rapat
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {filterPelangganId !== null ? (
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="chip chip-on">
@@ -406,6 +599,8 @@ export default function TransactionsPage() {
             </div>
           </div>
 
+          <div className={cn(detailOrderId !== null && 'grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]')}>
+            <div className="min-w-0">
           {hasil.length === 0 ? (
             <Empty
               title={orders.length === 0 ? 'Belum ada transaksi' : 'Tidak ada transaksi yang cocok'}
@@ -428,7 +623,7 @@ export default function TransactionsPage() {
             />
           ) : (
             <>
-              <div className="card hidden overflow-hidden md:block">
+              <div className={cn('card hidden overflow-hidden md:block', rapat && 'table-rapat')}>
                 <div className="overflow-x-auto p-3">
                   <table className="w-full min-w-[900px] text-left">
                     <thead>
@@ -449,7 +644,7 @@ export default function TransactionsPage() {
                         const customer =
                           order.customer_id !== null ? petaPelanggan.get(order.customer_id) : undefined
                         return (
-                          <tr key={order.id} className="row-hover">
+                          <tr key={order.id} className={cn('row-hover', detailOrderId === order.id && 'bg-[rgba(124,140,255,.06)]')}>
                             <td className="td">
                               <OrderCustomer order={order} customer={customer} />
                             </td>
@@ -472,13 +667,14 @@ export default function TransactionsPage() {
                               {tanggalJam(order.created_at)}
                             </td>
                             <td className="td text-right">
-                              <Link
-                                to={`/admin/transaksi/${order.id}`}
+                              <button
+                                type="button"
+                                onClick={() => bukaDetail(order.id)}
                                 className="btn btn-ghost btn-sm"
-                                aria-label={`Buka detail transaksi #${order.id}`}
+                                aria-label={`Lihat detail transaksi #${order.id}`}
                               >
                                 Detail <ChevronRight size={15} aria-hidden="true" />
-                              </Link>
+                              </button>
                             </td>
                           </tr>
                         )
@@ -508,13 +704,14 @@ export default function TransactionsPage() {
                         <span className="text-xs text-[var(--color-mute)]">{tanggalJam(order.created_at)}</span>
                         <div className="flex items-center gap-2">
                           <span className="tnum text-base font-semibold">{rupiah(order.total)}</span>
-                          <Link
-                            to={`/admin/transaksi/${order.id}`}
+                          <button
+                            type="button"
+                            onClick={() => bukaDetail(order.id)}
                             className="btn btn-ghost btn-sm"
-                            aria-label={`Buka detail transaksi #${order.id}`}
+                            aria-label={`Lihat detail transaksi #${order.id}`}
                           >
                             Buka <ArrowRight size={14} aria-hidden="true" />
-                          </Link>
+                          </button>
                         </div>
                       </div>
                     </article>
@@ -523,6 +720,16 @@ export default function TransactionsPage() {
               </div>
             </>
           )}
+            </div>
+            <OrderDetailPanel
+              orderId={detailOrderId}
+              detail={detailSumber.data}
+              loading={detailSumber.loading}
+              error={detailSumber.error}
+              onClose={tutupDetail}
+              onReload={detailSumber.reload}
+            />
+          </div>
         </>
       )}
     </>

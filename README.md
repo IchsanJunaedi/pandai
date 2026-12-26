@@ -364,6 +364,16 @@ Tarif baru berlaku untuk draf berikutnya. Pesanan yang ringkasannya sudah dikiri
 itu yang dilihat customer. Kalau admin mengubah pesanan itu tanpa mengisi `ongkir`, ongkirnya dihitung ulang dengan tarif
 terbaru dan customer harus menyetujui lagi. Ongkir satu pesanan tetap bisa diubah sendiri lewat `POST /orders/{id}/ubah`.
 
+### Info toko
+
+| Untuk dashboard admin | Isi |
+|---|---|
+| `GET /info-toko` | Sepuluh isian: alamat, jam buka, jadwal dan wilayah antar, beli eceran, retur, uang muka, harga grosir, pesan barang, dan isi angkutan. `null` = belum diisi |
+| `PUT /info-toko` | Kirim formulir **lengkap**; isian yang tidak dikirim menjadi kosong. Tiap isian paling panjang 300 huruf |
+
+Isinya langsung dipakai AI di balasan berikutnya. Untuk isian yang kosong, AI diminta bilang belum tahu dan menawarkan
+bertanya ke admin.
+
 ### Beranda dan riwayat chat
 
 | Untuk dashboard admin | Isi |

@@ -46,6 +46,7 @@ KETERANGAN = {
     "restok_disetujui": "Menyetujui saran restok {nama}",
     "restok_ditolak": "Menolak saran restok {nama}",
     "ubah_tarif_ongkir": "Mengubah tarif ongkir",
+    "ubah_info_toko": "Mengubah info toko",
     "ubah_pelanggan": "Mengubah data pelanggan {nama}",
     "balas_customer": "Membalas pesan pelanggan {nama}",
 }

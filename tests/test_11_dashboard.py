@@ -1,9 +1,11 @@
-"""Riwayat chat, ringkasan beranda, dan tarif ongkir. Tiap angka ringkasan harus sama dengan daftar yang dibukanya."""
+"""Riwayat chat, ringkasan beranda, tarif ongkir, dan info toko. Tiap angka ringkasan harus sama dengan daftar yang dibukanya."""
+from app import info_toko
 from app.agent import loop
 from app.config import aturan_toko
 from app.whatsapp import notifikasi
 from tests import bantu as b
 from tests.test_3_api import api, kode  # noqa: F401  (api = fixture)
+from tests.test_5_agen import chat  # noqa: F401  (fixture)
 
 
 def masuk(db, cid, isi, jenis="teks", lampiran=None):
@@ -128,3 +130,33 @@ def test_tarif_ongkir_menolak_isian_salah(api, db):
         assert kode(api.put("/api/ongkir", headers=h, json=isi)) == (422, "input_tidak_valid"), isi
     assert kode(api.put("/api/ongkir", headers=api.masuk("supir1"), json={"dasar": 1, "per_kg": 1})) == (403, "tidak_berhak")
     assert api.get("/api/ongkir", headers=h).json() == awal
+
+
+def test_info_toko_diisi_admin_dan_dipakai_ai(api, chat, db):
+    h = api.masuk("admin")
+    kosong = api.get("/api/info-toko", headers=h).json()
+    assert set(kosong) == {*info_toko.ISIAN, "diubah_pada"} and not any(kosong.values())
+    chat.kirim("alamatnya dimana?", "Belum tahu, mau saya tanyakan ke admin?")
+    assert "BELUM diisi admin: alamat toko" in chat.llm.dilihat[0] and "Info toko dari admin" not in chat.llm.dilihat[0]
+
+    r = api.put("/api/info-toko", headers=h, json={"alamat": "  Jl. Contoh 1  ", "jam_buka": "", "wilayah_antar": "Gratis di atas Rp750.000"})
+    assert r.status_code == 200 and r.json()["alamat"] == "Jl. Contoh 1" and r.json()["jam_buka"] is None and r.json()["diubah_pada"]
+    assert api.get("/api/info-toko", headers=h).json() == r.json()
+    # Nominal yang ditulis admin boleh diulang AI; penjaga harga tidak menganggapnya karangan.
+    balasan = chat.kirim("antar gratis ga?", "Gratis kalau belanja di atas Rp750.000.")
+    assert "alamat toko: Jl. Contoh 1" in chat.llm.dilihat[0] and "BELUM diisi admin: hari dan jam buka" in chat.llm.dilihat[0]
+    assert "Rp750.000" in balasan
+
+    assert api.put("/api/info-toko", headers=h, json={"jam_buka": "07.00-16.00"}).json()["alamat"] is None  # formulir lengkap
+    with db() as c:
+        log = c.execute("SELECT aktor, sebelum, sesudah FROM audit_logs WHERE aksi='ubah_info_toko' ORDER BY id").fetchall()
+    assert [(x["aktor"], x["sebelum"]["alamat"], x["sesudah"]["alamat"]) for x in log] == [
+        ("user:1", None, "Jl. Contoh 1"), ("user:1", "Jl. Contoh 1", None)]
+
+
+def test_info_toko_menolak_isian_salah(api):
+    h = api.masuk("admin")
+    for isi in ({"alamat": "x" * 301}, {"alamat": 5}, {"jam": "07.00"}):
+        assert kode(api.put("/api/info-toko", headers=h, json=isi)) == (422, "input_tidak_valid"), isi
+    supir = api.masuk("supir1")
+    assert kode(api.get("/api/info-toko", headers=supir)) == kode(api.put("/api/info-toko", headers=supir, json={})) == (403, "tidak_berhak")

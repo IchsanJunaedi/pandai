@@ -116,6 +116,7 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
     pid = lakukan("POST", "/produk", None, produk, "Menambah produk Lem Kayu (Rekat)", harga=15000)["id"]
     lakukan("PATCH", "/produk/{id}", pid, {"harga": 17000}, "Mengubah produk Lem Kayu (Rekat)", harga=17000)
     lakukan("PUT", "/ongkir", None, {"dasar": 15000, "per_kg": 100}, "Mengubah tarif ongkir", dasar=15000, per_kg=100)
+    lakukan("PUT", "/info-toko", None, {"jam_buka": "07.00-16.00"}, "Mengubah info toko", jam_buka="07.00-16.00")
     lakukan("POST", "/stok/masuk", None, {"product_id": 1, "jumlah": 5, "catatan": "nota 77"}, f"Mencatat stok masuk {semen}",
             jenis="masuk", catatan="nota 77")
     lakukan("POST", "/stok/opname", None, {"product_id": 1, "jumlah_hitung": 190, "alasan": "sak sobek"},

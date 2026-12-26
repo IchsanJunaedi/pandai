@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Check, Eye, EyeOff, LockKeyhole, ShieldCheck, Store, UserRound } from 'lucide-react'
 import { usePandai } from '../../lib/store'
 import { Alert } from '../../components/ui'
+import { ThemeToggle } from '../../components/ThemeToggle'
 
 const DEMO = [
   {
@@ -47,7 +48,7 @@ export function LoginPage() {
     return (
       <div className="grid min-h-dvh place-items-center px-4">
         <div className="flex flex-col items-center gap-4 text-sm text-[var(--color-mute)]">
-          <span className="grid size-12 place-items-center rounded-2xl bg-[var(--color-lime)] text-[#090a0c] shadow-[0_16px_30px_-18px_rgba(124,140,255,.9)]">
+          <span className="grid size-12 place-items-center rounded-2xl bg-[var(--color-lime)] text-[var(--color-accent-ink)] shadow-[0_16px_30px_-18px_rgba(124,140,255,.9)]">
             <Store size={22} />
           </span>
           <span className="inline-flex items-center gap-2">
@@ -94,6 +95,9 @@ export function LoginPage() {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10 md:py-14">
+      <div className="absolute right-4 top-4 z-20">
+        <ThemeToggle />
+      </div>
       <div className="pointer-events-none absolute inset-0 dot-grid opacity-35" />
       <div className="pointer-events-none absolute left-1/2 top-0 size-[560px] -translate-x-1/2 rounded-full bg-[rgba(124,140,255,.14)] blur-3xl" />
       <div className="relative w-full max-w-5xl">
@@ -103,14 +107,14 @@ export function LoginPage() {
 
           <div className="relative hidden flex-col justify-between p-8 md:flex lg:p-9">
             <Link to="/" className="flex w-fit items-center gap-2.5" aria-label="Kembali ke beranda PANDAI">
-              <span className="grid size-9 place-items-center rounded-[11px] bg-[var(--color-lime)] text-[#090a0c] shadow-[0_12px_24px_-14px_rgba(124,140,255,.9)]">
+              <span className="grid size-9 place-items-center rounded-[11px] bg-[var(--color-lime)] text-[var(--color-accent-ink)] shadow-[0_12px_24px_-14px_rgba(124,140,255,.9)]">
                 <Store size={18} />
               </span>
               <span className="display text-[19px] font-semibold tracking-[-0.04em]">PANDAI</span>
             </Link>
 
             <div className="my-8">
-              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line2)] bg-[rgba(255,255,255,.04)] px-3 py-1 text-[11px] font-semibold text-[var(--color-mute)] backdrop-blur">
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line2)] bg-[var(--surface-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--color-mute)] backdrop-blur">
                 Portal pengelola
               </div>
               <h1 className="hero-title text-[40px] text-[var(--color-ink)] lg:text-[46px]">
@@ -125,7 +129,7 @@ export function LoginPage() {
                 {AKSES.map((item) => (
                   <li
                     key={item}
-                    className="flex items-center gap-2.5 rounded-xl border border-[var(--color-line)] bg-[rgba(255,255,255,.04)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--color-ink)] backdrop-blur"
+                    className="flex items-center gap-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--surface-soft)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--color-ink)] backdrop-blur"
                   >
                     <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[rgba(79,209,161,.12)] text-[var(--color-positive)]">
                       <Check size={12} strokeWidth={2.8} />
@@ -136,7 +140,7 @@ export function LoginPage() {
               </ul>
             </div>
 
-            <div className="flex w-fit items-center gap-2 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.035)] px-3 py-1.5 text-xs text-[var(--color-mute)] backdrop-blur">
+            <div className="flex w-fit items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs text-[var(--color-mute)] backdrop-blur">
               <ShieldCheck size={14} className="text-[var(--color-positive)]" /> Token sesi berlaku 12 jam
             </div>
           </div>

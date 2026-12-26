@@ -78,7 +78,7 @@ function OrderDetailPanel({
       <button
         type="button"
         aria-label="Tutup detail transaksi"
-        className="fixed inset-0 z-40 bg-[rgba(0,0,0,.62)] backdrop-blur-sm xl:hidden"
+        className="fixed inset-0 z-40 bg-[var(--overlay-bg)] backdrop-blur-sm xl:hidden"
         onClick={onClose}
       />
       <aside
@@ -519,7 +519,7 @@ export default function TransactionsPage() {
                 <span className="label">Penanda</span>
                 <label
                   htmlFor="transaksi-cek-mutasi"
-                  className="flex min-h-[43px] cursor-pointer items-center gap-2 rounded-[14px] border border-[var(--color-line2)] bg-[rgba(255,255,255,.035)] px-3.5 text-sm"
+                  className="flex min-h-[43px] cursor-pointer items-center gap-2 rounded-[14px] border border-[var(--color-line2)] bg-[var(--surface-soft)] px-3.5 text-sm"
                 >
                   <input
                     id="transaksi-cek-mutasi"

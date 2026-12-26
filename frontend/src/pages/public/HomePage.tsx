@@ -52,7 +52,7 @@ export function HomePage() {
         <div className="pointer-events-none absolute -right-28 top-0 size-[520px] rounded-full bg-[rgba(124,140,255,.13)] blur-3xl" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 md:px-6 md:py-20 lg:grid-cols-[1.04fr_.96fr] lg:gap-10">
           <div className="rise">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.04)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-mute)] shadow-[0_8px_24px_-18px_rgba(0,0,0,.6)] backdrop-blur">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--surface-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-mute)] shadow-[0_8px_24px_-18px_rgba(0,0,0,.6)] backdrop-blur">
               <span className="size-1.5 rounded-full bg-[var(--color-lime)] pulse-dot" />
               Agen AI niaga digital · toko material
             </div>
@@ -90,10 +90,10 @@ export function HomePage() {
             <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[rgba(124,140,255,.16)] blur-2xl" />
             <div className="relative">
               <div className="mb-3 flex items-center justify-between gap-3 px-1.5">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.05)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--color-ink)] backdrop-blur">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--surface-hover)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--color-ink)] backdrop-blur">
                   <Sparkles size={13} className="text-[var(--color-lime)]" /> Alur kerja PANDAI
                 </span>
-                <span className="mono rounded-full bg-[rgba(255,255,255,.08)] px-2.5 py-1 text-[10.5px] text-[var(--color-ink)]">
+                <span className="mono rounded-full bg-[var(--surface-strong)] px-2.5 py-1 text-[10.5px] text-[var(--color-ink)]">
                   3 tahap
                 </span>
               </div>
@@ -103,7 +103,7 @@ export function HomePage() {
                     <div className="eyebrow mb-1">Alur utama</div>
                     <div className="display text-[22px] font-semibold tracking-[-0.04em]">Dari chat sampai selesai</div>
                   </div>
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-lime)] text-[#090a0c]">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-lime)] text-[var(--color-accent-ink)]">
                     <PackageCheck size={21} />
                   </span>
                 </div>
@@ -164,14 +164,14 @@ export function HomePage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-4 md:px-6">
-        <div className="relative overflow-hidden rounded-[20px] border border-[var(--color-line)] bg-[var(--color-panel2)] px-6 py-8 text-white shadow-[0_34px_70px_-42px_rgba(0,0,0,.9)] md:px-10 md:py-10">
+        <div className="relative overflow-hidden rounded-[20px] border border-[var(--color-line)] bg-[var(--color-panel2)] px-6 py-8 text-[var(--color-ink)] shadow-[0_34px_70px_-42px_rgba(0,0,0,.9)] md:px-10 md:py-10">
           <div className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-[rgba(124,140,255,.38)] blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 left-1/3 size-56 rounded-full bg-[rgba(79,209,161,.25)] blur-3xl" />
           <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
-              <div className="eyebrow mb-2 text-white/55">Untuk pengelola toko</div>
+              <div className="eyebrow mb-2 text-[var(--color-dim)]">Untuk pengelola toko</div>
               <h2 className="hero-title text-3xl md:text-[38px]">Masuk untuk melihat antrean nyata.</h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-white/65">
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--color-mute)]">
                 Kredensial mengikuti <code>ADMIN_PASSWORD</code> dan <code>SUPIR_PASSWORD</code> yang dipakai saat seed backend.
               </p>
             </div>
@@ -179,7 +179,7 @@ export function HomePage() {
               <Link to="/login" className="btn btn-primary">
                 Masuk admin / supir <ArrowRight size={16} />
               </Link>
-              <Link to="/chat" className="btn border border-[var(--color-line2)] text-[var(--color-ink)] hover:bg-[rgba(255,255,255,.06)]">
+              <Link to="/chat" className="btn border border-[var(--color-line2)] text-[var(--color-ink)] hover:bg-[var(--surface-hover)]">
                 Simulasi pelanggan
               </Link>
             </div>

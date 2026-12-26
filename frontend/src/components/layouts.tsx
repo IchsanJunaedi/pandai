@@ -35,6 +35,7 @@ import { inisial, tanggalLengkap } from '../lib/format'
 import type { Role } from '../lib/types'
 import { cn } from './ui'
 import { CommandPalette } from './CommandPalette'
+import { ThemeToggle } from './ThemeToggle'
 
 const TAHUN_INI = new Date().getFullYear()
 
@@ -58,7 +59,7 @@ function simpanPreferensi(kunci: string, nilai: unknown): void {
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex items-center gap-2.5" aria-label="PANDAI">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[var(--color-lime)] text-[#090a0c] shadow-[0_8px_18px_-10px_rgba(124,140,255,.9)]">
+      <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[var(--color-lime)] text-[var(--color-accent-ink)] shadow-[0_8px_18px_-10px_rgba(124,140,255,.9)]">
         <Store size={16} strokeWidth={2.4} />
       </span>
       {!compact ? (
@@ -89,7 +90,7 @@ export function PublicLayout() {
                 end={l.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-[var(--color-mute)] transition hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]',
+                    'rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-[var(--color-mute)] transition hover:bg-[var(--surface-hover)] hover:text-[var(--color-ink)]',
                     isActive && 'bg-[rgba(124,140,255,.12)] text-[var(--color-ink)] hover:bg-[rgba(124,140,255,.16)]',
                   )
                 }
@@ -99,6 +100,7 @@ export function PublicLayout() {
             ))}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
+            <ThemeToggle variant="ghost" />
             <Link className="btn btn-outline btn-sm" to="/login">
               Masuk pengelola
             </Link>
@@ -106,9 +108,12 @@ export function PublicLayout() {
               Coba chat AI
             </Link>
           </div>
-          <button type="button" className="btn btn-ghost btn-icon md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          <div className="flex items-center gap-1 md:hidden">
+            <ThemeToggle variant="ghost" />
+            <button type="button" className="btn btn-ghost btn-icon" onClick={() => setOpen(!open)} aria-label="Menu">
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
         </div>
         {open ? (
           <div className="border-t border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3 md:hidden">
@@ -282,12 +287,12 @@ function SidebarRail({
               'relative grid size-10 place-items-center rounded-xl border transition-colors',
               aktif
                 ? 'border-[rgba(124,140,255,.3)] bg-[rgba(124,140,255,.14)] text-[var(--color-lime)]'
-                : 'border-transparent text-[var(--color-mute)] hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]',
+                : 'border-transparent text-[var(--color-mute)] hover:bg-[var(--surface-hover)] hover:text-[var(--color-ink)]',
             )}
           >
             <group.icon size={17} aria-hidden="true" />
             {jumlahBadge > 0 ? (
-              <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[9px] font-semibold text-[#12090a]">
+              <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[9px] font-semibold text-[var(--color-danger-ink)]">
                 {jumlahBadge > 9 ? '9+' : jumlahBadge}
               </span>
             ) : null}
@@ -635,10 +640,11 @@ export function AdminLayout() {
               <Search size={16} />
             </button>
             <span className="hidden text-xs text-[var(--color-dim)] xl:inline">{tanggalLengkap(sekarang)}</span>
+            <ThemeToggle />
             <Link to="/admin/notifikasi" className="btn btn-outline btn-icon relative" aria-label="Notifikasi">
               <Bell size={16} />
               {notifBadge > 0 ? (
-                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[10px] font-semibold text-[#12090a]">
+                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[10px] font-semibold text-[var(--color-danger-ink)]">
                   {notifBadge > 9 ? '9+' : notifBadge}
                 </span>
               ) : null}
@@ -703,6 +709,7 @@ export function SupirLayout() {
           <Logo />
           <div className="flex items-center gap-2">
             <span className="hidden text-sm text-[var(--color-mute)] sm:block">{user?.nama}</span>
+            <ThemeToggle />
             <button
               type="button"
               className="btn btn-outline btn-sm"
@@ -730,7 +737,7 @@ export function SupirLayout() {
                 'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors',
                 isActive
                   ? 'bg-[rgba(124,140,255,.14)] text-[var(--color-ink)]'
-                  : 'text-[var(--color-mute)] hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]',
+                  : 'text-[var(--color-mute)] hover:bg-[var(--surface-hover)] hover:text-[var(--color-ink)]',
               )
             }
           >
@@ -738,7 +745,7 @@ export function SupirLayout() {
           </NavLink>
           <Link
             to="/"
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[var(--color-mute)] transition-colors hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]"
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[var(--color-mute)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--color-ink)]"
           >
             <Store size={17} aria-hidden="true" /> Toko
           </Link>

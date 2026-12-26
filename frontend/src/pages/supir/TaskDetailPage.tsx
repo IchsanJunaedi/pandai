@@ -245,7 +245,7 @@ export default function TaskDetailPage() {
                 <div
                   className={cn(
                     'mx-auto grid size-8 place-items-center rounded-full border text-xs font-semibold',
-                    aktif && !gagalStep && 'border-[var(--color-lime)] bg-[var(--color-lime)] text-[#090a0c]',
+                    aktif && !gagalStep && 'border-[var(--color-lime)] bg-[var(--color-lime)] text-[var(--color-accent-ink)]',
                     gagalStep && 'border-[var(--color-coral)] bg-[rgba(255,123,123,.12)] text-[var(--color-coral)]',
                     !aktif && !gagalStep && 'border-[var(--color-line2)] text-[var(--color-dim)]',
                     sekarang && !gagalStep && 'ring-4 ring-[rgba(124,140,255,.12)]',

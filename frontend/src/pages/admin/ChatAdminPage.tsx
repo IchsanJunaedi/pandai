@@ -928,7 +928,7 @@ export default function ChatAdminPage() {
                           aria-current={dipilih ? 'true' : undefined}
                           className={cn(
                             'block w-full px-3 py-3 text-left transition-colors',
-                            dipilih ? 'bg-[rgba(124,140,255,.09)]' : 'hover:bg-[rgba(255,255,255,.035)]',
+                            dipilih ? 'bg-[rgba(124,140,255,.09)]' : 'hover:bg-[var(--surface-soft)]',
                           )}
                         >
                           <div className="flex items-start gap-3">

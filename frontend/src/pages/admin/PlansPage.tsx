@@ -129,7 +129,7 @@ function LangkahCard({ langkah }: { langkah: LangkahRencana }) {
           </div>
           <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-mute)]">{langkah.alasan}</p>
           {langkah.alasan_ubah ? (
-            <div className="mt-2 rounded-xl border border-[rgba(183,156,255,.24)] bg-[rgba(183,156,255,.08)] px-3 py-2 text-xs leading-relaxed text-[#d0bdff]">
+            <div className="mt-2 rounded-xl border border-[rgba(177,140,255,.24)] bg-[rgba(177,140,255,.08)] px-3 py-2 text-xs leading-relaxed text-[var(--color-violet)]">
               <span className="font-semibold">Alasan perubahan:</span> {langkah.alasan_ubah}
             </div>
           ) : null}
@@ -154,7 +154,7 @@ function LangkahCard({ langkah }: { langkah: LangkahRencana }) {
               tabIndex={0}
               aria-label={`Hasil langkah ${namaJenis}`}
               className={cn(
-                'mono scroll-thin max-h-64 overflow-auto rounded-xl border border-[var(--color-line)] bg-[#0c0d10] p-3 text-xs leading-relaxed break-words whitespace-pre-wrap',
+                'mono scroll-thin max-h-64 overflow-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3 text-xs leading-relaxed break-words whitespace-pre-wrap',
                 adaHasil ? 'text-[var(--color-ink)]' : 'text-[var(--color-dim)]',
               )}
             >
@@ -238,7 +238,7 @@ function DetailBody({ data }: { data: RencanaDetail }) {
       </div>
 
       {data.order_id !== null ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(184,242,109,.2)] bg-[rgba(184,242,109,.06)] px-3 py-2.5">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.06)] px-3 py-2.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Receipt size={15} className="text-[var(--color-lime)]" aria-hidden="true" />
@@ -260,10 +260,10 @@ function DetailBody({ data }: { data: RencanaDetail }) {
         </div>
       ) : null}
 
-      <div className="mt-4 flex gap-3 rounded-xl border border-[rgba(247,185,85,.24)] bg-[rgba(247,185,85,.08)] p-3">
-        <Info size={16} className="mt-0.5 shrink-0 text-[#ffd18a]" aria-hidden="true" />
+      <div className="mt-4 flex gap-3 rounded-xl border border-[rgba(240,179,91,.24)] bg-[rgba(240,179,91,.08)] p-3">
+        <Info size={16} className="mt-0.5 shrink-0 text-[var(--color-amber)]" aria-hidden="true" />
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold tracking-[.13em] text-[#ffd18a] uppercase">Catatan</div>
+          <div className="text-[11px] font-semibold tracking-[.13em] text-[var(--color-amber)] uppercase">Catatan</div>
           <p className="mt-1 text-sm leading-relaxed text-[var(--color-ink)]">{data.catatan || '—'}</p>
         </div>
       </div>
@@ -634,7 +634,7 @@ export default function PlansPage() {
                     className={cn(
                       'card p-4 transition-colors',
                       terpilih
-                        ? 'border-[rgba(184,242,109,.42)] bg-[rgba(184,242,109,.035)]'
+                        ? 'border-[rgba(124,140,255,.42)] bg-[rgba(124,140,255,.035)]'
                         : 'card-hover',
                     )}
                   >

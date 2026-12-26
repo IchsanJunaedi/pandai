@@ -50,7 +50,7 @@ import {
 } from '../../lib/format'
 import { OrderCustomer, StockBadge } from './shared'
 
-const WARNA = ['#b8f26d', '#7cc8ff', '#f7b955', '#b79cff', '#ff7a6b']
+const WARNA = ['#7c8cff', '#70c4ff', '#f0b35b', '#b18cff', '#ff7b7b']
 
 interface DataDasbor {
   seri: { tanggal: string; label: string; rekap: Rekap }[]
@@ -192,8 +192,8 @@ export default function DashboardPage() {
       {data.error ? <Alert message={`Sebagian data gagal dimuat: ${data.error}`} ok={false} /> : null}
 
       {tindakan > 0 || perluTindakLain > 0 ? (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgba(247,185,85,.25)] bg-[rgba(247,185,85,.08)] px-4 py-3 text-sm">
-          <div className="flex items-center gap-2 text-[#ffd18a]">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] px-4 py-3 text-sm">
+          <div className="flex items-center gap-2 text-[var(--color-amber)]">
             <AlertTriangle size={17} />
             {tindakan + perluTindakLain} item menunggu tindakan admin.
           </div>
@@ -254,23 +254,23 @@ export default function DashboardPage() {
                 <AreaChart data={dataGrafik} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
                   <defs>
                     <linearGradient id="gradPenjualan" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#7cc8ff" stopOpacity={0.3} />
-                      <stop offset="100%" stopColor="#7cc8ff" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#70c4ff" stopOpacity={0.3} />
+                      <stop offset="100%" stopColor="#70c4ff" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="gradWhatsapp" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#b8f26d" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#b8f26d" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#7c8cff" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="#7c8cff" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.06)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#8d919b' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: '#8d919b' }} axisLine={false} tickLine={false} tickFormatter={(v) => angka(Number(v) / 1000) + 'rb'} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#8f95a5' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#8f95a5' }} axisLine={false} tickLine={false} tickFormatter={(v) => angka(Number(v) / 1000) + 'rb'} />
                   <Tooltip
-                    contentStyle={{ background: '#191c21', border: '1px solid #2a2e37', borderRadius: 12, fontSize: 12 }}
+                    contentStyle={{ background: '#14161b', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, fontSize: 12 }}
                     formatter={(value) => rupiah(Number(value))}
                   />
-                  <Area type="monotone" dataKey="whatsapp" name="WhatsApp" stroke="#b8f26d" fill="url(#gradWhatsapp)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="kasir" name="Kasir" stroke="#7cc8ff" fill="url(#gradPenjualan)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="whatsapp" name="WhatsApp" stroke="#7c8cff" fill="url(#gradWhatsapp)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="kasir" name="Kasir" stroke="#70c4ff" fill="url(#gradPenjualan)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -297,7 +297,7 @@ export default function DashboardPage() {
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{ background: '#191c21', border: '1px solid #2a2e37', borderRadius: 12, fontSize: 12 }}
+                      contentStyle={{ background: '#14161b', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, fontSize: 12 }}
                       formatter={(value) => rupiah(Number(value))}
                     />
                   </PieChart>

@@ -69,7 +69,7 @@ interface TotalRentang {
 const PRESET: PresetRentang[] = [7, 30]
 const MAKS_HARI = 30
 const GAYA_TOOLTIP: CSSProperties = {
-  background: '#191c21',
+  background: '#14161b',
   border: '1px solid rgba(255,255,255,.1)',
   borderRadius: 12,
   fontSize: 12,
@@ -108,9 +108,9 @@ function totalRentangNol(): TotalRentang {
 
 function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
   const komposisi = [
-    { nama: 'Transfer bank', nilai: rekap.uang_masuk.transfer, warna: '#7cc8ff' },
-    { nama: 'Tunai toko', nilai: rekap.uang_masuk.toko, warna: '#b8f26d' },
-    { nama: 'Pelunasan bon', nilai: rekap.uang_masuk.pelunasan_bon, warna: '#f7b955' },
+    { nama: 'Transfer bank', nilai: rekap.uang_masuk.transfer, warna: '#70c4ff' },
+    { nama: 'Tunai toko', nilai: rekap.uang_masuk.toko, warna: '#7c8cff' },
+    { nama: 'Pelunasan bon', nilai: rekap.uang_masuk.pelunasan_bon, warna: '#f0b35b' },
   ]
   const totalKomposisi = komposisi.reduce((total, item) => total + item.nilai, 0)
   const adaAktivitas =
@@ -274,7 +274,7 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
         <section className="card p-5">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(247,185,85,.2)] bg-[rgba(247,185,85,.1)] text-[var(--color-amber)]">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(240,179,91,.2)] bg-[rgba(240,179,91,.1)] text-[var(--color-amber)]">
                 <Package size={19} aria-hidden="true" />
               </span>
               <div>
@@ -303,7 +303,7 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
                     <div
                       className={cn(
                         'tnum font-medium',
-                        item.tersedia <= 0 ? 'text-[#ff9c90]' : 'text-[#ffd18a]',
+                        item.tersedia <= 0 ? 'text-[var(--color-coral)]' : 'text-[var(--color-amber)]',
                       )}
                     >
                       {qtyFmt(item.tersedia)} {item.satuan}
@@ -325,7 +325,7 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
         <section className="card p-5">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,200,255,.2)] bg-[rgba(124,200,255,.1)] text-[var(--color-sky)]">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.1)] text-[var(--color-sky)]">
                 <Truck size={19} aria-hidden="true" />
               </span>
               <div>
@@ -619,10 +619,10 @@ export default function ReportsPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-mute)]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-[#b8f26d]" /> WhatsApp
+              <span className="size-2 rounded-full bg-[var(--color-lime)]" /> WhatsApp
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-[#7cc8ff]" /> Kasir
+              <span className="size-2 rounded-full bg-[var(--color-sky)]" /> Kasir
             </span>
           </div>
         </div>
@@ -648,38 +648,38 @@ export default function ReportsPage() {
                   <AreaChart data={seri} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
                     <defs>
                       <linearGradient id="trenWhatsapp" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#b8f26d" stopOpacity={0.32} />
-                        <stop offset="100%" stopColor="#b8f26d" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="#7c8cff" stopOpacity={0.32} />
+                        <stop offset="100%" stopColor="#7c8cff" stopOpacity={0.02} />
                       </linearGradient>
                       <linearGradient id="trenKasir" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#7cc8ff" stopOpacity={0.28} />
-                        <stop offset="100%" stopColor="#7cc8ff" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="#70c4ff" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="#70c4ff" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false} />
                     <XAxis
                       dataKey="label"
-                      tick={{ fill: '#8d919b', fontSize: 11 }}
+                      tick={{ fill: '#8f95a5', fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                       minTickGap={16}
                     />
                     <YAxis
-                      tick={{ fill: '#8d919b', fontSize: 11 }}
+                      tick={{ fill: '#8f95a5', fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                       tickFormatter={(value) => angka(Number(value))}
                     />
                     <Tooltip
                       contentStyle={GAYA_TOOLTIP}
-                      labelStyle={{ color: '#f3f1ea' }}
+                      labelStyle={{ color: '#f2f3f5' }}
                       formatter={(value) => rupiah(Number(value ?? 0))}
                     />
                     <Area
                       type="monotone"
                       name="WhatsApp"
                       dataKey="whatsapp"
-                      stroke="#b8f26d"
+                      stroke="#7c8cff"
                       strokeWidth={2}
                       fill="url(#trenWhatsapp)"
                     />
@@ -687,7 +687,7 @@ export default function ReportsPage() {
                       type="monotone"
                       name="Kasir"
                       dataKey="kasir"
-                      stroke="#7cc8ff"
+                      stroke="#70c4ff"
                       strokeWidth={2}
                       fill="url(#trenKasir)"
                     />

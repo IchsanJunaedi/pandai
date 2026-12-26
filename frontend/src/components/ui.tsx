@@ -7,12 +7,12 @@ export function cn(...items: (string | false | null | undefined)[]): string {
 }
 
 export const TONE_STYLE: Record<Tone, { background: string; color: string; borderColor: string }> = {
-  lime: { background: 'rgba(184,242,109,.12)', color: '#c9f78b', borderColor: 'rgba(184,242,109,.24)' },
-  amber: { background: 'rgba(247,185,85,.12)', color: '#ffd18a', borderColor: 'rgba(247,185,85,.24)' },
-  coral: { background: 'rgba(255,122,107,.12)', color: '#ff9c90', borderColor: 'rgba(255,122,107,.24)' },
-  sky: { background: 'rgba(124,200,255,.12)', color: '#a4dbff', borderColor: 'rgba(124,200,255,.24)' },
-  violet: { background: 'rgba(183,156,255,.12)', color: '#d0bdff', borderColor: 'rgba(183,156,255,.24)' },
-  neutral: { background: 'rgba(255,255,255,.06)', color: '#b2b6bf', borderColor: 'rgba(255,255,255,.1)' },
+  lime: { background: 'rgba(124,140,255,.12)', color: '#b9c1ff', borderColor: 'rgba(124,140,255,.24)' },
+  amber: { background: 'rgba(240,179,91,.12)', color: '#f5cd8c', borderColor: 'rgba(240,179,91,.24)' },
+  coral: { background: 'rgba(255,123,123,.12)', color: '#ffaaaa', borderColor: 'rgba(255,123,123,.24)' },
+  sky: { background: 'rgba(112,196,255,.12)', color: '#a8dcff', borderColor: 'rgba(112,196,255,.24)' },
+  violet: { background: 'rgba(177,140,255,.12)', color: '#d6beff', borderColor: 'rgba(177,140,255,.24)' },
+  neutral: { background: 'rgba(255,255,255,.06)', color: '#b9bdca', borderColor: 'rgba(255,255,255,.12)' },
 }
 
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
@@ -89,7 +89,9 @@ export function Modal({
 export function Empty({ title, desc, action }: { title: string; desc?: string; action?: ReactNode }) {
   return (
     <div className="card flex flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="mb-3 h-10 w-10 rounded-2xl border border-dashed border-[var(--color-line2)]" />
+      <div className="mb-3 grid size-11 place-items-center rounded-2xl border border-dashed border-[var(--color-line2)] bg-[var(--color-panel2)]">
+        <span className="size-2 rounded-full bg-[var(--color-lime)]/50" />
+      </div>
       <div className="font-medium">{title}</div>
       {desc ? <p className="mt-1 max-w-sm text-sm text-[var(--color-mute)]">{desc}</p> : null}
       {action ? <div className="mt-4">{action}</div> : null}
@@ -103,9 +105,9 @@ export function Alert({ message, ok = true }: { message: string; ok?: boolean })
     <div
       className="mb-4 rounded-xl border px-4 py-3 text-sm"
       style={{
-        background: ok ? 'rgba(184,242,109,.08)' : 'rgba(255,122,107,.09)',
-        borderColor: ok ? 'rgba(184,242,109,.22)' : 'rgba(255,122,107,.24)',
-        color: ok ? '#d6ff9c' : '#ffb0a5',
+        background: ok ? 'rgba(79,209,161,.1)' : 'rgba(255,123,123,.1)',
+        borderColor: ok ? 'rgba(79,209,161,.24)' : 'rgba(255,123,123,.24)',
+        color: ok ? '#7be3bd' : '#ffaaaa',
       }}
     >
       {message}
@@ -127,20 +129,17 @@ export function Stat({ label, value, sub, tone = 'lime' }: { label: string; valu
 }
 
 export function ProductVisual({ kategori, size = 'md' }: { kategori: string; size?: 'sm' | 'md' | 'lg' }) {
-  const palette = ['#b8f26d', '#7cc8ff', '#f7b955', '#b79cff', '#ff7a6b']
+  const palette = ['#8b9bff', '#70c4ff', '#f0b35b', '#b18cff', '#ff7b7b']
   const index = [...kategori].reduce((t, c) => t + c.charCodeAt(0), 0) % palette.length
   const color = palette[index]
   const height = size === 'sm' ? 'h-16' : size === 'lg' ? 'h-64' : 'h-36'
   return (
     <div
       className={cn('dot-grid relative flex items-center justify-center overflow-hidden rounded-2xl border border-[var(--color-line)]', height)}
-      style={{ background: `radial-gradient(circle at 30% 25%, ${color}28, transparent 58%), #15181d` }}
+      style={{ background: `radial-gradient(circle at 30% 25%, ${color}26, transparent 62%), #12141a` }}
     >
       <div className="absolute inset-x-5 bottom-4 h-px tick-line opacity-60" />
-      <div
-        className="display select-none text-4xl font-semibold opacity-80"
-        style={{ color }}
-      >
+      <div className="display select-none text-4xl font-semibold" style={{ color }}>
         {kategori.slice(0, 2).toUpperCase()}
       </div>
     </div>

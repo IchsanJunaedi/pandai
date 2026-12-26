@@ -128,8 +128,8 @@ function detailLog(log: LogAdmin, satuan: string): string[] {
 }
 
 function warnaTersedia(p: Product): string {
-  if (p.tersedia <= 0) return 'text-[#ff9c90]'
-  if (p.tersedia < p.stok_minimum) return 'text-[#ffd18a]'
+  if (p.tersedia <= 0) return 'text-[var(--color-coral)]'
+  if (p.tersedia < p.stok_minimum) return 'text-[var(--color-amber)]'
   return ''
 }
 
@@ -934,7 +934,7 @@ export default function StockPage() {
                                 className={cn(
                                   'tnum font-semibold',
                                   deltaOpname > 0
-                                    ? 'text-[var(--color-lime)]'
+                                    ? 'text-[var(--color-positive)]'
                                     : deltaOpname < 0
                                       ? 'text-[var(--color-coral)]'
                                       : 'text-[var(--color-mute)]',
@@ -960,7 +960,7 @@ export default function StockPage() {
                             ) : null}
                           </div>
                           {diBawahDitahan ? (
-                            <div className="mt-2 flex items-start gap-2 text-xs text-[#ffd18a]">
+                            <div className="mt-2 flex items-start gap-2 text-xs text-[var(--color-amber)]">
                               <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                               <span>
                                 Jumlah hitung tidak boleh di bawah stok ditahan ({qtyFmt(target.jumlah_ditahan)}{' '}

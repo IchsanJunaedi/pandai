@@ -25,7 +25,7 @@ npm run dev
 
 Buka `http://localhost:5173`.
 
-Pada development, Vite mem-proxy `/api` ke `http://127.0.0.1:8000` sehingga tidak perlu mengatur CORS backend. `VITE_API_BASE` default `/api`.
+Pada development, Vite mem-proxy `/api` dan `/sehat` ke `http://127.0.0.1:8000` sehingga tidak perlu mengatur CORS backend. `VITE_API_BASE` default `/api`.
 
 ### Produksi
 

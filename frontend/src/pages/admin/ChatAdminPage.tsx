@@ -63,25 +63,25 @@ const META_PENGIRIM: Record<
   admin: {
     label: 'Admin toko',
     Icon: UserCheck,
-    textClass: 'text-[#a4dbff]',
+    textClass: 'text-[var(--color-sky)]',
     bubbleClass:
-      'rounded-[18px_4px_18px_18px] border border-[rgba(124,200,255,.24)] bg-[rgba(124,200,255,.12)]',
+      'rounded-[18px_4px_18px_18px] border border-[rgba(112,196,255,.24)] bg-[rgba(112,196,255,.12)]',
   },
   sistem: {
     label: 'Sistem',
     Icon: Bell,
-    textClass: 'text-[#d0bdff]',
+    textClass: 'text-[var(--color-violet)]',
     bubbleClass:
-      'rounded-[18px_4px_18px_18px] border border-[rgba(183,156,255,.24)] bg-[rgba(183,156,255,.10)]',
+      'rounded-[18px_4px_18px_18px] border border-[rgba(177,140,255,.24)] bg-[rgba(177,140,255,.10)]',
   },
 }
 
 const META_STATUS_KIRIM: Record<string, { label: string; color: string }> = {
-  antre: { label: 'Antre', color: '#ffd18a' },
-  mengirim: { label: 'Mengirim', color: '#a4dbff' },
-  terkirim: { label: 'Terkirim', color: '#c9f78b' },
-  simulasi: { label: 'Simulasi', color: '#d0bdff' },
-  gagal: { label: 'Gagal', color: '#ff9c90' },
+  antre: { label: 'Antre', color: '#964805' },
+  mengirim: { label: 'Mengirim', color: '#095f88' },
+  terkirim: { label: 'Terkirim', color: '#0c7a52' },
+  simulasi: { label: 'Simulasi', color: '#5236cf' },
+  gagal: { label: 'Gagal', color: '#b42323' },
 }
 
 const META_JENIS_NOTIF: Record<string, { label: string; tone: Tone }> = {
@@ -203,7 +203,7 @@ function LampiranBerkas({ path, className }: { path: string; className?: string 
   }
   if (error || !url) {
     return (
-      <div className={cn('mt-2 text-xs text-[#ffb0a5]', className)}>
+      <div className={cn('mt-2 text-xs text-[var(--color-coral)]', className)}>
         {error || 'Lampiran tidak tersedia.'}
       </div>
     )
@@ -324,7 +324,7 @@ function KartuBalasan({
   }
 
   return (
-    <article className="rounded-2xl border border-[rgba(247,185,85,.22)] bg-[var(--color-panel)]/70 p-3.5">
+    <article className="rounded-2xl border border-[rgba(240,179,91,.22)] bg-[var(--color-panel)]/70 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Badge tone={meta.tone}>{meta.label}</Badge>
         <span className="text-[11px] text-[var(--color-dim)]">
@@ -360,7 +360,7 @@ function KartuBalasan({
           </span>
           <span className="tnum shrink-0">{teks.trim().length}/500</span>
         </div>
-        {galat ? <div className="mt-2 text-xs text-[#ffb0a5]">{galat}</div> : null}
+        {galat ? <div className="mt-2 text-xs text-[var(--color-coral)]">{galat}</div> : null}
         <div className="mt-2.5 flex justify-end">
           <button
             type="submit"
@@ -845,8 +845,8 @@ export default function ChatAdminPage() {
                 <SkeletonDaftar />
               ) : customerSumber.error && customerSumber.data === null ? (
                 <div className="p-4">
-                  <div className="rounded-2xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.08)] p-4 text-center">
-                    <AlertTriangle size={20} className="mx-auto text-[#ff9c90]" />
+                  <div className="rounded-2xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] p-4 text-center">
+                    <AlertTriangle size={20} className="mx-auto text-[var(--color-coral)]" />
                     <div className="mt-2 text-sm font-medium">Gagal memuat pelanggan</div>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--color-mute)]">
                       {customerSumber.error}
@@ -905,7 +905,7 @@ export default function ChatAdminPage() {
                           aria-current={dipilih ? 'true' : undefined}
                           className={cn(
                             'block w-full px-3 py-3 text-left transition-colors',
-                            dipilih ? 'bg-[rgba(184,242,109,.09)]' : 'hover:bg-white/[.035]',
+                            dipilih ? 'bg-[rgba(124,140,255,.09)]' : 'hover:bg-[rgba(255,255,255,.035)]',
                           )}
                         >
                           <div className="flex items-start gap-3">
@@ -913,7 +913,7 @@ export default function ChatAdminPage() {
                               className={cn(
                                 'grid size-10 shrink-0 place-items-center rounded-2xl border text-xs font-semibold',
                                 dipilih
-                                  ? 'border-[rgba(184,242,109,.35)] bg-[rgba(184,242,109,.14)] text-[var(--color-lime)]'
+                                  ? 'border-[rgba(124,140,255,.35)] bg-[rgba(124,140,255,.14)] text-[var(--color-lime)]'
                                   : 'border-[var(--color-line)] bg-[var(--color-panel3)] text-[var(--color-ink)]',
                               )}
                             >
@@ -925,7 +925,7 @@ export default function ChatAdminPage() {
                                   {namaPelanggan(item)}
                                 </span>
                                 {jumlahPending > 0 ? (
-                                  <span className="shrink-0 rounded-full border border-[rgba(247,185,85,.28)] bg-[rgba(247,185,85,.14)] px-1.5 py-0.5 text-[10px] font-semibold text-[#ffd18a]">
+                                  <span className="shrink-0 rounded-full border border-[rgba(240,179,91,.28)] bg-[rgba(240,179,91,.14)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-amber)]">
                                     {jumlahPending} perlu dibalas
                                   </span>
                                 ) : null}
@@ -939,7 +939,7 @@ export default function ChatAdminPage() {
                                   {angka(item.jumlah_order)} order
                                 </span>
                                 {item.tunggakan > 0 ? (
-                                  <span className="tnum inline-flex items-center rounded-full border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.12)] px-2 py-0.5 text-[11px] font-medium text-[#ff9c90]">
+                                  <span className="tnum inline-flex items-center rounded-full border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.12)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-coral)]">
                                     Tunggakan {rupiah(item.tunggakan)}
                                   </span>
                                 ) : null}
@@ -981,7 +981,7 @@ export default function ChatAdminPage() {
                     </div>
                   ) : (
                     <div className="max-w-sm text-center">
-                      <span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.10)] text-[#ff9c90]">
+                      <span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.10)] text-[var(--color-coral)]">
                         <AlertTriangle size={22} />
                       </span>
                       <h2 className="display text-2xl font-semibold">
@@ -1077,7 +1077,7 @@ export default function ChatAdminPage() {
                       <div
                         className={cn(
                           'tnum mt-1 truncate text-xs font-semibold sm:text-sm',
-                          terpilih.tunggakan > 0 ? 'text-[#ff9c90]' : 'text-[var(--color-lime)]',
+                          terpilih.tunggakan > 0 ? 'text-[var(--color-coral)]' : 'text-[var(--color-positive)]',
                         )}
                         title={rupiah(terpilih.tunggakan)}
                       >
@@ -1098,10 +1098,10 @@ export default function ChatAdminPage() {
                   </div>
                 </header>
 
-                <div className="border-b border-[var(--color-line)] bg-[rgba(247,185,85,.035)]">
+                <div className="border-b border-[var(--color-line)] bg-[rgba(240,179,91,.035)]">
                   <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 md:px-5">
                     <div className="flex items-center gap-2">
-                      <span className="eyebrow flex items-center gap-1.5 text-[#ffd18a]">
+                      <span className="eyebrow flex items-center gap-1.5 text-[var(--color-amber)]">
                         <Forward size={13} /> Perlu dibalas
                       </span>
                       {notifPelanggan.length > 0 ? (
@@ -1124,7 +1124,7 @@ export default function ChatAdminPage() {
                         dibalas...
                       </div>
                     ) : notifSumber.error && notifSumber.data === null ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.08)] px-3 py-2.5 text-xs text-[#ffb0a5]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] px-3 py-2.5 text-xs text-[var(--color-coral)]">
                         <span className="inline-flex items-start gap-1.5">
                           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                           {notifSumber.error}
@@ -1140,7 +1140,7 @@ export default function ChatAdminPage() {
                     ) : (
                       <>
                         {notifSumber.error && notifSumber.data !== null ? (
-                          <p className="mb-2 text-xs text-[#ffb0a5]">{notifSumber.error}</p>
+                          <p className="mb-2 text-xs text-[var(--color-coral)]">{notifSumber.error}</p>
                         ) : null}
                         {notifPelanggan.length === 0 ? (
                           <div className="flex items-start gap-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2.5 text-xs leading-relaxed text-[var(--color-mute)]">
@@ -1179,7 +1179,7 @@ export default function ChatAdminPage() {
                   ) : galatChatAwal ? (
                     <div className="grid place-items-center py-8">
                       <div className="max-w-sm text-center">
-                        <span className="mx-auto mb-3 grid size-11 place-items-center rounded-2xl border border-[rgba(255,122,107,.24)] bg-[rgba(255,122,107,.10)] text-[#ff9c90]">
+                        <span className="mx-auto mb-3 grid size-11 place-items-center rounded-2xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.10)] text-[var(--color-coral)]">
                           <AlertTriangle size={20} />
                         </span>
                         <div className="text-sm font-medium">Gagal memuat riwayat chat</div>

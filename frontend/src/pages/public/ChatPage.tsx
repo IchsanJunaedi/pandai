@@ -53,7 +53,7 @@ export function ChatPage() {
   const ujung = useRef<HTMLDivElement>(null)
   const nomorValid = /^62\d{8,13}$/.test(nomor)
 
-  const sehat = useAsyncData<Sehat>(() => apiRequest<Sehat>('/sehat', { auth: false }), [])
+  const sehat = useAsyncData<Sehat>(() => apiRequest<Sehat>('/sehat', { auth: false, root: true }), [])
   const modeMati = sehat.data?.wa_mode && sehat.data.wa_mode !== 'simulasi'
 
   const muatPesan = useCallback(async (nomorAktif: string) => {
@@ -215,7 +215,7 @@ export function ChatPage() {
 
           <div className="card-solid p-6 md:p-8">
             <div className="mb-5 flex items-center gap-3">
-              <span className="grid size-11 place-items-center rounded-2xl bg-[var(--color-lime)] text-[#0c0d10]">
+              <span className="grid size-11 place-items-center rounded-2xl bg-[var(--color-lime)] text-[#090a0c]">
                 <MessageSquare size={20} />
               </span>
               <div>
@@ -278,7 +278,7 @@ export function ChatPage() {
       <div className="card-solid flex min-h-[560px] flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-[var(--color-line)] px-4 py-3 md:px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[var(--color-lime)] text-sm font-semibold text-[#0c0d10]">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[var(--color-lime)] text-sm font-semibold text-[#090a0c]">
               WA
             </span>
             <div className="min-w-0">
@@ -309,7 +309,7 @@ export function ChatPage() {
               >
                 {tautanTeks(m.isi)}
                 <div
-                  className={`mt-1 text-[10px] ${m.arah === 'masuk' ? 'text-right text-white/45' : 'text-[var(--color-dim)]'}`}
+                  className={`mt-1 text-[10px] ${m.arah === 'masuk' ? 'text-right text-white/80' : 'text-[var(--color-dim)]'}`}
                 >
                   {m.arah === 'masuk' ? 'Anda' : m.jenis.replace(/_/g, ' ')}
                 </div>

@@ -40,7 +40,7 @@ def pasang_tiruan() -> None:
         [("bandingkan_produk", {"product_ids": [1, 2]})],
         "Batukokoh lebih murah per kg dan dianjurkan untuk pasangan bata. Garudaku cocok untuk cor maupun pasangan.",
         [("buat_draf_order", {"items": [{"product_id": 2, "jumlah": 10}], "metode_bayar": "transfer",
-                              "pengambilan": "antar", "alamat": "Jl. Melati 5"})],
+                              "pengambilan": "antar", "alamat": "Jl. Melati 5, Karehkel, Leuwiliang"})],
         "Draf pesanannya sudah siap, mohon diperiksa.",
         [("konfirmasi_order", {"order_id": 1})],
         "Terima kasih, pesanan sudah kami teruskan ke admin.")
@@ -84,7 +84,7 @@ def main() -> None:
         admin, supir = masuk("admin", "admin-demo"), masuk("supir1", "supir-demo")
         chat("Semen 50 kg ada apa saja dan berapa harganya?")
         chat("Bandingkan Garudaku dengan Batukokoh untuk pasang bata")
-        chat("Pesan Batukokoh 10 sak, transfer, antar ke Jl. Melati 5")
+        chat("Pesan Batukokoh 10 sak, transfer, antar ke Jl. Melati 5, Karehkel, Leuwiliang")
         chat("SETUJU")
 
         daftar = api.get("/api/orders?status=menunggu_admin", headers=admin).json()["data"]

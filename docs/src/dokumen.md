@@ -255,7 +255,7 @@ Diagram dibagi enam supaya terbaca. Hanya kolom utama yang ditampilkan; kolom le
 
 [[erd-rencana|ERD rencana kerja dan catatan agen AI]]
 
-Tabel `documents`, `audit_logs`, dan `schema_migrations` berdiri sendiri. Tabel `tarif_ongkir` hanya merujuk ke `users`, jadi tidak digambar. Kolom rujukan di `audit_logs` tidak memakai kunci tamu karena bisa menunjuk ke tabel mana pun.
+Tabel `documents`, `audit_logs`, dan `schema_migrations` berdiri sendiri. Tabel `tarif_ongkir` dan `info_toko` hanya merujuk ke `users`, jadi tidak digambar. Kolom rujukan di `audit_logs` tidak memakai kunci tamu karena bisa menunjuk ke tabel mana pun.
 
 ## Kamus data
 
@@ -313,12 +313,12 @@ Pencarian pengetahuan (*Retrieval-Augmented Generation*) menggabungkan kemiripan
 
 | Hal | Nilai |
 |---|---|
-| Isi pengetahuan | 81 potongan: 43 entri JSON dan 38 bagian Markdown |
-| Jumlah hasil | Paling banyak 5 potongan, ditambah 2 daftar barang bangunan |
+| Isi pengetahuan | 102 potongan: 64 entri JSON dan 38 bagian Markdown |
+| Jumlah hasil | Paling banyak 6 potongan, ditambah 3 daftar barang bangunan |
 | Batas kemiripan makna | 0,8319 |
 | Batas kecocokan kata | 2,05 |
 
-Ke-43 entri JSON berstatus `belum_diverifikasi`. Status itu ikut dikirim ke model, dan model diminta menyampaikannya sebagai info umum serta menyarankan bertanya ke tukang atau admin.
+Ke-64 entri JSON berstatus `belum_diverifikasi`. Status itu ikut dikirim ke model, dan model diminta menyampaikannya sebagai info umum serta menyarankan bertanya ke tukang atau admin.
 
 ## Batas kendali manusia
 
@@ -385,12 +385,12 @@ Semua [[jumlah-tes]] tes lolos pada 26 Desember 2026.
 
 ## Hasil uji pencarian
 
-Diukur dengan 186 pertanyaan berlabel yang disusun pengembang, bukan pertanyaan pelanggan sungguhan. Bagian kalibrasi dipakai untuk memilih batas; bagian tes tidak.
+Diukur dengan 231 pertanyaan berlabel yang disusun pengembang, bukan pertanyaan pelanggan sungguhan. Bagian kalibrasi dipakai untuk memilih batas; bagian tes tidak.
 
 | Ukuran | Kalibrasi | Tes |
 |---|---|---|
-| Dokumen yang benar terambil | 82 dari 88 (93%) | 46 dari 49 (94%) |
-| Pertanyaan di luar pengetahuan yang tetap mendapat dokumen | 11 dari 34 (32%) | 5 dari 15 (33%) |
+| Dokumen yang benar terambil | 105 dari 112 (94%) | 66 dari 70 (94%) |
+| Pertanyaan di luar pengetahuan yang tetap mendapat dokumen | 15 dari 34 (44%) | 6 dari 15 (40%) |
 
 Baris kedua adalah kelemahan yang diketahui. Pada kasus itu, model masih harus mengabaikan dokumen yang tidak menjawab.
 

@@ -36,6 +36,7 @@ class Pengaturan(BaseSettings):
     supir_password: str = ""
     sheets_webhook_url: str = ""
     sheets_webhook_secret: str = ""
+    osrm_url: str = "https://router.project-osrm.org"  # layanan rute untuk perkiraan tiba; kosong = garis lurus
 
     @field_validator("public_base_url")
     @classmethod

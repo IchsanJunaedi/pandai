@@ -86,6 +86,8 @@ def tolak_bukti(conn, admin_id: int, order_id: int, alasan: str) -> dict:
     p = _ambil_bayar(conn, order_id)
     conn.execute("UPDATE payments SET status='ditolak', diverifikasi_oleh=%s, catatan=%s WHERE id=%s",
                  (admin_id, alasan, p["id"]))
+    catat(conn, f"user:{admin_id}", "tolak_bukti_bayar", "payments", p["id"], {"status": p["status"]},
+          {"status": "ditolak", "alasan": alasan})
     # Batas bayarnya dimulai lagi, jadi tandanya ikut dihapus. Kalau tidak, lewat batas berikutnya tidak dikabarkan.
     o = pindah(conn, o, "menunggu_bayar", f"user:{admin_id}", perlu_cek_mutasi=False)
     from app.payments import link  # di sini supaya tidak impor melingkar
@@ -120,7 +122,7 @@ def refund(conn, admin_id: int, order_id: int, alasan: str, kesalahan_toko: bool
     jumlah = conn.execute("UPDATE payments SET status='refund', refund_pada=now(), catatan=%s WHERE id=%s "
                           "RETURNING nominal_masuk", (alasan, p["id"])).fetchone()["nominal_masuk"]
     catat(conn, f"user:{admin_id}", "refund", "payments", p["id"], {"status": p["status"]},
-          {"status": "refund", "alasan": alasan})
+          {"status": "refund", "nominal": jumlah, "alasan": alasan})
     if o["status"] == "disiapkan":
         from app.orders.service import batalkan  # di sini supaya tidak impor melingkar
         o = batalkan(conn, o, f"user:{admin_id}", alasan)

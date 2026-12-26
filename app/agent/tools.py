@@ -46,7 +46,7 @@ Jumlah = Annotated[float, Field(gt=0, le=10**7)]
 
 class CariProduk(Arg):
     """Cari produk, spesifikasi, pengetahuan material (semen, pipa, besi, campuran cor), panduan pemakaian, masalah rumah
-    (rembes, retak, bocor, mampet, keramik terangkat), daftar barang untuk membangun atau renovasi, atau kebijakan toko. Tidak memuat stok dan harga."""
+    (rembes, retak, bocor, mampet, keramik terangkat, jamur, rayap, karat, keran), daftar barang untuk membangun atau renovasi, atau kebijakan toko. Tidak memuat stok dan harga."""
     pertanyaan: Annotated[str, Field(min_length=2, max_length=300)]
 
 
@@ -347,12 +347,16 @@ def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
     baris = conn.execute(
         "SELECT o.id AS order_id, o.status, o.total, o.metode_bayar, o.pengambilan, o.siap_pada IS NOT NULL AS siap, "
         "o.alasan_batal, (SELECT to_char(d.jadwal, 'DD-MM-YYYY HH24:MI') FROM deliveries d WHERE d.order_id=o.id "
-        "AND d.status IN ('dijadwalkan','dikirim','bukti_masuk') ORDER BY d.id DESC LIMIT 1) AS jadwal_kirim "
+        "AND d.status IN ('dijadwalkan','dikirim','bukti_masuk') ORDER BY d.id DESC LIMIT 1) AS jadwal_kirim, "
+        "(SELECT to_char(d.tiba_dari, 'HH24.MI') || '-' || to_char(d.tiba_sampai, 'HH24.MI') || ' WIB, tergantung lalu lintas' "
+        "FROM deliveries d WHERE d.order_id=o.id AND d.status='dikirim') AS perkiraan_tiba "
         "FROM orders o WHERE o.customer_id=%s "
         "AND (%s::bigint IS NULL OR o.id=%s) ORDER BY o.id DESC LIMIT 5",
         (k.customer_id, a.order_id, a.order_id)).fetchall()
     if not baris:
         return {"pesan": "Order tidak ditemukan."}
+    for b in baris:  # setelah berangkat, jadwal lama bisa berbeda dari jam yang sudah dikabarkan ke customer
+        b.pop("jadwal_kirim" if b["perkiraan_tiba"] else "perkiraan_tiba")
     return {"orders": [{**b, "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])}
                        for b in baris]}
 

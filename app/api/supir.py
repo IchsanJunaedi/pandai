@@ -4,7 +4,7 @@ from app.api import skema as s
 from app.auth.akses import Supir
 from app.berkas import MAKS_BYTE, hapus, simpan_foto
 from app.db import transaksi
-from app.delivery import penggantian
+from app.delivery import estimasi, penggantian
 from app.delivery import service as kirim
 from app.orders.nota import daftar_item
 
@@ -28,8 +28,12 @@ def tugas(supir: Supir, p: s.Paginasi, status: str | None = None):
 
 @router.post("/{id}/berangkat", response_model=s.Pengiriman)
 def berangkat(id: s.Id, supir: Supir):
+    """Customer dikabari, dengan perkiraan jam tiba kalau desa atau kecamatannya dikenali."""
     with transaksi() as conn:
-        return kirim.berangkat(conn, supir["id"], id)
+        alamat = kirim.tujuan_sendirian(conn, supir["id"], id)
+    tiba = estimasi.hitung(alamat)  # di luar transaksi, karena menunggu layanan rute
+    with transaksi() as conn:
+        return kirim.berangkat(conn, supir["id"], id, tiba)
 
 
 @router.post("/{id}/bukti", response_model=s.Pengiriman)

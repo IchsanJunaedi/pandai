@@ -107,6 +107,7 @@ Salin `.env.example` menjadi `.env`, lalu isi. **Jangan commit file `.env`.** Un
 | `FRONTEND_ORIGIN` | Origin untuk CORS, pisahkan dengan koma |
 | `ADMIN_PASSWORD`, `SUPIR_PASSWORD` | Password awal, dipakai seed |
 | `SHEETS_WEBHOOK_URL`, `SHEETS_WEBHOOK_SECRET` | Opsional, lihat bagian Google Sheets |
+| `OSRM_URL` | Opsional, layanan rute untuk perkiraan jam tiba. Tanpa API key. Kosong = dihitung dari garis lurus |
 
 Ongkir, batas waktu, jatuh tempo, dan rumus kebutuhan material ada di `config_toko.toml`. **Semua angkanya contoh.**
 Tarif ongkir di file itu hanya bawaan; begitu admin mengaturnya lewat dashboard, yang dipakai tarif dari admin.
@@ -215,6 +216,8 @@ Kode di repo ini memakai [lisensi MIT](LICENSE). Hak cipta © 2026 Muhammad Ichs
   Masing-masing tetap memakai lisensinya sendiri.
 - [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) untuk embedding, dijalankan dengan [FastEmbed](https://github.com/qdrant/fastembed)
 - DeepSeek lewat [SumoPod](https://sumopod.com) untuk model chat, dan [Fonnte](https://fonnte.com) untuk WhatsApp
+- Titik kecamatan dan desa di `app/delivery/wilayah.json` © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright),
+  lisensi ODbL; waktu tempuh dari server demo [OSRM](https://project-osrm.org)
 - Penulis artikel dan dokumen yang menjadi rujukan pengetahuan; tautannya ada di kolom `sumber` di `knowledge/knowledge.json`
 - Dikembangkan dengan bantuan Claude Code
 
@@ -361,6 +364,16 @@ Tarif baru berlaku untuk draf berikutnya. Pesanan yang ringkasannya sudah dikiri
 itu yang dilihat customer. Kalau admin mengubah pesanan itu tanpa mengisi `ongkir`, ongkirnya dihitung ulang dengan tarif
 terbaru dan customer harus menyetujui lagi. Ongkir satu pesanan tetap bisa diubah sendiri lewat `POST /orders/{id}/ubah`.
 
+### Info toko
+
+| Untuk dashboard admin | Isi |
+|---|---|
+| `GET /info-toko` | Sepuluh isian: alamat, jam buka, jadwal dan wilayah antar, beli eceran, retur, uang muka, harga grosir, pesan barang, dan isi angkutan. `null` = belum diisi |
+| `PUT /info-toko` | Kirim formulir **lengkap**; isian yang tidak dikirim menjadi kosong. Tiap isian paling panjang 300 huruf |
+
+Isinya langsung dipakai AI di balasan berikutnya. Untuk isian yang kosong, AI diminta bilang belum tahu dan menawarkan
+bertanya ke admin.
+
 ### Beranda dan riwayat chat
 
 | Untuk dashboard admin | Isi |
@@ -371,6 +384,46 @@ terbaru dan customer harus menyetujui lagi. Ongkir satu pesanan tetap bisa diuba
 
 `pengirim` di riwayat chat berisi `customer`, `ai`, `admin`, atau `sistem`. Balasan yang diketik langsung di aplikasi
 WhatsApp toko tidak ikut, karena tidak lewat sistem ini.
+
+### Perkiraan jam tiba
+
+Saat supir menekan berangkat, customer mendapat pesan seperti ini, sekali saja:
+
+> Order #12 sedang di jalan. Perkiraan tiba sekitar 10.30-11.00 WIB, tergantung lalu lintas.
+
+- Dihitung dari titik toko ke desa atau kecamatan di alamat customer. Ini bukan pelacakan posisi supir.
+- Mencakup 183 kecamatan di Jabodetabek, tanpa Kepulauan Seribu. Titik desa belum ada untuk sebagian besar Kabupaten
+  Tangerang, jadi di sana dihitung per kecamatan.
+- **Tanpa jam** kalau tempatnya tidak dikenal, di luar Jabodetabek, atau namanya ada di beberapa tempat, misalnya hanya
+  "Cipayung" (ada di Depok dan Jakarta Timur). Juga kalau supir masih membawa kiriman lain.
+- Kalau customer bertanya "sampai mana", AI menyebut perkiraan yang sama. Dashboard bisa membacanya di `tiba_dari` dan
+  `tiba_sampai` pada data pengiriman.
+- Alamat customer tidak pernah dikirim ke luar. Layanan rute hanya menerima titik toko dan titik desa atau kecamatannya.
+- Titik toko dan pengalinya ada di `[estimasi_tiba]` di `config_toko.toml`. **Titik yang sekarang hanya contoh.** Cocokkan
+  pengalinya dengan beberapa kiriman sungguhan, karena waktu tempuh dari layanan rute adalah mobil tanpa macet.
+
+### Log aktivitas admin
+
+`GET /log-admin` berisi semua yang dilakukan admin, terbaru dulu, satu tindakan satu baris. Hanya admin yang bisa membukanya,
+dan tidak ada endpoint untuk mengubah atau menghapusnya.
+
+```json
+{"id": 57, "created_at": "2026-01-31T09:12:44+07:00", "user_id": 1, "admin": "Admin Contoh",
+ "aksi": "tolak_order", "keterangan": "Menolak order #12", "order_id": 12, "entitas": "orders", "entitas_id": 12,
+ "sebelum": null, "sesudah": {"alasan": "di luar jangkauan"}}
+```
+
+| Untuk dashboard admin | Isi |
+|---|---|
+| `keterangan` | Kalimat siap tampil |
+| `order_id` | Terisi kalau menyangkut order, untuk tautan ke detail order |
+| `sebelum`, `sesudah` | Rincian perubahan, misalnya harga lama dan baru, alasan, atau nominal |
+| `?dari=2026-01-01&sampai=2026-01-31` | Saring tanggal (WIB), keduanya ikut dihitung |
+| `?user_id=1`, `?aksi=ubah_produk` | Saring menurut admin atau jenis tindakan |
+
+Yang dicatat: login, logout, dan semua tindakan yang mengubah data. Membuka halaman dan login yang gagal tidak dicatat.
+Satu akun yang dipakai bersama tampil dengan nama yang sama, jadi beri tiap admin akun sendiri.
+Endpoint admin baru yang mengubah data wajib memanggil `catat()`; `tests/test_13_log_admin.py` gagal kalau terlewat.
 
 ### Kenapa AI-nya aman
 

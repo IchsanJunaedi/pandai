@@ -163,6 +163,27 @@ class TarifOngkir(BaseModel):
     diubah_pada: datetime | None = Field(description="null = belum pernah diatur admin, masih tarif bawaan")
 
 
+IsianInfo = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+
+
+class InfoTokoBaru(Masukan):
+    """Formulir lengkap: isian yang kosong atau tidak dikirim dianggap belum diisi."""
+    alamat: IsianInfo = None
+    jam_buka: IsianInfo = Field(None, description="Contoh: Senin-Sabtu 07.00-16.00, Minggu tutup")
+    jadwal_antar: IsianInfo = Field(None, description="Contoh: pesan sebelum jam 10 diantar hari itu")
+    wilayah_antar: IsianInfo = None
+    beli_eceran: IsianInfo = Field(None, description="Contoh: paku boleh seperempat kilo")
+    retur: IsianInfo = Field(None, description="Aturan mengembalikan sisa barang")
+    uang_muka: IsianInfo = Field(None, description="Boleh DP atau tidak, dan syaratnya")
+    harga_grosir: IsianInfo = None
+    pesan_barang: IsianInfo = Field(None, description="Bisa memesankan barang yang tidak ada di toko atau tidak")
+    isi_angkutan: IsianInfo = Field(None, description="Contoh: satu pikap pasir sekitar 1 m3")
+
+
+class InfoToko(InfoTokoBaru):
+    diubah_pada: datetime | None = Field(description="null = belum pernah diisi")
+
+
 class StokMasuk(Item):
     jenis: Literal["masuk", "retur"] = "masuk"
     catatan: Teks | None = None
@@ -296,6 +317,8 @@ class Pengiriman(BaseModel):
     status: str
     foto_path: str | None
     catatan_gagal: str | None
+    tiba_dari: datetime | None = Field(description="Awal perkiraan jam tiba, dihitung saat supir berangkat. Bisa null")
+    tiba_sampai: datetime | None = Field(description="Akhir perkiraan jam tiba")
 
 
 class Riwayat(BaseModel):

@@ -5,7 +5,7 @@ import time
 
 from pydantic import ValidationError
 
-from app import ai
+from app import ai, info_toko
 from app.agent import penjaga, prompt, rencana, tools
 from app.db import transaksi
 from app.format import rupiah
@@ -66,14 +66,16 @@ def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list]:
         batal = tools.batal_menunggu(conn, k.customer_id, k.waktu_pesan)
         r = rencana.aktif(conn, k.customer_id)
         keadaan = rencana.ringkas(conn, r) if r else None
+        info = info_toko.untuk_ai(conn)
     k.rencana = bool(keadaan)
     k.tembok = k.rencana or tools.soal_tembok([r["isi"] for r in riwayat if r["arah"] == "masuk"])
-    pesan = [{"role": "system", "content": prompt.sistem(k.tembok)}]
+    pesan = [{"role": "system", "content": prompt.sistem(k.tembok, info)}]
     pesan += [{"role": "user" if r["arah"] == "masuk" else "assistant", "content": penjaga.samarkan(r["isi"])[:2000]}
               for r in riwayat]
     if isi := prompt.keadaan(draf, batal, keadaan):
         pesan.insert(max(len(pesan) - 1, 1), {"role": "system", "content": isi})
-    return pesan, [r["isi"] for r in riwayat if r["arah"] == "keluar"] + ([keadaan] if keadaan else [])
+    # Info toko ikut jadi sumber angka, karena admin bisa menulis nominal di sana (misalnya syarat gratis ongkir).
+    return pesan, [info] + [r["isi"] for r in riwayat if r["arah"] == "keluar"] + ([keadaan] if keadaan else [])
 
 
 def _tanya_llm(k: tools.Konteks, chat_id: int) -> str:

@@ -18,7 +18,7 @@ if not url_tes.split("?")[0].endswith("_test"):
 os.environ.update(
     FRONTEND_ORIGIN="http://localhost:3000",
     DATABASE_URL=url_tes, WA_MODE="simulasi", CHAT_API_KEY="", FONNTE_TOKEN="", WEBHOOK_SECRET="rahasia-tes",
-    ADMIN_WA="6281200000000", INFO_REKENING="Bank Tes 99887766554", QRIS_URL="", PUBLIC_BASE_URL="", SHEETS_WEBHOOK_URL="",
+    ADMIN_WA="6281200000000", INFO_REKENING="Bank Tes 99887766554", QRIS_URL="", PUBLIC_BASE_URL="", SHEETS_WEBHOOK_URL="", OSRM_URL="",
     LOG_PAYLOAD_WEBHOOK="false", RAG_BATAS_KEMIRIPAN="0.2", RAG_BATAS_KATA="2.05")
 
 

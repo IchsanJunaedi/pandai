@@ -9,6 +9,7 @@ from datetime import timedelta
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
+from app.audit import catat
 from app.galat import Galat
 
 UMUR_SESI = timedelta(hours=12)
@@ -62,6 +63,7 @@ def login(conn, username: str, password: str, alamat: str) -> dict:
     token = secrets.token_urlsafe(32)
     s = conn.execute("INSERT INTO sessions (user_id, token_hash, kedaluwarsa) VALUES (%s,%s,now()+%s) "
                      "RETURNING kedaluwarsa", (u["id"], _hash_token(token), UMUR_SESI)).fetchone()
+    catat(conn, f"user:{u['id']}", "login", "users", u["id"])
     return {"token": token, "kedaluwarsa": s["kedaluwarsa"], "user": u}
 
 
@@ -72,4 +74,6 @@ def user_dari_token(conn, token: str) -> dict | None:
 
 
 def logout(conn, token: str) -> None:
-    conn.execute("DELETE FROM sessions WHERE token_hash=%s", (_hash_token(token),))
+    s = conn.execute("DELETE FROM sessions WHERE token_hash=%s RETURNING user_id", (_hash_token(token),)).fetchone()
+    if s:
+        catat(conn, f"user:{s['user_id']}", "logout", "users", s["user_id"])

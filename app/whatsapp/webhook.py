@@ -61,6 +61,9 @@ def baca(data: dict) -> masuk.PesanMasuk | None:
         return None
     if nomor in (normalkan_nomor(data.get("device")), normalkan_nomor(pengaturan().admin_wa)):
         return None
+    whitelist = {n for x in pengaturan().wa_whitelist.split(",") if (n := normalkan_nomor(x))}
+    if whitelist and nomor not in whitelist:
+        return None
     isi, url = str(data.get("message") or ""), str(data.get("url") or "") or None
     if url and not url.lower().startswith(("http://", "https://")):  # jangan sampai dikira file di uploads/
         url, jenis = None, "lain"

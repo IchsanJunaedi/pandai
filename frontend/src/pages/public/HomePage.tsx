@@ -100,12 +100,12 @@ export function HomePage() {
         <div className="relative mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
             <div className="min-w-0">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.04)] px-3 py-1 text-xs font-medium text-[var(--color-mute)]">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--surface-soft)] px-3 py-1 text-xs font-medium text-[var(--color-mute)]">
                 <span className="pulse-dot size-2 rounded-full bg-[var(--color-positive)]" />
                 Live Stock · Sinkron pukul {jamMuat} WIB
               </div>
               <h1 className="hero-title flex items-center gap-3 text-2xl text-[var(--color-ink)] sm:text-4xl">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--color-lime)] text-[#090a0c] sm:size-11">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--color-lime)] text-[var(--color-accent-ink)] sm:size-11">
                   <Store size={22} />
                 </span>
                 <span className="truncate">{namaToko}</span>
@@ -298,7 +298,7 @@ export function HomePage() {
                   {produkTampil.map((p) => {
                     const st = statusProduk(p)
                     return (
-                      <tr key={p.id} className="transition-colors hover:bg-[rgba(255,255,255,.02)]">
+                      <tr key={p.id} className="transition-colors hover:bg-[var(--surface-hover)]">
                         <td className="px-4 py-3">
                           <div className="font-medium text-[var(--color-ink)]">{p.nama}</div>
                           <div className="text-xs text-[var(--color-mute)]">{p.merek}</div>

@@ -69,8 +69,8 @@ interface TotalRentang {
 const PRESET: PresetRentang[] = [7, 30]
 const MAKS_HARI = 30
 const GAYA_TOOLTIP: CSSProperties = {
-  background: '#14161b',
-  border: '1px solid rgba(255,255,255,.1)',
+  background: 'var(--color-panel)',
+  border: '1px solid var(--color-line)',
   borderRadius: 12,
   fontSize: 12,
 }
@@ -656,7 +656,7 @@ export default function ReportsPage() {
                         <stop offset="100%" stopColor="#70c4ff" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false} />
+                    <CartesianGrid stroke="var(--surface-hover)" vertical={false} />
                     <XAxis
                       dataKey="label"
                       tick={{ fill: '#8f95a5', fontSize: 11 }}
@@ -672,7 +672,7 @@ export default function ReportsPage() {
                     />
                     <Tooltip
                       contentStyle={GAYA_TOOLTIP}
-                      labelStyle={{ color: '#f2f3f5' }}
+                      labelStyle={{ color: 'var(--color-ink)' }}
                       formatter={(value) => rupiah(Number(value ?? 0))}
                     />
                     <Area

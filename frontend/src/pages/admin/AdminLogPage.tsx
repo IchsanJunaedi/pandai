@@ -186,7 +186,7 @@ function ExpandableSection({
 }) {
   return (
     <details className="group rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)]/70">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[rgba(255,255,255,.035)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-lime)] [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-lime)] [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-2">
           <ChevronRight
             size={15}
@@ -613,7 +613,7 @@ function AdminLogPanel() {
                       <span className="tnum shrink-0 text-[var(--color-dim)]">#{log.user_id}</span>
                     </span>
                   </div>
-                  <span className="mono inline-flex max-w-full items-center rounded-lg border border-[var(--color-line)] bg-[rgba(255,255,255,.035)] px-2 py-1 text-[11px] leading-none text-[var(--color-mute)]">
+                  <span className="mono inline-flex max-w-full items-center rounded-lg border border-[var(--color-line)] bg-[var(--surface-soft)] px-2 py-1 text-[11px] leading-none text-[var(--color-mute)]">
                     <span className="break-all">{log.aksi}</span>
                   </span>
                 </div>
@@ -632,7 +632,7 @@ function AdminLogPanel() {
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--color-mute)]">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="text-[var(--color-dim)]">Entitas</span>
-                    <span className="mono rounded-md border border-[var(--color-line)] bg-[rgba(255,255,255,.03)] px-1.5 py-0.5 text-[11px] text-[var(--color-ink)]">
+                    <span className="mono rounded-md border border-[var(--color-line)] bg-[var(--surface-soft)] px-1.5 py-0.5 text-[11px] text-[var(--color-ink)]">
                       {log.entitas}
                     </span>
                     <span className="tnum text-[var(--color-dim)]">#{log.entitas_id}</span>
@@ -919,7 +919,7 @@ function AgentLogPanel() {
                       )}
                     </span>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.03)] px-2.5 py-1 text-[11.5px] text-[var(--color-mute)]">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--surface-soft)] px-2.5 py-1 text-[11.5px] text-[var(--color-mute)]">
                     <Timer size={12} className="text-[var(--color-dim)]" aria-hidden="true" />
                     <span className="tnum">{angka(log.durasi)} ms</span>
                   </span>

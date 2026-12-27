@@ -223,7 +223,7 @@ export function OrderProgress({
                   <span
                     className={
                       selesai
-                        ? 'grid size-8 place-items-center rounded-full border border-[var(--color-lime)] bg-[var(--color-lime)] text-[#090a0c]'
+                        ? 'grid size-8 place-items-center rounded-full border border-[var(--color-lime)] bg-[var(--color-lime)] text-[var(--color-accent-ink)]'
                         : sekarang
                           ? 'grid size-8 place-items-center rounded-full border border-[var(--color-lime)] bg-[rgba(124,140,255,.16)] text-[11px] font-semibold text-[var(--color-lime)] ring-4 ring-[rgba(124,140,255,.1)]'
                           : 'grid size-8 place-items-center rounded-full border border-[var(--color-line2)] bg-[var(--color-panel)] text-[11px] font-medium text-[var(--color-dim)]'

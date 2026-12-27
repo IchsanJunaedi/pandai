@@ -8,12 +8,12 @@ export function cn(...items: (string | false | null | undefined)[]): string {
 }
 
 export const TONE_STYLE: Record<Tone, { background: string; color: string; borderColor: string }> = {
-  lime: { background: 'rgba(124,140,255,.12)', color: '#b9c1ff', borderColor: 'rgba(124,140,255,.24)' },
-  amber: { background: 'rgba(240,179,91,.12)', color: '#f5cd8c', borderColor: 'rgba(240,179,91,.24)' },
-  coral: { background: 'rgba(255,123,123,.12)', color: '#ffaaaa', borderColor: 'rgba(255,123,123,.24)' },
-  sky: { background: 'rgba(112,196,255,.12)', color: '#a8dcff', borderColor: 'rgba(112,196,255,.24)' },
-  violet: { background: 'rgba(177,140,255,.12)', color: '#d6beff', borderColor: 'rgba(177,140,255,.24)' },
-  neutral: { background: 'rgba(255,255,255,.06)', color: '#b9bdca', borderColor: 'rgba(255,255,255,.12)' },
+  lime: { background: 'var(--tone-lime-bg)', color: 'var(--tone-lime-fg)', borderColor: 'var(--tone-lime-border)' },
+  amber: { background: 'var(--tone-amber-bg)', color: 'var(--tone-amber-fg)', borderColor: 'var(--tone-amber-border)' },
+  coral: { background: 'var(--tone-coral-bg)', color: 'var(--tone-coral-fg)', borderColor: 'var(--tone-coral-border)' },
+  sky: { background: 'var(--tone-sky-bg)', color: 'var(--tone-sky-fg)', borderColor: 'var(--tone-sky-border)' },
+  violet: { background: 'var(--tone-violet-bg)', color: 'var(--tone-violet-fg)', borderColor: 'var(--tone-violet-border)' },
+  neutral: { background: 'var(--tone-neutral-bg)', color: 'var(--tone-neutral-fg)', borderColor: 'var(--tone-neutral-border)' },
 }
 
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
@@ -131,9 +131,9 @@ export function Alert({ message, ok = true }: { message: string; ok?: boolean })
     <div
       className="mb-4 rounded-xl border px-4 py-3 text-sm"
       style={{
-        background: ok ? 'rgba(79,209,161,.1)' : 'rgba(255,123,123,.1)',
-        borderColor: ok ? 'rgba(79,209,161,.24)' : 'rgba(255,123,123,.24)',
-        color: ok ? '#7be3bd' : '#ffaaaa',
+        background: ok ? 'var(--tone-positive-bg)' : 'var(--tone-coral-bg)',
+        borderColor: ok ? 'var(--tone-positive-border)' : 'var(--tone-coral-border)',
+        color: ok ? 'var(--tone-positive-fg)' : 'var(--tone-coral-fg)',
       }}
     >
       {message}
@@ -155,14 +155,14 @@ export function Stat({ label, value, sub, tone = 'lime' }: { label: string; valu
 }
 
 export function ProductVisual({ kategori, size = 'md' }: { kategori: string; size?: 'sm' | 'md' | 'lg' }) {
-  const palette = ['#8b9bff', '#70c4ff', '#f0b35b', '#b18cff', '#ff7b7b']
+  const palette = ['var(--color-lime)', 'var(--color-sky)', 'var(--color-amber)', 'var(--color-violet)', 'var(--color-coral)']
   const index = [...kategori].reduce((t, c) => t + c.charCodeAt(0), 0) % palette.length
   const color = palette[index]
   const height = size === 'sm' ? 'h-16' : size === 'lg' ? 'h-64' : 'h-36'
   return (
     <div
       className={cn('dot-grid relative flex items-center justify-center overflow-hidden rounded-2xl border border-[var(--color-line)]', height)}
-      style={{ background: `radial-gradient(circle at 30% 25%, ${color}26, transparent 62%), #12141a` }}
+      style={{ background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${color} 16%, transparent), transparent 62%), var(--color-panel2)` }}
     >
       <div className="absolute inset-x-5 bottom-4 h-px tick-line opacity-60" />
       <div className="display select-none text-4xl font-semibold" style={{ color }}>

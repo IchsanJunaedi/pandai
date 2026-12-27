@@ -35,6 +35,7 @@ import { inisial, tanggalLengkap } from '../lib/format'
 import type { Role } from '../lib/types'
 import { cn } from './ui'
 import { CommandPalette } from './CommandPalette'
+import { ThemeToggle } from './ThemeToggle'
 
 const TAHUN_INI = new Date().getFullYear()
 
@@ -58,7 +59,7 @@ function simpanPreferensi(kunci: string, nilai: unknown): void {
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex items-center gap-2.5" aria-label="PANDAI">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[var(--color-lime)] text-[#090a0c] shadow-[0_8px_18px_-10px_rgba(124,140,255,.9)]">
+      <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[var(--color-lime)] text-[var(--color-accent-ink)] shadow-[0_8px_18px_-10px_rgba(124,140,255,.9)]">
         <Store size={16} strokeWidth={2.4} />
       </span>
       {!compact ? (
@@ -77,6 +78,7 @@ export function PublicLayout() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
           <Logo />
           <div className="flex items-center gap-2">
+            <ThemeToggle variant="ghost" />
             <Link className="btn btn-primary btn-sm" to="/login">
               Masuk
             </Link>
@@ -219,12 +221,12 @@ function SidebarRail({
               'relative grid size-10 place-items-center rounded-xl border transition-colors',
               aktif
                 ? 'border-[rgba(124,140,255,.3)] bg-[rgba(124,140,255,.14)] text-[var(--color-lime)]'
-                : 'border-transparent text-[var(--color-mute)] hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]',
+                : 'border-transparent text-[var(--color-mute)] hover:bg-[var(--surface-hover)] hover:text-[var(--color-ink)]',
             )}
           >
             <group.icon size={17} aria-hidden="true" />
             {jumlahBadge > 0 ? (
-              <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[9px] font-semibold text-[#12090a]">
+              <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[9px] font-semibold text-[var(--color-danger-ink)]">
                 {jumlahBadge > 9 ? '9+' : jumlahBadge}
               </span>
             ) : null}
@@ -572,10 +574,11 @@ export function AdminLayout() {
               <Search size={16} />
             </button>
             <span className="hidden text-xs text-[var(--color-dim)] xl:inline">{tanggalLengkap(sekarang)}</span>
+            <ThemeToggle />
             <Link to="/admin/notifikasi" className="btn btn-outline btn-icon relative" aria-label="Notifikasi">
               <Bell size={16} />
               {notifBadge > 0 ? (
-                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[10px] font-semibold text-[#12090a]">
+                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[10px] font-semibold text-[var(--color-danger-ink)]">
                   {notifBadge > 9 ? '9+' : notifBadge}
                 </span>
               ) : null}
@@ -635,11 +638,11 @@ export function SupirLayout() {
   return (
     <div className="supir-shell min-h-dvh bg-[var(--color-bg)] md:py-5">
       <a className="skip-link" href="#konten-utama">Lewati ke konten utama</a>
-      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-[var(--color-bg)] md:min-h-[calc(100dvh-2.5rem)] md:overflow-hidden md:rounded-[28px] md:border md:border-[var(--color-line2)] md:shadow-[0_30px_80px_-30px_rgba(0,0,0,.95)]">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-[var(--color-bg)] md:min-h-[calc(100dvh-2.5rem)] md:overflow-hidden md:rounded-[28px] md:border md:border-[var(--color-line2)] md:shadow-[0_30px_80px_-30px_rgba(0,0,0,.45)]">
         <header className="surface-blur sticky top-0 z-40 border-b border-[var(--color-line)]">
           <div className="flex h-14 items-center justify-between gap-2 px-4">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[var(--color-lime)] text-xs font-bold text-[#090a0c]">
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[var(--color-lime)] text-xs font-bold text-[var(--color-accent-ink)]">
                 {inisial(user?.nama ?? 'Supir')}
               </span>
               <div className="min-w-0">
@@ -649,17 +652,20 @@ export function SupirLayout() {
                 <div className="text-[11px] leading-tight text-[var(--color-dim)]">PANDAI · Mode Sopir</div>
               </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-ghost btn-icon size-9"
-              title="Keluar"
-              aria-label="Keluar"
-              onClick={() => {
-                void logout().then(() => navigate('/login', { replace: true }))
-              }}
-            >
-              <LogOut size={16} />
-            </button>
+            <div className="flex items-center gap-1">
+              <ThemeToggle variant="ghost" className="size-9" />
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon size-9"
+                title="Keluar"
+                aria-label="Keluar"
+                onClick={() => {
+                  void logout().then(() => navigate('/login', { replace: true }))
+                }}
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
           </div>
         </header>
         <main id="konten-utama" key={location.pathname} className="flex-1 px-3.5 pb-24 pt-4">
@@ -678,7 +684,7 @@ export function SupirLayout() {
                   'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors',
                   isActive
                     ? 'bg-[rgba(124,140,255,.16)] text-[var(--color-ink)]'
-                    : 'text-[var(--color-mute)] hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]',
+                    : 'text-[var(--color-mute)] hover:bg-[var(--surface-hover)] hover:text-[var(--color-ink)]',
                 )
               }
             >
@@ -686,7 +692,7 @@ export function SupirLayout() {
             </NavLink>
             <Link
               to="/"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[var(--color-mute)] transition-colors hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[var(--color-mute)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--color-ink)]"
             >
               <Store size={17} aria-hidden="true" /> Beranda Toko
             </Link>

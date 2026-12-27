@@ -27,6 +27,7 @@ class Pengaturan(BaseSettings):
     fonnte_token: str = ""
     webhook_secret: str = ""
     admin_wa: str = ""
+    wa_whitelist: str = ""  # kosong = balas semua nomor; isi nomor dipisah koma untuk membatasi saat testing
     log_payload_webhook: bool = False
     info_rekening: str = ""
     qris_url: str = ""

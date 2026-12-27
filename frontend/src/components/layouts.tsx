@@ -69,98 +69,35 @@ function Logo({ compact = false }: { compact?: boolean }) {
 }
 
 export function PublicLayout() {
-  const [open, setOpen] = useState(false)
   const location = useLocation()
-  const links = [
-    { to: '/', label: 'Beranda' },
-    { to: '/chat', label: 'Simulasi WhatsApp' },
-  ]
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh flex flex-col">
       <a className="skip-link" href="#konten-utama">Lewati ke konten utama</a>
       <header className="surface-blur sticky top-0 z-40 border-b border-[var(--color-line)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
           <Logo />
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Navigasi publik">
-            {links.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.to === '/'}
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-[var(--color-mute)] transition hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]',
-                    isActive && 'bg-[rgba(124,140,255,.12)] text-[var(--color-ink)] hover:bg-[rgba(124,140,255,.16)]',
-                  )
-                }
-              >
-                {l.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="hidden items-center gap-2 md:flex">
-            <Link className="btn btn-outline btn-sm" to="/login">
-              Masuk pengelola
-            </Link>
-            <Link className="btn btn-primary btn-sm" to="/chat">
-              Coba chat AI
+          <div className="flex items-center gap-2">
+            <Link className="btn btn-primary btn-sm" to="/login">
+              Masuk
             </Link>
           </div>
-          <button type="button" className="btn btn-ghost btn-icon md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </button>
         </div>
-        {open ? (
-          <div className="border-t border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3 md:hidden">
-            {links.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.to === '/'}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) => cn('nav-item', isActive && 'active')}
-              >
-                {l.label}
-              </NavLink>
-            ))}
-            <Link to="/login" onClick={() => setOpen(false)} className="nav-item mt-1">
-              <LogOut size={16} /> Masuk pengelola
-            </Link>
-          </div>
-        ) : null}
       </header>
-      <main id="konten-utama" key={location.pathname}>
+      <main id="konten-utama" key={location.pathname} className="flex-1">
         <Outlet />
       </main>
-      <footer className="mt-20 border-t border-[var(--color-line)]">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-11 md:grid-cols-3 md:px-6">
-          <div>
+      <footer className="mt-16 border-t border-[var(--color-line)]">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-7 text-center sm:flex-row sm:text-left md:px-6">
+          <div className="flex items-center gap-2.5">
             <Logo />
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-[var(--color-mute)]">
-              Agen AI niaga digital untuk toko material bangunan. AI menyiapkan, manusia memutuskan.
-            </p>
+            <span className="text-xs text-[var(--color-dim)]">· Live stock toko material</span>
           </div>
-          <div className="text-sm text-[var(--color-mute)]">
-            <div className="eyebrow mb-3">Kanal pelanggan</div>
-            <div className="font-medium text-[var(--color-ink)]">WhatsApp</div>
-            <div className="mt-1 leading-relaxed">
-              Pelanggan bertanya, membandingkan merek, menghitung kebutuhan, dan memesan lewat chat.
-            </div>
+          <div className="flex items-center gap-4 text-xs text-[var(--color-mute)]">
+            <Link className="transition hover:text-[var(--color-ink)]" to="/login">
+              Portal admin &amp; supir
+            </Link>
+            <span className="text-[var(--color-dim)]">© {TAHUN_INI} PANDAI</span>
           </div>
-          <div className="text-sm text-[var(--color-mute)]">
-            <div className="eyebrow mb-3">Navigasi</div>
-            <div className="flex flex-col gap-2">
-              <Link className="transition hover:text-[var(--color-ink)]" to="/chat">
-                Simulasi chat WhatsApp
-              </Link>
-              <Link className="transition hover:text-[var(--color-ink)]" to="/login">
-                Portal admin & supir
-              </Link>
-            </div>
-          </div>
-        </div>
-        <div className="border-t border-[var(--color-line)] py-4 text-center text-xs text-[var(--color-dim)]">
-          © {TAHUN_INI} PANDAI
         </div>
       </footer>
     </div>
@@ -696,54 +633,66 @@ export function SupirLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   return (
-    <div className="supir-shell min-h-dvh pb-24 md:pb-8">
+    <div className="supir-shell min-h-dvh bg-[var(--color-bg)] md:py-5">
       <a className="skip-link" href="#konten-utama">Lewati ke konten utama</a>
-      <header className="surface-blur sticky top-0 z-40 border-b border-[var(--color-line)]">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
-          <Logo />
-          <div className="flex items-center gap-2">
-            <span className="hidden text-sm text-[var(--color-mute)] sm:block">{user?.nama}</span>
+      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-[var(--color-bg)] md:min-h-[calc(100dvh-2.5rem)] md:overflow-hidden md:rounded-[28px] md:border md:border-[var(--color-line2)] md:shadow-[0_30px_80px_-30px_rgba(0,0,0,.95)]">
+        <header className="surface-blur sticky top-0 z-40 border-b border-[var(--color-line)]">
+          <div className="flex h-14 items-center justify-between gap-2 px-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[var(--color-lime)] text-xs font-bold text-[#090a0c]">
+                {inisial(user?.nama ?? 'Supir')}
+              </span>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold leading-tight text-[var(--color-ink)]">
+                  {user?.nama ?? 'Sopir'}
+                </div>
+                <div className="text-[11px] leading-tight text-[var(--color-dim)]">PANDAI · Mode Sopir</div>
+              </div>
+            </div>
             <button
               type="button"
-              className="btn btn-outline btn-sm"
+              className="btn btn-ghost btn-icon size-9"
+              title="Keluar"
+              aria-label="Keluar"
               onClick={() => {
                 void logout().then(() => navigate('/login', { replace: true }))
               }}
             >
-              <LogOut size={14} /> Keluar
+              <LogOut size={16} />
             </button>
           </div>
-        </div>
-      </header>
-      <main id="konten-utama" key={location.pathname} className="mx-auto max-w-3xl px-4 py-6">
-        <Outlet />
-      </main>
-      <nav
-        className="surface-blur fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-line)] px-3 py-2 md:hidden"
-        aria-label="Navigasi supir"
-      >
-        <div className="mx-auto flex max-w-3xl items-center gap-2">
-          <NavLink
-            to="/sopir"
-            className={({ isActive }) =>
-              cn(
-                'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors',
-                isActive
-                  ? 'bg-[rgba(124,140,255,.14)] text-[var(--color-ink)]'
-                  : 'text-[var(--color-mute)] hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]',
-              )
-            }
-          >
-            <ClipboardList size={17} aria-hidden="true" /> Tugas
-          </NavLink>
-          <Link
-            to="/"
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[var(--color-mute)] transition-colors hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]"
-          >
-            <Store size={17} aria-hidden="true" /> Toko
-          </Link>
-        </div>
-      </nav>
+        </header>
+        <main id="konten-utama" key={location.pathname} className="flex-1 px-3.5 pb-24 pt-4">
+          <Outlet />
+        </main>
+        <nav
+          className="surface-blur fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[440px] border-t border-[var(--color-line)] px-3 py-2 md:sticky md:rounded-b-[28px]"
+          aria-label="Navigasi supir"
+        >
+          <div className="flex items-center gap-2">
+            <NavLink
+              to="/sopir"
+              end
+              className={({ isActive }) =>
+                cn(
+                  'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors',
+                  isActive
+                    ? 'bg-[rgba(124,140,255,.16)] text-[var(--color-ink)]'
+                    : 'text-[var(--color-mute)] hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]',
+                )
+              }
+            >
+              <ClipboardList size={17} aria-hidden="true" /> Tugas Saya
+            </NavLink>
+            <Link
+              to="/"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[var(--color-mute)] transition-colors hover:bg-[rgba(255,255,255,.05)] hover:text-[var(--color-ink)]"
+            >
+              <Store size={17} aria-hidden="true" /> Beranda Toko
+            </Link>
+          </div>
+        </nav>
+      </div>
     </div>
   )
 }

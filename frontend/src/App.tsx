@@ -6,7 +6,6 @@ import { ToastHost } from './components/ToastHost'
 import { PandaiProvider } from './lib/store'
 
 const HomePage = lazy(() => import('./pages/public/HomePage').then((m) => ({ default: m.HomePage })))
-const ChatPage = lazy(() => import('./pages/public/ChatPage').then((m) => ({ default: m.ChatPage })))
 const LoginPage = lazy(() => import('./pages/public/LoginPage').then((m) => ({ default: m.LoginPage })))
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'))
 const ApprovalsPage = lazy(() => import('./pages/admin/ApprovalsPage'))
@@ -46,14 +45,14 @@ function NotFound() {
         <div className="eyebrow mb-3">404</div>
         <h1 className="display text-3xl font-semibold">Halaman tidak ditemukan</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--color-mute)]">
-          Alamat yang Anda buka tidak tersedia. Kembali ke beranda atau simulasi chat WhatsApp.
+          Alamat yang Anda buka tidak tersedia. Kembali ke beranda atau masuk ke portal pengelola.
         </p>
         <div className="mt-6 flex justify-center gap-2">
           <Link to="/" className="btn btn-primary btn-sm">
             Ke beranda
           </Link>
-          <Link to="/chat" className="btn btn-outline btn-sm">
-            Simulasi chat
+          <Link to="/login" className="btn btn-outline btn-sm">
+            Masuk
           </Link>
         </div>
       </div>
@@ -69,9 +68,9 @@ function App() {
           <Routes>
             <Route element={<PublicLayout />}>
               <Route index element={<HomePage />} />
-              <Route path="chat" element={<ChatPage />} />
-              <Route path="produk" element={<Navigate to="/chat" replace />} />
-              <Route path="produk/:id" element={<Navigate to="/chat" replace />} />
+              <Route path="chat" element={<Navigate to="/" replace />} />
+              <Route path="produk" element={<Navigate to="/" replace />} />
+              <Route path="produk/:id" element={<Navigate to="/" replace />} />
             </Route>
 
             <Route path="login" element={<LoginPage />} />

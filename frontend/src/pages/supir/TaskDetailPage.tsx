@@ -40,9 +40,9 @@ import {
 } from '../../lib/format'
 
 const LANGKAH: { status: Delivery['status']; label: string }[] = [
-  { status: 'dijadwalkan', label: 'Dijadwalkan' },
+  { status: 'dijadwalkan', label: 'Jadwal' },
   { status: 'dikirim', label: 'Diantar' },
-  { status: 'bukti_masuk', label: 'Cek bukti' },
+  { status: 'bukti_masuk', label: 'Cek' },
   { status: 'diterima', label: 'Selesai' },
 ]
 
@@ -164,18 +164,18 @@ export default function TaskDetailPage() {
   }
 
   if (sumber.loading && !sumber.data) {
-    return <div className="card p-8 text-center text-sm text-[var(--color-mute)]">Memuat detail tugas...</div>
+    return <div className="card p-6 text-center text-sm text-[var(--color-mute)]">Memuat detail tugas...</div>
   }
 
   if (sumber.error) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         <Alert message={sumber.error} ok={false} />
-        <div className="flex gap-2">
-          <button type="button" className="btn btn-primary btn-sm" onClick={sumber.reload}>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="btn btn-primary btn-sm justify-center" onClick={sumber.reload}>
             <RefreshCw size={14} /> Coba lagi
           </button>
-          <Link to="/sopir" className="btn btn-outline btn-sm">
+          <Link to="/sopir" className="btn btn-outline btn-sm justify-center">
             <ArrowLeft size={14} /> Kembali
           </Link>
         </div>
@@ -203,39 +203,37 @@ export default function TaskDetailPage() {
   const gagal = tugas.status === 'gagal'
 
   return (
-    <>
-      <Link to="/sopir" className="btn btn-ghost btn-sm -ml-2 mb-3">
-        <ArrowLeft size={15} /> Semua tugas
-      </Link>
-
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="eyebrow mb-2">Detail tugas</div>
-          <h1 className="display text-3xl font-semibold">
-            {tugas.nama_customer ?? `Pelanggan ${tugas.nomor_customer ?? ''}`}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--color-mute)]">
-            <span className="mono">Order #{tugas.order_id}</span>
-            <span>·</span>
-            <span>{tanggalLengkap(tugas.jadwal)}</span>
-            <span>·</span>
-            <span>{jam(tugas.jadwal)}</span>
-            {tugas.replacement_id ? <span>· Penggantian #{tugas.replacement_id}</span> : null}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <DeliveryBadge delivery={tugas} />
-            {tugas.replacement_id ? <span className="chip chip-on">Barang pengganti</span> : null}
-          </div>
-        </div>
-        <button type="button" className="btn btn-outline btn-sm" onClick={sumber.reload} disabled={sumber.loading}>
-          <RefreshCw size={14} className={sumber.loading ? 'spin-slow' : ''} /> Muat ulang
+    <div className="space-y-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <Link to="/sopir" className="btn btn-ghost btn-sm -ml-2">
+          <ArrowLeft size={15} /> Kembali
+        </Link>
+        <button
+          type="button"
+          className="btn btn-outline btn-icon size-8"
+          onClick={sumber.reload}
+          disabled={sumber.loading}
+          aria-label="Muat ulang"
+        >
+          <RefreshCw size={14} className={sumber.loading ? 'spin-slow' : ''} />
         </button>
+      </div>
+
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mono text-xs text-[var(--color-mute)]">Order #{tugas.order_id}</span>
+          <DeliveryBadge delivery={tugas} />
+          {tugas.replacement_id ? <span className="chip chip-on text-[10px]">Pengganti</span> : null}
+        </div>
+        <h1 className="display mt-1.5 text-xl font-semibold leading-snug">
+          {tugas.nama_customer ?? `Pelanggan ${tugas.nomor_customer ?? ''}`}
+        </h1>
       </div>
 
       {notice ? <Alert message={notice.teks} ok={notice.ok} /> : null}
 
-      <div className="card mb-4 p-4">
-        <div className="grid grid-cols-4 gap-2">
+      <div className="card p-3.5">
+        <div className="grid grid-cols-4 gap-1.5">
           {LANGKAH.map((step, index) => {
             const aktif = langkah >= index && langkah !== -1
             const sekarang = langkah === index
@@ -244,18 +242,18 @@ export default function TaskDetailPage() {
               <div key={step.label} className="text-center">
                 <div
                   className={cn(
-                    'mx-auto grid size-8 place-items-center rounded-full border text-xs font-semibold',
+                    'mx-auto grid size-7 place-items-center rounded-full border text-[11px] font-semibold',
                     aktif && !gagalStep && 'border-[var(--color-lime)] bg-[var(--color-lime)] text-[#090a0c]',
                     gagalStep && 'border-[var(--color-coral)] bg-[rgba(255,123,123,.12)] text-[var(--color-coral)]',
                     !aktif && !gagalStep && 'border-[var(--color-line2)] text-[var(--color-dim)]',
-                    sekarang && !gagalStep && 'ring-4 ring-[rgba(124,140,255,.12)]',
+                    sekarang && !gagalStep && 'ring-4 ring-[rgba(124,140,255,.15)]',
                   )}
                 >
-                  {gagalStep ? <XCircle size={16} /> : aktif ? <Check size={16} /> : index + 1}
+                  {gagalStep ? <XCircle size={14} /> : aktif ? <Check size={14} /> : index + 1}
                 </div>
                 <div
                   className={cn(
-                    'mt-2 text-[11px] font-medium md:text-xs',
+                    'mt-1.5 text-[10.5px] font-medium',
                     aktif && !gagalStep ? 'text-[var(--color-ink)]' : 'text-[var(--color-dim)]',
                     gagalStep && 'text-[var(--color-coral)]',
                   )}
@@ -269,17 +267,16 @@ export default function TaskDetailPage() {
       </div>
 
       {gagal ? (
-        <div className="card mb-4 border-[rgba(255,123,123,.25)] p-5">
-          <div className="flex items-start gap-3">
-            <AlertTriangle size={20} className="mt-0.5 shrink-0 text-[var(--color-coral)]" />
+        <div className="card border-[rgba(255,123,123,.28)] p-4">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-[var(--color-coral)]" />
             <div>
-              <div className="font-semibold text-[var(--color-coral)]">Pengantaran dilaporkan gagal</div>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--color-mute)]">
+              <div className="text-sm font-semibold text-[var(--color-coral)]">Pengantaran dilaporkan gagal</div>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--color-mute)]">
                 {tugas.catatan_gagal ?? 'Alasan tidak tercatat.'}
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-[var(--color-amber)]">
-                Admin akan memutuskan kirim ulang atau pembatalan. Tugas tidak dapat dilanjutkan sampai jadwal baru
-                tersedia.
+              <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--color-amber)]">
+                Menunggu keputusan admin untuk kirim ulang atau pembatalan.
               </p>
             </div>
           </div>
@@ -287,206 +284,204 @@ export default function TaskDetailPage() {
       ) : null}
 
       {tugas.status === 'dijadwalkan' ? (
-        <section className="card-solid p-5 md:p-6">
+        <section className="card-solid p-4">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[rgba(124,140,255,.12)] text-[var(--color-lime)]">
-              <PackageCheck size={20} />
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[rgba(124,140,255,.14)] text-[var(--color-lime)]">
+              <PackageCheck size={18} />
             </span>
             <div>
-              <h2 className="display text-xl font-semibold">Siap berangkat?</h2>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--color-mute)]">
-                Periksa barang sesuai daftar sebelum berangkat. Setelah tombol ditekan, pelanggan mendapat pesan bahwa
-                kiriman sedang di jalan beserta perkiraan jam tiba bila lokasinya dikenali.
+              <h2 className="display text-base font-semibold">Siap berangkat?</h2>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--color-mute)]">
+                Pastikan muatan sudah sesuai daftar. Setelah ditekan, pelanggan otomatis dikabari via WhatsApp.
               </p>
             </div>
           </div>
-          <div className="mt-5">
-            <button type="button" className="btn btn-primary" onClick={() => setMulaiOpen(true)}>
-              <Navigation size={16} /> Berangkat antar
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn btn-primary mt-4 w-full justify-center py-2.5"
+            onClick={() => setMulaiOpen(true)}
+          >
+            <Navigation size={16} /> Berangkat antar
+          </button>
         </section>
       ) : null}
 
       {tugas.status === 'dikirim' ? (
-        <section className="card-solid p-5 md:p-6">
-          <div className="mb-5 flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[rgba(112,196,255,.12)] text-[var(--color-sky)]">
-              <Truck size={20} />
+        <section className="card-solid p-4">
+          <div className="mb-3.5 flex items-start gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[rgba(112,196,255,.14)] text-[var(--color-sky)]">
+              <Truck size={18} />
             </span>
             <div>
-              <h2 className="display text-xl font-semibold">Kirim foto bukti terima</h2>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--color-mute)]">
-                Unggah satu foto barang yang sudah diterima pelanggan. Backend memeriksa isi dan ukuran berkas, lalu
-                admin yang memverifikasi sebelum pesanan selesai.
+              <h2 className="display text-base font-semibold">Unggah bukti terima</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-[var(--color-mute)]">
+                Ambil foto barang di lokasi pelanggan lalu kirim untuk diverifikasi admin.
               </p>
             </div>
           </div>
 
-          <form onSubmit={(e) => void kirimBukti(e)} className="space-y-4">
-            <div>
-              <div className="label">Foto bukti terima</div>
-              {preview ? (
-                <div className="relative overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)]">
-                  <img src={preview} alt="Pratinjau bukti terima" className="max-h-72 w-full object-contain" />
-                  <label htmlFor="bukti-foto" className="btn btn-outline btn-sm absolute right-3 top-3 cursor-pointer">
-                    <Camera size={14} /> Ganti foto
-                  </label>
-                </div>
-              ) : (
-                <label
-                  htmlFor="bukti-foto"
-                  className={cn(
-                    'flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--color-line2)] bg-[var(--color-panel2)] px-4 py-10 text-center transition-colors hover:border-[var(--color-lime)]',
-                    memprosesFoto && 'pointer-events-none opacity-60',
-                  )}
-                >
-                  {memprosesFoto ? (
-                    <>
-                      <RefreshCw size={24} className="spin-slow text-[var(--color-lime)]" />
-                      <span className="mt-2 text-sm text-[var(--color-mute)]">Memproses gambar...</span>
-                    </>
-                  ) : (
-                    <>
-                      <ImagePlus size={26} className="text-[var(--color-lime)]" />
-                      <span className="mt-2 text-sm font-medium">Ambil atau pilih foto</span>
-                      <span className="mt-1 text-xs text-[var(--color-mute)]">JPG, PNG, atau WEBP · hasil kompresi maksimal 5 MB</span>
-                    </>
-                  )}
+          <form onSubmit={(e) => void kirimBukti(e)} className="space-y-3">
+            {preview ? (
+              <div className="relative overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)]">
+                <img src={preview} alt="Pratinjau bukti terima" className="max-h-64 w-full object-contain" />
+                <label htmlFor="bukti-foto" className="btn btn-outline btn-sm absolute right-2.5 top-2.5 cursor-pointer">
+                  <Camera size={14} /> Ganti
                 </label>
-              )}
-              <input
-                id="bukti-foto"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                capture="environment"
-                className="sr-only"
-                onChange={(e) => void pilihFoto(e)}
-                disabled={memprosesFoto || memproses}
-              />
-              {fotoError ? <p className="mt-2 text-xs text-[var(--color-coral)]">{fotoError}</p> : null}
-            </div>
+              </div>
+            ) : (
+              <label
+                htmlFor="bukti-foto"
+                className={cn(
+                  'flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--color-line2)] bg-[var(--color-panel2)] px-4 py-8 text-center transition-colors hover:border-[var(--color-lime)]',
+                  memprosesFoto && 'pointer-events-none opacity-60',
+                )}
+              >
+                {memprosesFoto ? (
+                  <>
+                    <RefreshCw size={22} className="spin-slow text-[var(--color-lime)]" />
+                    <span className="mt-2 text-xs text-[var(--color-mute)]">Memproses foto...</span>
+                  </>
+                ) : (
+                  <>
+                    <ImagePlus size={24} className="text-[var(--color-lime)]" />
+                    <span className="mt-2 text-sm font-medium">Ambil atau pilih foto</span>
+                    <span className="mt-1 text-[11px] text-[var(--color-mute)]">JPG, PNG, WEBP · maks 5 MB</span>
+                  </>
+                )}
+              </label>
+            )}
+            <input
+              id="bukti-foto"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              className="sr-only"
+              onChange={(e) => void pilihFoto(e)}
+              disabled={memprosesFoto || memproses}
+            />
+            {fotoError ? <p className="text-xs text-[var(--color-coral)]">{fotoError}</p> : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <button type="button" className="btn btn-ghost text-[var(--color-coral)]" onClick={bukaLaporGagal}>
-                <AlertTriangle size={15} /> Laporkan gagal kirim
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={memproses || memprosesFoto}>
-                <Upload size={16} /> {memproses ? 'Mengunggah...' : 'Kirim bukti'}
-              </button>
-            </div>
+            <button
+              type="submit"
+              className="btn btn-primary w-full justify-center py-2.5"
+              disabled={memproses || memprosesFoto}
+            >
+              <Upload size={16} /> {memproses ? 'Mengunggah...' : 'Kirim foto bukti'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost w-full justify-center text-xs text-[var(--color-coral)]"
+              onClick={bukaLaporGagal}
+            >
+              <AlertTriangle size={14} /> Laporkan gagal kirim
+            </button>
           </form>
         </section>
       ) : null}
 
-      {(tugas.status === 'bukti_masuk' || selesai) ? (
-        <section className="card-solid p-5 md:p-6">
-          <div className="flex items-start gap-3">
+      {tugas.status === 'bukti_masuk' || selesai ? (
+        <section className="card-solid p-4">
+          <div className="flex items-start gap-2.5">
             <span
               className={cn(
-                'grid size-10 shrink-0 place-items-center rounded-2xl',
+                'grid size-9 shrink-0 place-items-center rounded-xl',
                 selesai
-                  ? 'bg-[rgba(79,209,161,.12)] text-[var(--color-positive)]'
-                  : 'bg-[rgba(240,179,91,.12)] text-[var(--color-amber)]',
+                  ? 'bg-[rgba(79,209,161,.14)] text-[var(--color-positive)]'
+                  : 'bg-[rgba(240,179,91,.14)] text-[var(--color-amber)]',
               )}
             >
-              {selesai ? <CheckCircle2 size={20} /> : <Clock3 size={20} />}
+              {selesai ? <CheckCircle2 size={18} /> : <Clock3 size={18} />}
             </span>
             <div>
-              <h2 className="display text-xl font-semibold">
-                {selesai ? 'Pengantaran selesai' : 'Bukti terkirim, menunggu verifikasi'}
+              <h2 className="display text-base font-semibold">
+                {selesai ? 'Pengantaran selesai' : 'Menunggu verifikasi admin'}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--color-mute)]">
+              <p className="mt-0.5 text-xs leading-relaxed text-[var(--color-mute)]">
                 {selesai
-                  ? 'Admin sudah menerima foto bukti. Terima kasih, pengantaran tercatat selesai.'
-                  : 'Admin akan memeriksa foto bukti. Bila ditolak, tugas kembali ke status diantar agar Anda dapat mengunggah ulang.'}
+                  ? 'Admin sudah menyetujui bukti terima. Terima kasih!'
+                  : 'Admin sedang mengecek foto bukti yang Anda kirim.'}
               </p>
             </div>
           </div>
           {tugas.foto_path ? (
-            <div className="mt-5 overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)]">
-              <FileImage path={tugas.foto_path} alt={`Bukti terima order #${tugas.order_id}`} className="max-h-80 w-full object-contain" />
+            <div className="mt-3.5 overflow-hidden rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)]">
+              <FileImage
+                path={tugas.foto_path}
+                alt={`Bukti terima order #${tugas.order_id}`}
+                className="max-h-64 w-full object-contain"
+              />
             </div>
-          ) : (
-            <p className="mt-5 text-sm text-[var(--color-mute)]">Belum ada foto bukti yang tersimpan.</p>
-          )}
+          ) : null}
           {selesai ? (
-            <div className="mt-5">
-              <Link to="/sopir" className="btn btn-primary">
-                <ArrowLeft size={15} /> Kembali ke daftar tugas
-              </Link>
-            </div>
+            <Link to="/sopir" className="btn btn-primary mt-4 w-full justify-center">
+              <ArrowLeft size={15} /> Kembali ke daftar tugas
+            </Link>
           ) : null}
         </section>
       ) : null}
 
-      <section className="card mt-4 p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <MapPin size={17} className="text-[var(--color-lime)]" />
-          <h2 className="font-semibold">Tujuan & kontak</h2>
+      <section className="card p-4">
+        <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold">
+          <MapPin size={15} className="text-[var(--color-lime)]" /> Tujuan &amp; kontak
         </div>
-        <div className="grid gap-4 md:grid-cols-[1.2fr_.8fr]">
-          <div>
-            <div className="text-sm font-medium">{tugas.nama_customer ?? 'Nama belum diisi admin'}</div>
-            <p className="mt-1 text-sm leading-relaxed text-[var(--color-mute)]">
-              {tugas.alamat ?? 'Alamat tidak tersedia untuk tugas ini.'}
-            </p>
-          </div>
-          <div className="space-y-2">
-            <div className="text-xs text-[var(--color-dim)]">WhatsApp pelanggan</div>
-            <div className="mono text-sm">{tugas.nomor_customer ? waTampil(tugas.nomor_customer) : '-'}</div>
-            {tugas.nomor_customer ? (
-              <div className="flex flex-wrap gap-2 pt-1">
-                <a
-                  className="btn btn-outline btn-sm"
-                  href={waLink(
-                    tugas.nomor_customer,
-                    `Halo, saya sopir untuk order #${tugas.order_id}. Saya sedang menuju lokasi pengantaran.`,
-                  )}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <MessageCircle size={14} /> Chat WA
+        <div className="text-sm font-medium">{tugas.nama_customer ?? 'Pelanggan'}</div>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--color-mute)]">
+          {tugas.alamat ?? 'Alamat tidak tersedia untuk tugas ini.'}
+        </p>
+        {tugas.nomor_customer ? (
+          <div className="mt-3 space-y-2 border-t border-[var(--color-line)] pt-3">
+            <div className="mono text-xs text-[var(--color-mute)]">{waTampil(tugas.nomor_customer)}</div>
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                className="btn btn-outline btn-sm justify-center"
+                href={waLink(
+                  tugas.nomor_customer,
+                  `Halo, saya sopir untuk order #${tugas.order_id}. Saya sedang menuju lokasi pengantaran.`,
+                )}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={14} /> Chat WA
+              </a>
+              {telepon ? (
+                <a className="btn btn-ghost btn-sm justify-center border border-[var(--color-line)]" href={telepon}>
+                  <Phone size={14} /> Telepon
                 </a>
-                {telepon ? (
-                  <a className="btn btn-ghost btn-sm" href={telepon}>
-                    <Phone size={14} /> Telepon
-                  </a>
-                ) : null}
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
-        </div>
+        ) : null}
       </section>
 
-      <section className="card mt-4 p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <PackageCheck size={17} className="text-[var(--color-lime)]" />
-            <h2 className="font-semibold">Barang yang diantar</h2>
+      <section className="card p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <PackageCheck size={15} className="text-[var(--color-lime)]" /> Barang diantar
           </div>
-          <span className="text-xs text-[var(--color-mute)]">{tugas.items.length} jenis barang</span>
+          <span className="text-xs text-[var(--color-mute)]">{tugas.items.length} jenis</span>
         </div>
         {tugas.items.length === 0 ? (
-          <div className="text-sm text-[var(--color-mute)]">Tidak ada data barang pada tugas ini.</div>
+          <div className="text-xs text-[var(--color-mute)]">Tidak ada data barang.</div>
         ) : (
           <div className="divide-y divide-[var(--color-line)]">
             {tugas.items.map((item) => (
               <div
                 key={`${item.product_id}-${item.harga_satuan}`}
-                className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0">
-                  <div className="font-medium">{item.nama}</div>
-                  <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                    #{item.product_id} · {item.merek} · {rupiah(item.harga_satuan)} / {item.satuan}
+                  <div className="text-sm font-medium">{item.nama}</div>
+                  <div className="mt-0.5 text-[11px] text-[var(--color-mute)]">
+                    {item.merek} · {rupiah(item.harga_satuan)}/{item.satuan}
                   </div>
                 </div>
                 <div className="tnum shrink-0 text-right">
-                  <div className="font-semibold">
+                  <div className="text-sm font-semibold">
                     {qtyFmt(item.jumlah)} {item.satuan}
                   </div>
-                  <div className="text-xs text-[var(--color-mute)]">{rupiah(item.jumlah * item.harga_satuan)}</div>
+                  <div className="text-[11px] text-[var(--color-mute)]">
+                    {rupiah(item.jumlah * item.harga_satuan)}
+                  </div>
                 </div>
               </div>
             ))}
@@ -494,24 +489,25 @@ export default function TaskDetailPage() {
         )}
       </section>
 
-      <section className="card mt-4 p-5">
-        <div className="flex items-start gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3 text-sm">
-          <CalendarClock size={17} className="mt-0.5 shrink-0 text-[var(--color-sky)]" />
+      <section className="card p-3.5">
+        <div className="flex items-start gap-2.5 text-xs">
+          <CalendarClock size={15} className="mt-0.5 shrink-0 text-[var(--color-sky)]" />
           <div>
-            <div className="text-xs text-[var(--color-dim)]">Jadwal pengantaran</div>
-            <div className="mt-0.5 font-medium">{tanggalLengkap(tugas.jadwal)}</div>
-            <div className="text-xs text-[var(--color-mute)]">Pukul {jam(tugas.jadwal)}</div>
+            <div className="text-[11px] text-[var(--color-dim)]">Jadwal pengantaran</div>
+            <div className="mt-0.5 font-medium text-[var(--color-ink)]">
+              {tanggalLengkap(tugas.jadwal)} · {jam(tugas.jadwal)}
+            </div>
             {tugas.tiba_dari && tugas.tiba_sampai ? (
-              <div className="mt-1 text-xs text-[var(--color-sky)]">
+              <div className="mt-1 text-[var(--color-sky)]">
                 Perkiraan tiba {jam(tugas.tiba_dari)}–{jam(tugas.tiba_sampai)}
               </div>
             ) : null}
           </div>
         </div>
         {tugas.replacement_id ? (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(112,196,255,.25)] bg-[rgba(112,196,255,.06)] p-3 text-xs leading-relaxed text-[var(--color-sky)]">
+          <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-[rgba(112,196,255,.25)] bg-[rgba(112,196,255,.06)] p-2.5 text-[11px] leading-relaxed text-[var(--color-sky)]">
             <ShieldCheck size={14} className="mt-0.5 shrink-0" />
-            Ini pengiriman barang pengganti untuk order #{tugas.order_id}. Status order asal tidak berubah.
+            Pengiriman barang pengganti untuk order #{tugas.order_id}.
           </div>
         ) : null}
       </section>
@@ -523,15 +519,14 @@ export default function TaskDetailPage() {
         desc={`Order #${tugas.order_id} · ${tugas.nama_customer ?? tugas.nomor_customer ?? ''}`}
       >
         <p className="text-sm leading-relaxed text-[var(--color-mute)]">
-          Pastikan barang sudah sesuai daftar. Setelah berangkat, status tugas berubah menjadi dikirim dan pelanggan
-          menerima kabar otomatis.
+          Pastikan barang sudah sesuai daftar. Setelah berangkat, status berubah menjadi dikirim dan pelanggan menerima kabar otomatis.
         </p>
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" className="btn btn-ghost" onClick={() => setMulaiOpen(false)}>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" className="btn btn-ghost justify-center" onClick={() => setMulaiOpen(false)}>
             Batal
           </button>
-          <button type="button" className="btn btn-primary" disabled={memproses} onClick={() => void mulaiAntar()}>
-            <Navigation size={16} /> {memproses ? 'Memproses...' : 'Ya, berangkat'}
+          <button type="button" className="btn btn-primary justify-center" disabled={memproses} onClick={() => void mulaiAntar()}>
+            <Navigation size={15} /> {memproses ? 'Memproses...' : 'Berangkat'}
           </button>
         </div>
       </Modal>
@@ -556,18 +551,18 @@ export default function TaskDetailPage() {
           />
           <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-[var(--color-mute)]">
             <UserRound size={13} className="mt-0.5 shrink-0" />
-            Laporan diteruskan ke admin. Tugas tidak bisa dilanjutkan sampai admin memutuskan kirim ulang.
+            Laporan diteruskan ke admin untuk keputusan kirim ulang.
           </p>
-          <div className="mt-5 flex justify-end gap-2">
-            <button type="button" className="btn btn-ghost" onClick={() => setGagalOpen(false)}>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" className="btn btn-ghost justify-center" onClick={() => setGagalOpen(false)}>
               Batal
             </button>
-            <button type="submit" className="btn btn-danger" disabled={memproses}>
-              <AlertTriangle size={15} /> {memproses ? 'Mengirim...' : 'Kirim laporan'}
+            <button type="submit" className="btn btn-danger justify-center" disabled={memproses}>
+              <AlertTriangle size={15} /> {memproses ? 'Mengirim...' : 'Kirim'}
             </button>
           </div>
         </form>
       </Modal>
-    </>
+    </div>
   )
 }

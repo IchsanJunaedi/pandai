@@ -27,7 +27,9 @@ import { FileImage } from '../../components/FileImage'
 import { Alert, Badge, Empty, Modal, PageHead, Stat } from '../../components/ui'
 import { api, pesanError } from '../../lib/api'
 import {
+  DELIVERY_STATUS,
   METODE,
+  ORDER_STATUS,
   PAYMENT_STATUS,
   PENGAMBILAN,
   datetimeLocalValue,
@@ -94,14 +96,150 @@ function formatEta(delivery: Delivery): string | null {
   return awal ?? akhir
 }
 
-function teksJson(value: unknown): string {
-  if (value === null || value === undefined) return '-'
-  if (typeof value === 'string') return value
-  try {
-    return JSON.stringify(value, null, 2)
-  } catch {
-    return '-'
+const LABEL_AKSI: Record<string, string> = {
+  buat_draf: 'Buat draf pesanan',
+  pindah_status: 'Perubahan status',
+  setujui_order: 'Setujui pesanan',
+  tolak_order: 'Tolak pesanan',
+  ubah_order: 'Ubah rincian pesanan',
+  batal_order: 'Batalkan pesanan',
+  batal_customer: 'Dibatalkan pelanggan',
+  unggah_bukti: 'Unggah bukti bayar',
+  bukti_bayar: 'Bukti pembayaran masuk',
+  pembayaran_lunas: 'Pembayaran ditandai lunas',
+  tolak_pembayaran: 'Bukti bayar ditolak',
+  refund_pembayaran: 'Refund pembayaran',
+  siapkan_order: 'Siapkan & jadwalkan kirim',
+  serahkan_order: 'Barang diserahkan di toko',
+  berangkat: 'Supir berangkat mengantar',
+  bukti_kirim: 'Foto bukti terima diunggah',
+  terima_bukti: 'Bukti terima disetujui',
+  gagal_kirim: 'Pengantaran dilaporkan gagal',
+}
+
+const LABEL_FIELD: Record<string, string> = {
+  status: 'Status',
+  total: 'Total',
+  ongkir: 'Ongkir',
+  kode_unik: 'Kode unik',
+  nominal: 'Nominal tagihan',
+  nominal_masuk: 'Nominal masuk',
+  uang_diterima: 'Uang diterima',
+  kembalian: 'Kembalian',
+  dikonfirmasi_pada: 'Dikonfirmasi',
+  disetujui_pada: 'Disetujui',
+  siap_pada: 'Siap pada',
+  selesai_pada: 'Selesai pada',
+  batas_waktu: 'Batas waktu',
+  jadwal: 'Jadwal kirim',
+  metode_bayar: 'Metode bayar',
+  pengambilan: 'Pengambilan',
+  alamat: 'Alamat',
+  alasan: 'Alasan',
+  alasan_batal: 'Alasan batal',
+  catatan: 'Catatan',
+  ref_mutasi: 'Ref. mutasi',
+  supir_id: 'ID Supir',
+  delivery_id: 'ID Pengiriman',
+  terima_selisih: 'Terima selisih',
+  kesalahan_toko: 'Kesalahan toko',
+  sudah_cek_mutasi: 'Sudah cek mutasi',
+  hitung_fisik_sesuai: 'Hitung fisik sesuai',
+}
+
+const FIELD_RUPIAH = new Set([
+  'total',
+  'ongkir',
+  'nominal',
+  'nominal_masuk',
+  'uang_diterima',
+  'kembalian',
+  'selisih',
+  'harga',
+  'harga_satuan',
+])
+
+function formatAksi(aksi: string): string {
+  if (LABEL_AKSI[aksi]) return LABEL_AKSI[aksi]
+  const teks = aksi.replace(/_/g, ' ')
+  return teks.charAt(0).toUpperCase() + teks.slice(1)
+}
+
+function formatAktor(aktor: string): string {
+  if (aktor.startsWith('customer:')) return `Pelanggan #${aktor.slice(9)}`
+  if (aktor.startsWith('user:')) return `Admin #${aktor.slice(5)}`
+  if (aktor === 'sistem' || aktor === 'system') return 'Sistem otomatis'
+  return aktor
+}
+
+function formatNilaiField(key: string, val: unknown): string {
+  if (val === null || val === undefined || val === '') return '-'
+  if (typeof val === 'boolean') return val ? 'Ya' : 'Tidak'
+  if (typeof val === 'number') {
+    if (FIELD_RUPIAH.has(key)) return rupiah(val)
+    return qtyFmt(val)
   }
+  if (typeof val === 'string') {
+    if (key === 'status') {
+      if (val in ORDER_STATUS) return ORDER_STATUS[val as keyof typeof ORDER_STATUS].label
+      if (val in PAYMENT_STATUS) return PAYMENT_STATUS[val as keyof typeof PAYMENT_STATUS].label
+      if (val in DELIVERY_STATUS) return DELIVERY_STATUS[val as keyof typeof DELIVERY_STATUS].label
+    }
+    if (key === 'metode_bayar' && val in METODE) return METODE[val as keyof typeof METODE]
+    if (key === 'pengambilan' && val in PENGAMBILAN) return PENGAMBILAN[val as keyof typeof PENGAMBILAN]
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(val)) return tanggalJam(val)
+    return val
+  }
+  if (Array.isArray(val)) {
+    return `${val.length} item`
+  }
+  if (typeof val === 'object') {
+    const entries = Object.entries(val as Record<string, unknown>)
+    return entries.map(([k, v]) => `${LABEL_FIELD[k] ?? k.replace(/_/g, ' ')}: ${formatNilaiField(k, v)}`).join(' · ')
+  }
+  return String(val)
+}
+
+function AuditPanel({ label, value }: { label: string; value: unknown }) {
+  const kosong =
+    value === null ||
+    value === undefined ||
+    (typeof value === 'object' && !Array.isArray(value) && Object.keys(value as Record<string, unknown>).length === 0)
+
+  if (kosong) {
+    return (
+      <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3.5 py-2.5">
+        <div className="text-[10.5px] font-semibold tracking-wider text-[var(--color-dim)] uppercase">{label}</div>
+        <div className="mt-1 text-xs text-[var(--color-dim)]">Belum ada data</div>
+      </div>
+    )
+  }
+
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    const entries = Object.entries(value as Record<string, unknown>)
+    return (
+      <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3.5 py-2.5">
+        <div className="mb-2 text-[10.5px] font-semibold tracking-wider text-[var(--color-dim)] uppercase">{label}</div>
+        <dl className="space-y-1.5 text-xs">
+          {entries.map(([k, v]) => (
+            <div key={k} className="flex items-baseline justify-between gap-3">
+              <dt className="shrink-0 text-[var(--color-mute)]">{LABEL_FIELD[k] ?? k.replace(/_/g, ' ')}</dt>
+              <dd className="tnum min-w-0 text-right font-medium text-[var(--color-ink)] break-words">
+                {formatNilaiField(k, v)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3.5 py-2.5">
+      <div className="mb-1 text-[10.5px] font-semibold tracking-wider text-[var(--color-dim)] uppercase">{label}</div>
+      <div className="text-xs font-medium text-[var(--color-ink)]">{formatNilaiField('', value)}</div>
+    </div>
+  )
 }
 
 function bisaTandaiLunas(detail: OrderDetail): boolean {
@@ -1272,28 +1410,14 @@ export default function TransactionDetailPage() {
                   >
                     <span className="absolute top-1.5 -left-[5px] size-2.5 rounded-full bg-[var(--color-lime)]" />
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <div className="font-medium">{item.aksi.replace(/_/g, ' ')}</div>
+                      <div className="font-medium text-[var(--color-ink)]">{formatAksi(item.aksi)}</div>
                       <div className="text-xs text-[var(--color-mute)]">
-                        {tanggalJam(item.created_at)} · {item.aktor}
+                        {tanggalJam(item.created_at)} · {formatAktor(item.aktor)}
                       </div>
                     </div>
-                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      <div>
-                        <div className="mb-1 text-[11px] font-semibold tracking-wider text-[var(--color-dim)] uppercase">
-                          Sebelum
-                        </div>
-                        <pre className="mono max-h-48 overflow-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3 text-[11px] leading-relaxed break-words whitespace-pre-wrap text-[var(--color-mute)]">
-                          {teksJson(item.sebelum)}
-                        </pre>
-                      </div>
-                      <div>
-                        <div className="mb-1 text-[11px] font-semibold tracking-wider text-[var(--color-dim)] uppercase">
-                          Sesudah
-                        </div>
-                        <pre className="mono max-h-48 overflow-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3 text-[11px] leading-relaxed break-words whitespace-pre-wrap text-[var(--color-mute)]">
-                          {teksJson(item.sesudah)}
-                        </pre>
-                      </div>
+                    <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                      <AuditPanel label="Sebelum" value={item.sebelum} />
+                      <AuditPanel label="Sesudah" value={item.sesudah} />
                     </div>
                   </li>
                 ))}

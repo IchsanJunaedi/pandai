@@ -7,6 +7,7 @@ from app import info_toko
 from app.api import skema as s
 from app.audit import catat
 from app.auth.akses import Admin
+from app.config import aturan_toko
 from app.db import transaksi
 from app.debts import service as bon
 from app.galat import Galat, tidak_ada
@@ -17,6 +18,52 @@ from app.whatsapp import notifikasi
 router = APIRouter()
 PRODUK = ("SELECT p.*, s.jumlah_fisik, s.jumlah_ditahan, s.jumlah_fisik - s.jumlah_ditahan AS tersedia, s.stok_minimum "
           "FROM products p JOIN stocks s ON s.product_id=p.id")
+
+
+@router.get("/publik/beranda", tags=["Publik"])
+def beranda_publik(cari: str = "", kategori: str | None = None):
+    """Nama toko, info singkat, dan live stock produk aktif untuk halaman beranda (tanpa login)."""
+    with transaksi() as conn:
+        info = info_toko.baca(conn)
+        semua = conn.execute(
+            "SELECT p.id, p.nama, p.merek, p.kategori, p.satuan, p.harga, "
+            "s.jumlah_fisik - s.jumlah_ditahan AS tersedia, s.stok_minimum "
+            "FROM products p JOIN stocks s ON s.product_id=p.id "
+            "WHERE p.aktif ORDER BY p.nama, p.merek, p.id"
+        ).fetchall()
+    daftar_kategori = sorted({r["kategori"] for r in semua})
+    q = cari.strip().lower()
+    terfilter = [
+        {
+            "id": r["id"],
+            "nama": r["nama"],
+            "merek": r["merek"],
+            "kategori": r["kategori"],
+            "satuan": r["satuan"],
+            "harga": int(r["harga"]),
+            "tersedia": float(r["tersedia"]),
+            "stok_minimum": float(r["stok_minimum"]),
+        }
+        for r in semua
+        if (not q or q in f"{r['nama']} {r['merek']} {r['kategori']}".lower())
+        and (not kategori or r["kategori"] == kategori)
+    ]
+    habis = sum(1 for r in semua if float(r["tersedia"]) <= 0)
+    menipis = sum(1 for r in semua if 0 < float(r["tersedia"]) < float(r["stok_minimum"]))
+    return {
+        "nama_toko": aturan_toko()["nama_toko"],
+        "alamat": info.get("alamat"),
+        "jam_buka": info.get("jam_buka"),
+        "wilayah_antar": info.get("wilayah_antar"),
+        "ringkasan": {
+            "total_produk": len(semua),
+            "tersedia": len(semua) - habis - menipis,
+            "menipis": menipis,
+            "habis": habis,
+        },
+        "kategori": daftar_kategori,
+        "produk": terfilter,
+    }
 
 
 @router.get("/produk", tags=["Produk dan stok"], response_model=s.Halaman[s.Produk])

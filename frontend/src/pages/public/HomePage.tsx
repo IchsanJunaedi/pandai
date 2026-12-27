@@ -1,190 +1,330 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  Brain,
-  Check,
-  ClipboardCheck,
-  MessageSquare,
-  PackageCheck,
-  ShieldCheck,
-  Sparkles,
+  Clock,
+  MapPin,
+  Package,
+  RefreshCw,
+  Search,
+  Store,
   Truck,
-  Wallet,
 } from 'lucide-react'
-import { apiRequest } from '../../lib/api'
-import type { Sehat } from '../../lib/types'
+import { api } from '../../lib/api'
+import { qtyFmt, rupiah } from '../../lib/format'
 import { useAsyncData } from '../../lib/hooks'
-import { Badge } from '../../components/ui'
+import { Badge, Empty, cn } from '../../components/ui'
 
-const ALUR = [
-  {
-    icon: MessageSquare,
-    judul: 'Pelanggan bertanya lewat WhatsApp',
-    teks: 'Agen mencari produk dan pengetahuan toko, menghitung kebutuhan, lalu menyusun draf pesanan.',
-  },
-  {
-    icon: ClipboardCheck,
-    judul: 'Manusia tetap memutuskan',
-    teks: 'Admin memeriksa stok, menyetujui harga, mencocokkan mutasi pembayaran, dan memutuskan penggantian.',
-  },
-  {
-    icon: Truck,
-    judul: 'Pengantaran bisa diaudit',
-    teks: 'Supir hanya melihat tugasnya sendiri, mengunggah foto bukti, dan status pesanan berubah setelah admin memeriksa.',
-  },
-]
+interface ProdukPublik {
+  id: number
+  nama: string
+  merek: string
+  kategori: string
+  satuan: string
+  harga: number
+  tersedia: number
+  stok_minimum: number
+}
 
-const FITUR = [
-  { icon: Brain, judul: 'Rencana kerja AI', teks: 'Rencana tembok bata disusun bertahap, disimpan per versi, dan setiap langkah punya bukti pemanggilan tool.' },
-  { icon: Wallet, judul: 'Pembayaran & bon', teks: 'Transfer dengan kode unik, bayar di toko untuk ambil sendiri, bon dengan limit dan pengingat jatuh tempo.' },
-  { icon: PackageCheck, judul: 'Stok terkunci rapi', teks: 'Stok ditahan sejak pelanggan mengonfirmasi, fisik dipotong setelah serah terima, opname selalu tercatat.' },
-  { icon: ShieldCheck, judul: 'Audit lengkap', teks: 'Login, keputusan admin, perubahan status, pemanggilan tool AI, dan pengiriman pesan tersimpan di database.' },
-]
+interface BerandaPublik {
+  nama_toko: string
+  alamat: string | null
+  jam_buka: string | null
+  wilayah_antar: string | null
+  ringkasan: {
+    total_produk: number
+    tersedia: number
+    menipis: number
+    habis: number
+  }
+  kategori: string[]
+  produk: ProdukPublik[]
+}
+
+type FilterStatus = 'semua' | 'tersedia' | 'menipis' | 'habis'
+
+function statusProduk(p: ProdukPublik): { kode: Exclude<FilterStatus, 'semua'>; label: string; tone: 'lime' | 'amber' | 'coral' } {
+  if (p.tersedia <= 0) return { kode: 'habis', label: 'Habis', tone: 'coral' }
+  if (p.tersedia < p.stok_minimum) return { kode: 'menipis', label: 'Menipis', tone: 'amber' }
+  return { kode: 'tersedia', label: 'Tersedia', tone: 'lime' }
+}
 
 export function HomePage() {
-  const sehat = useAsyncData<Sehat>(() => apiRequest<Sehat>('/sehat', { auth: false, root: true }), [])
+  const [cari, setCari] = useState('')
+  const [kategori, setKategori] = useState('')
+  const [statusFilter, setStatusFilter] = useState<FilterStatus>('semua')
+  const [terakhirMuat, setTerakhirMuat] = useState(() => new Date())
+
+  const sumber = useAsyncData<BerandaPublik>(() => api.get<BerandaPublik>('/publik/beranda'), [])
+
+  useEffect(() => {
+    if (sumber.data) setTerakhirMuat(new Date())
+  }, [sumber.data])
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      sumber.reload()
+    }, 30000)
+    return () => window.clearInterval(id)
+  }, [sumber.reload])
+
+  const data = sumber.data
+  const namaToko = data?.nama_toko || 'Toko Material'
+
+  const jumlahPerKategori = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const p of data?.produk ?? []) {
+      map.set(p.kategori, (map.get(p.kategori) ?? 0) + 1)
+    }
+    return map
+  }, [data?.produk])
+
+  const produkTampil = useMemo(() => {
+    const list = data?.produk ?? []
+    const q = cari.trim().toLowerCase()
+    return list.filter((p) => {
+      if (kategori && p.kategori !== kategori) return false
+      if (statusFilter !== 'semua' && statusProduk(p).kode !== statusFilter) return false
+      if (!q) return true
+      return `${p.nama} ${p.merek} ${p.kategori}`.toLowerCase().includes(q)
+    })
+  }, [data?.produk, cari, kategori, statusFilter])
+
+  const jamMuat = `${String(terakhirMuat.getHours()).padStart(2, '0')}.${String(terakhirMuat.getMinutes()).padStart(2, '0')}.${String(terakhirMuat.getSeconds()).padStart(2, '0')}`
 
   return (
     <div>
       <section className="relative overflow-hidden border-b border-[var(--color-line)]">
-        <div className="pointer-events-none absolute inset-0 dot-grid opacity-35" />
-        <div className="pointer-events-none absolute -left-32 top-16 size-[420px] rounded-full bg-[rgba(124,140,255,.13)] blur-3xl" />
-        <div className="pointer-events-none absolute -right-28 top-0 size-[520px] rounded-full bg-[rgba(124,140,255,.13)] blur-3xl" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 md:px-6 md:py-20 lg:grid-cols-[1.04fr_.96fr] lg:gap-10">
-          <div className="rise">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.04)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-mute)] shadow-[0_8px_24px_-18px_rgba(0,0,0,.6)] backdrop-blur">
-              <span className="size-1.5 rounded-full bg-[var(--color-lime)] pulse-dot" />
-              Agen AI niaga digital · toko material
+        <div className="pointer-events-none absolute inset-0 dot-grid opacity-25" />
+        <div className="pointer-events-none absolute -right-24 -top-20 size-[380px] rounded-full bg-[rgba(124,140,255,.14)] blur-3xl" />
+        <div className="relative mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10">
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+            <div className="min-w-0">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.04)] px-3 py-1 text-xs font-medium text-[var(--color-mute)]">
+                <span className="pulse-dot size-2 rounded-full bg-[var(--color-positive)]" />
+                Live Stock · Sinkron pukul {jamMuat} WIB
+              </div>
+              <h1 className="hero-title flex items-center gap-3 text-2xl text-[var(--color-ink)] sm:text-4xl">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--color-lime)] text-[#090a0c] sm:size-11">
+                  <Store size={22} />
+                </span>
+                <span className="truncate">{namaToko}</span>
+              </h1>
+              {data?.alamat || data?.jam_buka || data?.wilayah_antar ? (
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-[var(--color-mute)] sm:text-sm">
+                  {data.alamat ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin size={14} className="text-[var(--color-lime)]" /> {data.alamat}
+                    </span>
+                  ) : null}
+                  {data.jam_buka ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock size={14} className="text-[var(--color-sky)]" /> {data.jam_buka}
+                    </span>
+                  ) : null}
+                  {data.wilayah_antar ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Truck size={14} className="text-[var(--color-positive)]" /> {data.wilayah_antar}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
-            <h1 className="hero-title text-[42px] text-[var(--color-ink)] sm:text-6xl lg:text-[74px]">
-              AI menyiapkan.
-              <br />
-              <span className="text-[var(--color-lime)]">Manusia memutuskan.</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-[var(--color-mute)] md:text-[17px]">
-              PANDAI melayani pelanggan toko material lewat WhatsApp: menjawab dari data toko, menyusun draf pesanan,
-              menghitung bahan, lalu meneruskan keputusan penting ke admin.
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={sumber.reload}
+                disabled={sumber.loading}
+              >
+                <RefreshCw size={14} className={sumber.loading ? 'spin-slow' : ''} /> Muat ulang
+              </button>
+              <Link to="/login" className="btn btn-primary btn-sm">
+                Masuk <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+
+          {data ? (
+            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <button
+                type="button"
+                onClick={() => setStatusFilter('semua')}
+                className={cn(
+                  'rounded-2xl border bg-[var(--color-panel)] p-3.5 text-left transition',
+                  statusFilter === 'semua'
+                    ? 'border-[rgba(124,140,255,.45)]'
+                    : 'border-[var(--color-line)] hover:border-[var(--color-line2)]',
+                )}
+              >
+                <div className="text-xs text-[var(--color-mute)]">Total produk</div>
+                <div className="tnum display mt-1 text-2xl font-bold">{data.ringkasan.total_produk}</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === 'tersedia' ? 'semua' : 'tersedia')}
+                className={cn(
+                  'rounded-2xl border bg-[var(--color-panel)] p-3.5 text-left transition',
+                  statusFilter === 'tersedia'
+                    ? 'border-[rgba(79,209,161,.5)]'
+                    : 'border-[var(--color-line)] hover:border-[var(--color-line2)]',
+                )}
+              >
+                <div className="text-xs text-[var(--color-mute)]">Stok aman</div>
+                <div className="tnum display mt-1 text-2xl font-bold text-[var(--color-positive)]">
+                  {data.ringkasan.tersedia}
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === 'menipis' ? 'semua' : 'menipis')}
+                className={cn(
+                  'rounded-2xl border bg-[var(--color-panel)] p-3.5 text-left transition',
+                  statusFilter === 'menipis'
+                    ? 'border-[rgba(240,179,91,.5)]'
+                    : 'border-[var(--color-line)] hover:border-[var(--color-line2)]',
+                )}
+              >
+                <div className="text-xs text-[var(--color-mute)]">Stok menipis</div>
+                <div className="tnum display mt-1 text-2xl font-bold text-[var(--color-amber)]">
+                  {data.ringkasan.menipis}
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === 'habis' ? 'semua' : 'habis')}
+                className={cn(
+                  'rounded-2xl border bg-[var(--color-panel)] p-3.5 text-left transition',
+                  statusFilter === 'habis'
+                    ? 'border-[rgba(255,123,123,.5)]'
+                    : 'border-[var(--color-line)] hover:border-[var(--color-line2)]',
+                )}
+              >
+                <div className="text-xs text-[var(--color-mute)]">Stok habis</div>
+                <div className="tnum display mt-1 text-2xl font-bold text-[var(--color-coral)]">
+                  {data.ringkasan.habis}
+                </div>
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-6 md:px-6 md:py-8">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="display flex items-center gap-2 text-lg font-semibold">
+              <Package size={18} className="text-[var(--color-lime)]" /> Ketersediaan Stok Barang
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--color-mute)]">
+              Menampilkan {produkTampil.length} dari {data?.ringkasan.total_produk ?? 0} produk
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/chat" className="btn btn-primary btn-lg">
-                <MessageSquare size={18} /> Coba simulasi chat
-              </Link>
-              <Link to="/login" className="btn btn-outline btn-lg">
-                Masuk pengelola <ArrowRight size={16} />
-              </Link>
-            </div>
-            <div className="mt-7 flex flex-wrap items-center gap-2 text-xs text-[var(--color-mute)]">
-              {sehat.loading ? (
-                <span className="chip">Memeriksa server...</span>
-              ) : sehat.data?.ok ? (
-                <Badge tone="lime">Server terhubung · mode WA {sehat.data.wa_mode}</Badge>
-              ) : (
-                <Badge tone="amber">Backend belum terhubung</Badge>
-              )}
-              <span>Data operasional hanya bisa diakses setelah login.</span>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <select
+              className="input w-full capitalize sm:w-52"
+              value={kategori}
+              onChange={(e) => setKategori(e.target.value)}
+              aria-label="Filter kategori"
+            >
+              <option value="">Semua kategori ({data?.kategori.length ?? 0})</option>
+              {(data?.kategori ?? []).map((kat) => (
+                <option key={kat} value={kat}>
+                  {kat} ({jumlahPerKategori.get(kat) ?? 0})
+                </option>
+              ))}
+            </select>
+            <div className="relative w-full sm:w-64">
+              <Search
+                size={15}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-dim)]"
+              />
+              <input
+                className="input pl-9"
+                placeholder="Cari barang atau merek..."
+                value={cari}
+                onChange={(e) => setCari(e.target.value)}
+                aria-label="Cari stok barang"
+              />
             </div>
           </div>
+        </div>
 
-          <div className="iso-stage rise p-3 md:p-4">
-            <div className="pointer-events-none absolute -inset-x-8 bottom-0 h-36 pixel-floor opacity-45" />
-            <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[rgba(124,140,255,.16)] blur-2xl" />
-            <div className="relative">
-              <div className="mb-3 flex items-center justify-between gap-3 px-1.5">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[rgba(255,255,255,.05)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--color-ink)] backdrop-blur">
-                  <Sparkles size={13} className="text-[var(--color-lime)]" /> Alur kerja PANDAI
-                </span>
-                <span className="mono rounded-full bg-[rgba(255,255,255,.08)] px-2.5 py-1 text-[10.5px] text-[var(--color-ink)]">
-                  3 tahap
-                </span>
-              </div>
-              <div className="rounded-[22px] border border-[var(--color-line2)] bg-[var(--color-panel)] p-5 shadow-[0_26px_60px_-34px_rgba(0,0,0,.65)] md:p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="eyebrow mb-1">Alur utama</div>
-                    <div className="display text-[22px] font-semibold tracking-[-0.04em]">Dari chat sampai selesai</div>
-                  </div>
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-lime)] text-[#090a0c]">
-                    <PackageCheck size={21} />
-                  </span>
-                </div>
-                <div className="mt-5 space-y-2.5">
-                  {ALUR.map((item, index) => (
-                    <div
-                      key={item.judul}
-                      className="flex gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3.5 transition-colors hover:bg-[var(--color-panel3)]"
-                    >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
-                        <item.icon size={17} />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex items-baseline gap-2 text-sm font-semibold">
-                          <span className="mono text-[10.5px] text-[var(--color-dim)]">0{index + 1}</span>
-                          {item.judul}
-                        </div>
-                        <p className="mt-1 text-xs leading-relaxed text-[var(--color-mute)]">{item.teks}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 flex items-center gap-2 rounded-xl bg-[rgba(79,209,161,.08)] px-3 py-2.5 text-xs font-medium text-[var(--color-positive)]">
-                  <Check size={14} />
-                  Keputusan penting tetap di tangan admin.
-                </div>
-              </div>
+        {sumber.error ? (
+          <div className="card mt-5 p-6 text-center text-sm text-[var(--color-coral)]">
+            Gagal memuat live stock: {sumber.error}
+          </div>
+        ) : sumber.loading && !data ? (
+          <div className="card mt-5 p-10 text-center text-sm text-[var(--color-mute)]">
+            Memuat data live stock dari server...
+          </div>
+        ) : produkTampil.length === 0 ? (
+          <div className="mt-5">
+            <Empty
+              title="Produk tidak ditemukan"
+              desc="Coba ubah kata kunci pencarian, kategori, atau filter status."
+              action={
+                cari || kategori || statusFilter !== 'semua' ? (
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => {
+                      setCari('')
+                      setKategori('')
+                      setStatusFilter('semua')
+                    }}
+                  >
+                    Reset filter
+                  </button>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : (
+          <div className="card mt-4 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[var(--color-line)] bg-[var(--color-panel2)] text-[11px] font-semibold uppercase tracking-wider text-[var(--color-dim)]">
+                  <tr>
+                    <th className="px-4 py-3">Barang</th>
+                    <th className="px-4 py-3">Kategori</th>
+                    <th className="px-4 py-3 text-right">Harga</th>
+                    <th className="px-4 py-3 text-right">Stok tersedia</th>
+                    <th className="px-4 py-3 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--color-line)]">
+                  {produkTampil.map((p) => {
+                    const st = statusProduk(p)
+                    return (
+                      <tr key={p.id} className="transition-colors hover:bg-[rgba(255,255,255,.02)]">
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-[var(--color-ink)]">{p.nama}</div>
+                          <div className="text-xs text-[var(--color-mute)]">{p.merek}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="chip capitalize text-[11px]">{p.kategori}</span>
+                        </td>
+                        <td className="tnum px-4 py-3 text-right font-medium">
+                          {rupiah(p.harga)}
+                          <span className="text-xs font-normal text-[var(--color-dim)]">/{p.satuan}</span>
+                        </td>
+                        <td className="tnum px-4 py-3 text-right font-semibold">
+                          {qtyFmt(Math.max(0, p.tersedia))}{' '}
+                          <span className="text-xs font-normal text-[var(--color-mute)]">{p.satuan}</span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Badge tone={st.tone}>{st.label}</Badge>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-20">
-        <div className="mb-9 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <div className="eyebrow mb-2">Yang sudah berjalan di backend</div>
-            <h2 className="hero-title text-4xl md:text-5xl">Satu sistem, tiga peran.</h2>
-          </div>
-          <p className="max-w-md text-sm leading-relaxed text-[var(--color-mute)]">
-            Pelanggan memakai WhatsApp, admin memakai dashboard ini, dan supir mendapat antrean tugas dari ponsel.
-            Semua membaca sumber data yang sama.
-          </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {FITUR.map((item, index) => (
-            <article key={item.judul} className="card card-hover p-5 md:p-6">
-              <div className="flex items-start justify-between gap-3">
-                <span className="grid size-10 place-items-center rounded-2xl bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
-                  <item.icon size={19} />
-                </span>
-                <span className="mono text-[11px] text-[var(--color-dim)]">0{index + 1}</span>
-              </div>
-              <h3 className="display mt-5 text-xl font-semibold tracking-[-0.04em]">{item.judul}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--color-mute)]">{item.teks}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-4 md:px-6">
-        <div className="relative overflow-hidden rounded-[20px] border border-[var(--color-line)] bg-[var(--color-panel2)] px-6 py-8 text-white shadow-[0_34px_70px_-42px_rgba(0,0,0,.9)] md:px-10 md:py-10">
-          <div className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-[rgba(124,140,255,.38)] blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 left-1/3 size-56 rounded-full bg-[rgba(79,209,161,.25)] blur-3xl" />
-          <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-            <div className="max-w-xl">
-              <div className="eyebrow mb-2 text-white/55">Untuk pengelola toko</div>
-              <h2 className="hero-title text-3xl md:text-[38px]">Masuk untuk melihat antrean nyata.</h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-white/65">
-                Kredensial mengikuti <code>ADMIN_PASSWORD</code> dan <code>SUPIR_PASSWORD</code> yang dipakai saat seed backend.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link to="/login" className="btn btn-primary">
-                Masuk admin / supir <ArrowRight size={16} />
-              </Link>
-              <Link to="/chat" className="btn border border-[var(--color-line2)] text-[var(--color-ink)] hover:bg-[rgba(255,255,255,.06)]">
-                Simulasi pelanggan
-              </Link>
-            </div>
-          </div>
-        </div>
+        )}
       </section>
     </div>
   )

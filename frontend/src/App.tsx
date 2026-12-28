@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from './components/ikon'
 import { AdminLayout, PublicLayout, RequireRole, SupirLayout } from './components/layouts'
 import { ToastHost } from './components/ToastHost'
 import { PandaiProvider } from './lib/store'

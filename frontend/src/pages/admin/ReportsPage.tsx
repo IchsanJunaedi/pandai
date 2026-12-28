@@ -23,7 +23,7 @@ import {
   RefreshCw,
   TrendingUp,
   Truck,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { Alert, Badge, Empty, PageHead, Stat, cn } from '../../components/ui'
 import { api, buildQuery } from '../../lib/api'
 import {
@@ -109,7 +109,7 @@ function totalRentangNol(): TotalRentang {
 function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
   const komposisi = [
     { nama: 'Transfer bank', nilai: rekap.uang_masuk.transfer, warna: '#70c4ff' },
-    { nama: 'Tunai toko', nilai: rekap.uang_masuk.toko, warna: '#7c8cff' },
+    { nama: 'Tunai toko', nilai: rekap.uang_masuk.toko, warna: 'var(--color-lime)' },
     { nama: 'Pelunasan bon', nilai: rekap.uang_masuk.pelunasan_bon, warna: '#f0b35b' },
   ]
   const totalKomposisi = komposisi.reduce((total, item) => total + item.nilai, 0)
@@ -139,13 +139,13 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
           label="Penjualan"
           value={rupiah(rekap.penjualan.total)}
           tone="lime"
-          sub={`${angka(rekap.penjualan.jumlah_order)} order selesai · WhatsApp ${rupiah(rekap.penjualan.whatsapp)} · kasir ${rupiah(rekap.penjualan.kasir)}`}
+          sub={`${angka(rekap.penjualan.jumlah_order)} order selesai, WhatsApp ${rupiah(rekap.penjualan.whatsapp)}, kasir ${rupiah(rekap.penjualan.kasir)}`}
         />
         <Stat
           label="Uang masuk"
           value={rupiah(rekap.uang_masuk.total)}
           tone="sky"
-          sub={`Transfer ${rupiah(rekap.uang_masuk.transfer)} · toko ${rupiah(rekap.uang_masuk.toko)} · pelunasan bon ${rupiah(rekap.uang_masuk.pelunasan_bon)}`}
+          sub={`Transfer ${rupiah(rekap.uang_masuk.transfer)}, toko ${rupiah(rekap.uang_masuk.toko)}, pelunasan bon ${rupiah(rekap.uang_masuk.pelunasan_bon)}`}
         />
         <Stat
           label="Kode unik & selisih"
@@ -163,7 +163,7 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
           label="Bon baru"
           value={rupiah(rekap.bon.baru)}
           tone="amber"
-          sub={`Sisa semua ${rupiah(rekap.bon.sisa_semua)} · lewat tempo ${rupiah(rekap.bon.lewat_jatuh_tempo)}`}
+          sub={`Sisa semua ${rupiah(rekap.bon.sisa_semua)}, lewat tempo ${rupiah(rekap.bon.lewat_jatuh_tempo)}`}
         />
         <Stat
           label="Ongkir"
@@ -274,12 +274,12 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
         <section className="card p-5">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(240,179,91,.2)] bg-[rgba(240,179,91,.1)] text-[var(--color-amber)]">
+              <span className="grid size-7 shrink-0 place-items-center text-[var(--color-amber)]">
                 <Package size={19} aria-hidden="true" />
               </span>
               <div>
                 <h3 className="display text-xl font-semibold">Stok menipis</h3>
-                <p className="mt-1 text-sm text-[var(--color-mute)]">Kondisi stok saat ini menurut server.</p>
+                <p className="mt-1 text-sm text-[var(--color-mute)]">Kondisi stok saat ini.</p>
               </div>
             </div>
             <Badge tone={rekap.stok_menipis.length > 0 ? 'amber' : 'lime'}>
@@ -296,7 +296,7 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
                   <div className="min-w-0">
                     <div className="truncate font-medium">{item.nama}</div>
                     <div className="truncate text-xs text-[var(--color-mute)]">
-                      {item.merek} · #{item.product_id}
+                      {item.merek}, #{item.product_id}
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
@@ -325,7 +325,7 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
         <section className="card p-5">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.1)] text-[var(--color-sky)]">
+              <span className="grid size-7 shrink-0 place-items-center text-[var(--color-sky)]">
                 <Truck size={19} aria-hidden="true" />
               </span>
               <div>
@@ -495,9 +495,7 @@ export default function ReportsPage() {
   return (
     <>
       <PageHead
-        eyebrow="Laporan"
         title="Laporan toko"
-        desc="Rekap resmi harian penjualan, uang masuk, bon, stok menipis, dan kiriman tertunda langsung dari server."
         action={
           <div className="no-print flex flex-wrap items-center gap-2">
             <button
@@ -553,7 +551,7 @@ export default function ReportsPage() {
             </button>
           </div>
           <div>
-            <div className="mb-2 flex items-center gap-2 text-xs font-medium tracking-[.13em] text-[var(--color-dim)] uppercase">
+            <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[var(--color-dim)]">
               <TrendingUp size={14} aria-hidden="true" /> Rentang tren & tabel harian
             </div>
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilih rentang hari">
@@ -580,7 +578,7 @@ export default function ReportsPage() {
       <div className="mb-4 hidden print:block">
         <div className="text-sm font-semibold">Laporan toko</div>
         <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-          Rekap {tanggalPilih ? tanggalAngka(tanggalPilih) : '-'} · tren {preset} hari ({labelRentang}) · dicetak{' '}
+          Rekap {tanggalPilih ? tanggalAngka(tanggalPilih) : '-'}, tren {preset} hari ({labelRentang}), dicetak{' '}
           {waktuCetak}
         </div>
       </div>
@@ -645,11 +643,11 @@ export default function ReportsPage() {
             {totalRentang.penjualan > 0 ? (
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={seri} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
+                  <AreaChart data={seri} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
                     <defs>
                       <linearGradient id="trenWhatsapp" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#7c8cff" stopOpacity={0.32} />
-                        <stop offset="100%" stopColor="#7c8cff" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="var(--color-lime)" stopOpacity={0.32} />
+                        <stop offset="100%" stopColor="var(--color-lime)" stopOpacity={0.02} />
                       </linearGradient>
                       <linearGradient id="trenKasir" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#70c4ff" stopOpacity={0.28} />
@@ -679,7 +677,7 @@ export default function ReportsPage() {
                       type="monotone"
                       name="WhatsApp"
                       dataKey="whatsapp"
-                      stroke="#7c8cff"
+                      stroke="var(--color-lime)"
                       strokeWidth={2}
                       fill="url(#trenWhatsapp)"
                     />

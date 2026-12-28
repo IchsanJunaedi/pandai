@@ -87,7 +87,7 @@ Angka waktu dan ongkir di bawah berasal dari `config_toko.toml`. Semuanya masih 
 | AB‑03 | Harga terkunci saat admin menyetujui. Kalau harga berubah sebelum itu, pelanggan harus menyetujui angka baru. |
 | AB‑04 | Cara bayar: transfer, bon, atau bayar di toko. Bayar di toko hanya untuk ambil sendiri. |
 | AB‑05 | Bon diputuskan admin. Sistem menampilkan limit dan tunggakan, tetapi tidak menolak otomatis. |
-| AB‑06 | Tagihan transfer ditambah kode unik 1 sampai 999, supaya nominalnya berbeda dari pesanan lain. |
+| AB‑06 | Tagihan transfer ditambah kode unik 1 sampai 99 (lebih besar hanya kalau yang kecil habis), supaya nominalnya berbeda dari pesanan lain. |
 | AB‑07 | Foto bukti tidak pernah membuat pesanan lunas. Hanya admin yang menandai lunas setelah mencocokkan mutasi. |
 | AB‑08 | Admin punya 24 jam untuk memutuskan dan diingatkan 4 jam sebelum batas. Lewat dari itu, pesanan batal otomatis. |
 | AB‑09 | Batas bayar 24 jam. Pesanan yang lewat batas tidak dibatalkan otomatis; admin diminta memeriksa mutasi dulu. |
@@ -96,7 +96,7 @@ Angka waktu dan ongkir di bawah berasal dari `config_toko.toml`. Semuanya masih 
 | AB‑12 | Pesanan lunas tidak bisa dibatalkan begitu saja. Jalannya lewat refund, dan hanya untuk kesalahan toko. |
 | AB‑13 | Penggantian barang hanya untuk pesanan selesai dan karena kesalahan toko, dengan produk yang sama. |
 | AB‑14 | Utang bon tercatat saat pesanan selesai, dengan jatuh tempo 30 hari. Draf pengingat dibuat 3 hari sebelumnya, berjarak minimal 7 hari. |
-| AB‑15 | Ongkir Rp20.000 ditambah Rp50 per kg. Admin bisa mengubahnya per pesanan, lalu pelanggan menyetujui ulang. Tarif dasar dan tarif per kg juga bisa diatur admin lewat API, dan berlaku untuk draf berikutnya. |
+| AB‑15 | Ongkir rata Rp20.000 per kiriman, tanpa hitung berat. Admin bisa mengubahnya per pesanan, lalu pelanggan menyetujui ulang. Tarif dasar dan tarif per kg juga bisa diatur admin lewat API, dan berlaku untuk draf berikutnya. |
 | AB‑16 | Hitungan bahan selalu disebut perkiraan. Jumlahnya tidak dikurangi demi mengejar anggaran. |
 
 # SRS: Kebutuhan Perangkat Lunak

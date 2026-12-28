@@ -53,11 +53,11 @@ def test_login_dibatasi(api):
 
 
 def test_semua_endpoint_dijaga(api):
-    """Setiap rute /api selain login menolak tanpa token; rute admin menolak supir."""
+    """Setiap rute /api selain login dan beranda publik menolak tanpa token; rute admin menolak supir."""
     supir = api.masuk("supir1")
     jumlah = 0
     for path, isi in api.get("/openapi.json").json()["paths"].items():
-        if not path.startswith("/api") or path == "/api/auth/login" or path.startswith("/api/simulasi"):
+        if not path.startswith("/api") or path in ("/api/auth/login", "/api/publik/beranda") or path.startswith("/api/simulasi"):
             continue
         for metode in isi:
             url = path.replace("{id}", "1").replace("{path}", "x.jpg")

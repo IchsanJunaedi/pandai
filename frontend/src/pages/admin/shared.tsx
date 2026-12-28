@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Check, X } from 'lucide-react'
+import { Check, X } from '../../components/ikon'
 import { Badge } from '../../components/ui'
 import {
   DELIVERY_STATUS,
@@ -49,7 +49,7 @@ export function ItemRows({ items, compact = false }: { items: OrderItem[]; compa
     <div className="overflow-x-auto">
       <table className="w-full min-w-[440px] text-sm">
         <thead>
-          <tr className="text-left text-xs uppercase tracking-wider text-[var(--color-dim)]">
+          <tr className="text-left text-xs text-[var(--color-dim)]">
             <th className="pb-2 font-medium">Produk</th>
             <th className="pb-2 text-right font-medium">Qty</th>
             {!compact ? <th className="pb-2 text-right font-medium">Harga</th> : null}
@@ -62,7 +62,7 @@ export function ItemRows({ items, compact = false }: { items: OrderItem[]; compa
               <td className="py-2 pr-3">
                 <div className="font-medium">{item.nama}</div>
                 <div className="text-xs text-[var(--color-mute)]">
-                  #{item.product_id} · {item.merek}
+                  #{item.product_id}, {item.merek}
                 </div>
               </td>
               <td className="tnum py-2 text-right align-top">
@@ -96,7 +96,7 @@ export function OrderCustomer({
         </Link>
         <div className="mt-0.5 truncate text-xs text-[var(--color-mute)]">
           Order #{order.id}
-          {customer?.nomor_wa ? ` · ${customer.nomor_wa}` : order.sumber === 'kasir' ? ' · kasir' : ''}
+          {customer?.nomor_wa ? `, ${customer.nomor_wa}` : order.sumber === 'kasir' ? ', kasir' : ''}
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
@@ -125,12 +125,11 @@ export function MiniTimeline({ riwayat, limit = 3 }: { riwayat: AuditLog[]; limi
       {event.map((item, index) => {
         const detail = ringkasNilai(item.sesudah)
         return (
-          <li key={`${item.created_at}-${item.aksi}-${index}`} className="flex gap-3 text-sm">
-            <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--color-lime)]" />
+          <li key={`${item.created_at}-${item.aksi}-${index}`} className="border-l border-[var(--color-line2)] pl-3 text-sm">
             <div className="min-w-0">
               <div className="font-medium">{item.aksi.replace(/_/g, ' ')}</div>
               <div className="text-xs text-[var(--color-mute)]">
-                {tanggalJam(item.created_at)} · {item.aktor}
+                {tanggalJam(item.created_at)}, {item.aktor}
               </div>
               {detail ? <div className="mt-0.5 truncate text-xs text-[var(--color-dim)]">{detail}</div> : null}
             </div>
@@ -225,7 +224,7 @@ export function OrderProgress({
                       selesai
                         ? 'grid size-8 place-items-center rounded-full border border-[var(--color-lime)] bg-[var(--color-lime)] text-[var(--color-accent-ink)]'
                         : sekarang
-                          ? 'grid size-8 place-items-center rounded-full border border-[var(--color-lime)] bg-[rgba(124,140,255,.16)] text-[11px] font-semibold text-[var(--color-lime)] ring-4 ring-[rgba(124,140,255,.1)]'
+                          ? 'grid size-8 place-items-center rounded-full border border-[var(--color-lime)] bg-[rgba(var(--aksen),.16)] text-[11px] font-semibold text-[var(--color-lime)] ring-4 ring-[rgba(var(--aksen),.1)]'
                           : 'grid size-8 place-items-center rounded-full border border-[var(--color-line2)] bg-[var(--color-panel)] text-[11px] font-medium text-[var(--color-dim)]'
                     }
                     aria-current={sekarang ? 'step' : undefined}

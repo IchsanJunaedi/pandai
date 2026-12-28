@@ -24,8 +24,8 @@ import {
   RefreshCw,
   Truck,
   Wallet,
-} from 'lucide-react'
-import { Alert, Empty, PageHead, Stat } from '../../components/ui'
+} from '../../components/ikon'
+import { Alert, PageHead, Stat } from '../../components/ui'
 import { api, getAllPages } from '../../lib/api'
 import { useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
@@ -45,12 +45,11 @@ import {
   rupiah,
   sisaWaktu,
   statusStok,
-  tanggalLengkap,
   tanggalPendek,
 } from '../../lib/format'
 import { OrderCustomer, StockBadge } from './shared'
 
-const WARNA = ['#7c8cff', '#70c4ff', '#f0b35b', '#b18cff', '#ff7b7b']
+const WARNA = ['var(--color-lime)', '#70c4ff', '#f0b35b', '#b18cff', '#ff7b7b']
 
 interface DataDasbor {
   seri: { tanggal: string; label: string; rekap: Rekap }[]
@@ -174,9 +173,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageHead
-        eyebrow={`Ringkasan toko · ${tanggalLengkap(sekarang)}`}
         title={`Selamat bertugas, ${user?.nama ?? 'Admin'}.`}
-        desc="Angka di halaman ini dihitung backend dari database: rekap harian, antrean tindakan, dan kondisi stok terkini."
         action={
           <>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => void muatUlang()} disabled={data.loading}>
@@ -207,17 +204,17 @@ export default function DashboardPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-5">
         <Stat
           label="Penjualan selesai hari ini"
           value={rupiah(rekap.penjualan.total)}
-          sub={`${angka(rekap.penjualan.jumlah_order)} order · ongkir ${rupiah(rekap.penjualan.ongkir)}`}
+          sub={`${angka(rekap.penjualan.jumlah_order)} order, ongkir ${rupiah(rekap.penjualan.ongkir)}`}
           tone="lime"
         />
         <Stat
           label="Uang masuk hari ini"
           value={rupiah(totalMasuk)}
-          sub={`Transfer ${rupiah(rekap.uang_masuk.transfer)} · toko ${rupiah(rekap.uang_masuk.toko)}`}
+          sub={`Transfer ${rupiah(rekap.uang_masuk.transfer)}, toko ${rupiah(rekap.uang_masuk.toko)}`}
           tone="sky"
         />
         <Stat
@@ -234,7 +231,7 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[1.55fr_.85fr]">
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="card p-5">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -248,28 +245,28 @@ export default function DashboardPage() {
           </div>
           <div className="h-64">
             {data.loading && seri.length === 0 ? (
-              <div className="grid h-full place-items-center text-sm text-[var(--color-mute)]">Memuat tren dari API...</div>
+              <div className="grid h-full place-items-center text-sm text-[var(--color-mute)]">Memuat grafik...</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={dataGrafik} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
+                <AreaChart data={dataGrafik} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="gradPenjualan" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#70c4ff" stopOpacity={0.3} />
                       <stop offset="100%" stopColor="#70c4ff" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="gradWhatsapp" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#7c8cff" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#7c8cff" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--color-lime)" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="var(--color-lime)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--surface-hover)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#8f95a5' }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="label" interval="equidistantPreserveStart" minTickGap={24} tick={{ fontSize: 11, fill: '#8f95a5' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: '#8f95a5' }} axisLine={false} tickLine={false} tickFormatter={(v) => angka(Number(v) / 1000) + 'rb'} />
                   <Tooltip
                     contentStyle={{ background: 'var(--color-panel)', border: '1px solid var(--color-line2)', borderRadius: 12, fontSize: 12 }}
                     formatter={(value) => rupiah(Number(value))}
                   />
-                  <Area type="monotone" dataKey="whatsapp" name="WhatsApp" stroke="#7c8cff" fill="url(#gradWhatsapp)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="whatsapp" name="WhatsApp" stroke="var(--color-lime)" fill="url(#gradWhatsapp)" strokeWidth={2} />
                   <Area type="monotone" dataKey="kasir" name="Kasir" stroke="#70c4ff" fill="url(#gradPenjualan)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
@@ -277,13 +274,13 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section className="card p-5">
+        <section className="card flex flex-col p-5">
           <div className="mb-4">
             <div className="eyebrow mb-1">Hari ini</div>
             <h2 className="font-semibold">Komposisi uang masuk</h2>
           </div>
           {totalMasuk === 0 ? (
-            <div className="grid h-56 place-items-center text-center text-sm text-[var(--color-mute)]">
+            <div className="grid min-h-40 flex-1 place-items-center pb-8 text-center text-sm text-[var(--color-mute)]">
               Belum ada uang masuk yang tercatat hari ini.
             </div>
           ) : (
@@ -329,81 +326,48 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[1.25fr_.75fr]">
-        <section className="card p-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <div className="eyebrow mb-1">Sedang berjalan</div>
-              <h2 className="font-semibold">Pesanan aktif</h2>
-            </div>
-            <Link to="/admin/transaksi" className="btn btn-ghost btn-sm">
-              Semua transaksi
-            </Link>
-          </div>
-          {data.loading && orders.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[var(--color-line2)] px-4 py-10 text-center text-sm text-[var(--color-mute)]">
-              Memuat pesanan...
-            </div>
-          ) : aktif.length === 0 ? (
-            <Empty title="Tidak ada pesanan aktif" desc="Pesanan yang menunggu persetujuan, pembayaran, atau pengantaran akan muncul di sini." />
-          ) : (
-            <div className="space-y-3">
-              {aktif.slice(0, 6).map((order) => {
-                const sisa = order.batas_waktu ? sisaWaktu(order.batas_waktu) : null
-                return (
-                  <div key={order.id} className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4">
-                    <OrderCustomer order={order} customer={order.customer_id ? petaCustomer.get(order.customer_id) : null} />
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                      <span className="text-[var(--color-mute)]">
-                        {order.sumber === 'kasir' ? 'Kasir' : 'WhatsApp'} · {order.pengambilan === 'antar' ? 'Diantar' : 'Ambil sendiri'}
-                        {order.perlu_cek_mutasi ? ' · perlu cek mutasi' : ''}
-                      </span>
-                      <span className="tnum font-semibold">{rupiah(orderTotal(order))}</span>
-                    </div>
-                    {sisa ? (
-                      <div className={`mt-2 text-xs ${sisa.detik <= 300 ? 'text-[var(--color-coral)]' : 'text-[var(--color-amber)]'}`}>
-                        Batas waktu: {sisa.teks}
-                      </div>
-                    ) : null}
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </section>
-
-        <div className="space-y-5">
-          <section className="card p-5">
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <section className="card flex flex-1 flex-col p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <div className="eyebrow mb-1">Dari rekap hari ini</div>
-                <h2 className="font-semibold">Stok menipis</h2>
+                <div className="eyebrow mb-1">Sedang berjalan</div>
+                <h2 className="font-semibold">Pesanan aktif</h2>
               </div>
-              <Link to="/admin/stok" className="btn btn-ghost btn-sm">
-                Kelola stok
+              <Link to="/admin/transaksi" className="btn btn-ghost btn-sm -mr-3">
+                Semua transaksi
               </Link>
             </div>
-            {kritis.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--color-line2)] px-4 py-8 text-center text-sm text-[var(--color-mute)]">
-                Semua stok aktif di atas minimum.
+            {data.loading && orders.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--color-line2)] px-4 py-10 text-center text-sm text-[var(--color-mute)]">
+                Memuat pesanan...
+              </div>
+            ) : aktif.length === 0 ? (
+              <div className="grid min-h-40 flex-1 place-items-center pb-8 text-center text-sm text-[var(--color-mute)]">
+                Belum ada pesanan yang sedang berjalan.
               </div>
             ) : (
-              <div className="space-y-2">
-                {kritis.slice(0, 5).map((p) => (
-                  <Link
-                    key={p.id}
-                    to="/admin/stok"
-                    className="row-hover flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] px-3 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">{p.nama}</div>
-                      <div className="text-xs text-[var(--color-mute)]">
-                        {qtyFmt(p.tersedia)} {p.satuan} tersedia · min {qtyFmt(p.stok_minimum)}
+              <div className="space-y-3">
+                {aktif.slice(0, 6).map((order) => {
+                  const sisa = order.batas_waktu ? sisaWaktu(order.batas_waktu) : null
+                  return (
+                    <div key={order.id} className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4">
+                      <OrderCustomer order={order} customer={order.customer_id ? petaCustomer.get(order.customer_id) : null} />
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span className="text-[var(--color-mute)]">
+                          {order.sumber === 'kasir' ? 'Kasir' : 'WhatsApp'}, {order.pengambilan === 'antar' ? 'Diantar' : 'Ambil sendiri'}
+                          {order.perlu_cek_mutasi ? ', perlu cek mutasi' : ''}
+                        </span>
+                        <span className="tnum font-semibold">{rupiah(orderTotal(order))}</span>
                       </div>
+                      {sisa ? (
+                        <div className={`mt-2 text-xs ${sisa.detik <= 300 ? 'text-[var(--color-coral)]' : 'text-[var(--color-amber)]'}`}>
+                          Batas waktu: {sisa.teks}
+                        </div>
+                      ) : null}
                     </div>
-                    <StockBadge product={p} />
-                  </Link>
-                ))}
+                  )
+                })}
               </div>
             )}
           </section>
@@ -413,7 +377,7 @@ export default function DashboardPage() {
               <div className="eyebrow mb-1">Antrean lain</div>
               <h2 className="font-semibold">Tindak lanjut</h2>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {antrean.slice(4).map((item) => (
                 <Link
                   key={item.label}
@@ -430,6 +394,41 @@ export default function DashboardPage() {
             </div>
           </section>
         </div>
+
+        <section className="card p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <div className="eyebrow mb-1">Dari rekap hari ini</div>
+              <h2 className="font-semibold">Stok menipis</h2>
+            </div>
+            <Link to="/admin/stok" className="btn btn-ghost btn-sm -mr-3">
+              Kelola stok
+            </Link>
+          </div>
+          {kritis.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--color-line2)] px-4 py-8 text-center text-sm text-[var(--color-mute)]">
+              Semua stok aktif di atas minimum.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {kritis.slice(0, 5).map((p) => (
+                <Link
+                  key={p.id}
+                  to="/admin/stok"
+                  className="row-hover flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium">{p.nama}</div>
+                    <div className="text-xs text-[var(--color-mute)]">
+                      {qtyFmt(p.tersedia)} {p.satuan} tersedia, min {qtyFmt(p.stok_minimum)}
+                    </div>
+                  </div>
+                  <StockBadge product={p} />
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </>
   )

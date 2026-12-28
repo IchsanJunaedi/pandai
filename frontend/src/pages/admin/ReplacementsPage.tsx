@@ -20,7 +20,7 @@ import {
   Truck,
   User as UserIcon,
   X,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
 import { Alert, Badge, Empty, Modal, PageHead, Stat } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
@@ -38,6 +38,7 @@ import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type { OrderDetail, Penggantian, PenggantianItem, Tone, User } from '../../lib/types'
 import { DeliveryBadge, OrderStatusBadge } from './shared'
+import { Pilih } from '../../components/Pilih'
 
 type StatusFilter = 'semua' | Penggantian['status']
 
@@ -164,7 +165,7 @@ export default function ReplacementsPage() {
 
   function labelSupir(id: number): string {
     const nama = namaSupir.get(id)
-    return nama ? `${nama} · ID ${id}` : `Supir #${id}`
+    return nama ? `${nama}, ID ${id}` : `Supir #${id}`
   }
 
   function muatUlang() {
@@ -346,7 +347,7 @@ export default function ReplacementsPage() {
     }
     const alamat = jadwalAlamat.trim()
     if (!alamat) {
-      setJadwalError('Alamat wajib diisi karena backend menolak alamat kosong.')
+      setJadwalError('Alamat wajib diisi.')
       return
     }
     if (!jadwalHitung) {
@@ -559,9 +560,7 @@ export default function ReplacementsPage() {
   return (
     <>
       <PageHead
-        eyebrow="Layanan purna jual"
         title="Penggantian barang"
-        desc="Kelola penggantian barang karena kesalahan toko: buat penggantian untuk order selesai, jadwalkan pengiriman, catat barang kembali, dan periksa bukti kirim."
         action={
           <>
             <button
@@ -751,7 +750,7 @@ export default function ReplacementsPage() {
                     <div className="overflow-x-auto rounded-xl border border-[var(--color-line)]">
                       <table className="w-full min-w-[540px] text-left text-sm">
                         <thead>
-                          <tr className="bg-[var(--color-panel2)] text-xs tracking-wider text-[var(--color-dim)] uppercase">
+                          <tr className="bg-[var(--color-panel2)] text-xs text-[var(--color-dim)]">
                             <th className="px-3 py-2 font-medium">Produk</th>
                             <th className="px-3 py-2 text-right font-medium">Diganti</th>
                             <th className="px-3 py-2 text-right font-medium">Layak</th>
@@ -765,7 +764,7 @@ export default function ReplacementsPage() {
                               <td className="px-3 py-2.5">
                                 <div className="font-medium">{item.nama}</div>
                                 <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                                  #{item.product_id} · {item.merek}
+                                  #{item.product_id}, {item.merek}
                                 </div>
                               </td>
                               <td className="tnum px-3 py-2.5 text-right align-top whitespace-nowrap">
@@ -1011,12 +1010,12 @@ export default function ReplacementsPage() {
                           <div className="min-w-0">
                             <div className="font-medium">{item.nama}</div>
                             <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                              #{item.product_id} · {item.merek}
+                              #{item.product_id}, {item.merek}
                             </div>
                             <div className="mt-1 text-xs text-[var(--color-mute)]">
                               Dipesan{' '}
                               <span className="tnum text-[var(--color-ink)]">{qtyFmt(item.jumlah)}</span>{' '}
-                              {item.satuan} · {rupiah(item.harga_satuan)} / {item.satuan}
+                              {item.satuan}, {rupiah(item.harga_satuan)} / {item.satuan}
                             </div>
                           </div>
                           <div className="w-full sm:w-44">
@@ -1057,7 +1056,7 @@ export default function ReplacementsPage() {
               )}
               <p className="mt-2 text-xs text-[var(--color-mute)]">
                 Minimal satu barang harus memiliki jumlah pengganti lebih dari 0. Hanya barang dengan jumlah
-                lebih dari 0 yang dikirim ke server.
+                lebih dari 0 yang disimpan.
               </p>
             </div>
 
@@ -1135,7 +1134,7 @@ export default function ReplacementsPage() {
         title={jadwalTerakhir?.status === 'gagal' ? 'Jadwalkan ulang pengiriman' : 'Jadwalkan pengiriman pengganti'}
         desc={
           jadwalTarget
-            ? `Penggantian #${jadwalTarget.id} · Order #${jadwalTarget.order_id}`
+            ? `Penggantian #${jadwalTarget.id}, Order #${jadwalTarget.order_id}`
             : undefined
         }
       >
@@ -1146,9 +1145,8 @@ export default function ReplacementsPage() {
               <label className="label" htmlFor="jadwal-supir">
                 Supir
               </label>
-              <select
+              <Pilih
                 id="jadwal-supir"
-                className="input"
                 value={jadwalSupirId}
                 onChange={(e) => setJadwalSupirId(e.target.value)}
                 disabled={aksi.loading || supir.loading}
@@ -1156,10 +1154,10 @@ export default function ReplacementsPage() {
                 <option value="">{supir.loading ? 'Memuat daftar supir…' : 'Pilih supir'}</option>
                 {(supir.data ?? []).map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.nama} · @{s.username}
+                    {s.nama}, @{s.username}
                   </option>
                 ))}
-              </select>
+              </Pilih>
               {supir.error ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--color-coral)]">
                   <span>{supir.error}</span>
@@ -1192,7 +1190,7 @@ export default function ReplacementsPage() {
               />
               <p className="mt-1.5 text-xs text-[var(--color-mute)]">
                 Bawaan satu jam dari sekarang. Penjadwalan boleh diulang sebelum supir berangkat atau setelah
-                kiriman gagal; backend tetap memvalidasi status kiriman.
+                kiriman gagal; statusnya diperiksa lagi saat disimpan.
               </p>
             </div>
 
@@ -1268,7 +1266,7 @@ export default function ReplacementsPage() {
         title="Catat barang kembali"
         desc={
           kembaliTarget
-            ? `Penggantian #${kembaliTarget.id} · Order #${kembaliTarget.order_id}`
+            ? `Penggantian #${kembaliTarget.id}, Order #${kembaliTarget.order_id}`
             : undefined
         }
         wide
@@ -1295,7 +1293,7 @@ export default function ReplacementsPage() {
                         <div className="min-w-0">
                           <div className="font-medium">{item.nama}</div>
                           <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                            #{item.product_id} · {item.merek} · diganti {qtyFmt(item.jumlah)} {item.satuan}
+                            #{item.product_id}, {item.merek}, diganti {qtyFmt(item.jumlah)} {item.satuan}
                           </div>
                         </div>
                         {hitung.sisa <= 0 ? (
@@ -1399,7 +1397,7 @@ export default function ReplacementsPage() {
         title="Tolak bukti kirim"
         desc={
           tolakTarget
-            ? `Penggantian #${tolakTarget.id} · Order #${tolakTarget.order_id}`
+            ? `Penggantian #${tolakTarget.id}, Order #${tolakTarget.order_id}`
             : undefined
         }
       >
@@ -1447,7 +1445,7 @@ export default function ReplacementsPage() {
         title="Batalkan penggantian"
         desc={
           batalTarget
-            ? `Penggantian #${batalTarget.id} · Order #${batalTarget.order_id}`
+            ? `Penggantian #${batalTarget.id}, Order #${batalTarget.order_id}`
             : undefined
         }
       >

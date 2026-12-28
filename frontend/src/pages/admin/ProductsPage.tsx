@@ -12,7 +12,7 @@ import {
   Save,
   Search,
   X,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, qtyFmt, rupiah, statusStok } from '../../lib/format'
@@ -20,6 +20,7 @@ import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type { Product } from '../../lib/types'
 import { StockBadge } from './shared'
+import { Pilih } from '../../components/Pilih'
 
 type FilterAktif = 'semua' | 'aktif' | 'nonaktif'
 type FilterStok = 'semua' | 'tersedia' | 'menipis' | 'habis'
@@ -31,7 +32,6 @@ interface FormProduk {
   spesifikasi: string
   kegunaan: string
   satuan: string
-  berat_kg: string
   harga: string
   stok_minimum: string
 }
@@ -43,7 +43,6 @@ interface NilaiProduk {
   spesifikasi: string
   kegunaan: string
   satuan: string
-  berat_kg: number | null
   harga: number
   stok_minimum: number
 }
@@ -62,7 +61,6 @@ const FORM_KOSONG: FormProduk = {
   spesifikasi: '',
   kegunaan: '',
   satuan: '',
-  berat_kg: '',
   harga: '',
   stok_minimum: '0',
 }
@@ -90,7 +88,6 @@ function produkKeForm(p: Product): FormProduk {
     spesifikasi: p.spesifikasi,
     kegunaan: p.kegunaan,
     satuan: p.satuan,
-    berat_kg: p.berat_kg === null ? '' : String(p.berat_kg),
     harga: String(p.harga),
     stok_minimum: String(p.stok_minimum),
   }
@@ -119,18 +116,6 @@ function bacaForm(form: FormProduk): HasilBaca {
   const kegunaan = form.kegunaan.trim()
   if (kegunaan.length > 2000) return { ok: false, pesan: 'Kegunaan maksimal 2000 karakter.' }
 
-  let berat_kg: number | null = null
-  if (form.berat_kg.trim() !== '') {
-    const berat = parseDesimal(form.berat_kg)
-    if (berat === null || berat <= 0 || berat > 10_000_000) {
-      return {
-        ok: false,
-        pesan: 'Berat harus lebih dari 0, maksimal 10.000.000 kg, dan paling banyak 3 angka desimal.',
-      }
-    }
-    berat_kg = berat
-  }
-
   const harga = parseHarga(form.harga)
   if (harga === null) {
     return { ok: false, pesan: 'Harga wajib berupa bilangan bulat positif minimal Rp1.' }
@@ -146,7 +131,7 @@ function bacaForm(form: FormProduk): HasilBaca {
 
   return {
     ok: true,
-    data: { nama, merek, kategori, spesifikasi, kegunaan, satuan, berat_kg, harga, stok_minimum },
+    data: { nama, merek, kategori, spesifikasi, kegunaan, satuan, harga, stok_minimum },
   }
 }
 
@@ -273,7 +258,6 @@ export default function ProductsPage() {
         if (data.spesifikasi !== editing.spesifikasi.trim()) perubahan.spesifikasi = data.spesifikasi
         if (data.kegunaan !== editing.kegunaan.trim()) perubahan.kegunaan = data.kegunaan
         if (data.satuan !== editing.satuan.trim()) perubahan.satuan = data.satuan
-        if (data.berat_kg !== editing.berat_kg) perubahan.berat_kg = data.berat_kg
         if (data.harga !== editing.harga) perubahan.harga = data.harga
         if (data.stok_minimum !== editing.stok_minimum) perubahan.stok_minimum = data.stok_minimum
         if (Object.keys(perubahan).length === 0) {
@@ -318,9 +302,7 @@ export default function ProductsPage() {
   return (
     <>
       <PageHead
-        eyebrow="Inventaris"
         title="Barang"
-        desc="Kelola katalog material, harga jual, stok minimum, dan status tampil di toko. Stok fisik dicatat melalui halaman Stok."
         action={
           <button
             type="button"
@@ -353,16 +335,16 @@ export default function ProductsPage() {
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Stat
-              label="Total SKU"
+              label="Total barang"
               value={angka(total)}
-              sub={`${kategoriList.length} kategori · ${merekList.length} merek`}
+              sub={`${kategoriList.length} kategori, ${merekList.length} merek`}
             />
             <Stat label="Produk aktif" value={angka(aktif)} tone="lime" sub={`${nonaktif} produk nonaktif`} />
             <Stat
               label="Stok menipis"
               value={angka(kritis)}
               tone={kritis > 0 ? 'coral' : 'lime'}
-              sub={`${habis} habis · ${menipis} hampir habis`}
+              sub={`${habis} habis, ${menipis} hampir habis`}
             />
             <Stat label="Nilai stok" value={rupiah(nilaiStok)} tone="sky" sub="Harga jual × stok fisik" />
           </div>
@@ -403,9 +385,8 @@ export default function ProductsPage() {
                 <label className="label" htmlFor="produk-filter-kategori">
                   Kategori
                 </label>
-                <select
+                <Pilih
                   id="produk-filter-kategori"
-                  className="input"
                   value={filterKategori}
                   onChange={(e) => setFilterKategori(e.target.value)}
                 >
@@ -415,15 +396,14 @@ export default function ProductsPage() {
                       {k}
                     </option>
                   ))}
-                </select>
+                </Pilih>
               </div>
               <div>
                 <label className="label" htmlFor="produk-filter-merek">
                   Merek
                 </label>
-                <select
+                <Pilih
                   id="produk-filter-merek"
-                  className="input"
                   value={filterMerek}
                   onChange={(e) => setFilterMerek(e.target.value)}
                 >
@@ -433,30 +413,28 @@ export default function ProductsPage() {
                       {m}
                     </option>
                   ))}
-                </select>
+                </Pilih>
               </div>
               <div>
                 <label className="label" htmlFor="produk-filter-aktif">
                   Status aktif
                 </label>
-                <select
+                <Pilih
                   id="produk-filter-aktif"
-                  className="input"
                   value={filterAktif}
                   onChange={(e) => setFilterAktif(e.target.value as FilterAktif)}
                 >
                   <option value="semua">Semua status</option>
                   <option value="aktif">Aktif</option>
                   <option value="nonaktif">Nonaktif</option>
-                </select>
+                </Pilih>
               </div>
               <div>
                 <label className="label" htmlFor="produk-filter-stok">
                   Status stok
                 </label>
-                <select
+                <Pilih
                   id="produk-filter-stok"
-                  className="input"
                   value={filterStok}
                   onChange={(e) => setFilterStok(e.target.value as FilterStok)}
                 >
@@ -464,7 +442,7 @@ export default function ProductsPage() {
                   <option value="tersedia">Tersedia</option>
                   <option value="menipis">Hampir habis</option>
                   <option value="habis">Habis</option>
-                </select>
+                </Pilih>
               </div>
             </div>
 
@@ -511,9 +489,6 @@ export default function ProductsPage() {
                         <th className="th">Produk</th>
                         <th className="th">Satuan</th>
                         <th className="th" style={{ textAlign: 'right' }}>
-                          Berat
-                        </th>
-                        <th className="th" style={{ textAlign: 'right' }}>
                           Harga
                         </th>
                         <th className="th" style={{ textAlign: 'right' }}>
@@ -540,13 +515,10 @@ export default function ProductsPage() {
                           <td className="td">
                             <div className="font-medium">{p.nama}</div>
                             <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                              {p.merek} · {p.kategori}
+                              {p.merek}, {p.kategori}
                             </div>
                           </td>
                           <td className="td whitespace-nowrap">{p.satuan}</td>
-                          <td className="tnum td text-right whitespace-nowrap">
-                            {p.berat_kg === null ? '—' : `${qtyFmt(p.berat_kg)} kg`}
-                          </td>
                           <td className="tnum td text-right whitespace-nowrap">{rupiah(p.harga)}</td>
                           <td className="tnum td text-right whitespace-nowrap">{qtyFmt(p.jumlah_fisik)}</td>
                           <td className="tnum td text-right whitespace-nowrap">{qtyFmt(p.jumlah_ditahan)}</td>
@@ -603,7 +575,7 @@ export default function ProductsPage() {
                       <div className="min-w-0">
                         <h2 className="text-sm font-semibold">{p.nama}</h2>
                         <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                          {p.merek} · {p.kategori}
+                          {p.merek}, {p.kategori}
                         </div>
                       </div>
                       <StockBadge product={p} />
@@ -611,18 +583,15 @@ export default function ProductsPage() {
                     <div className="mt-3 flex flex-wrap items-center gap-1.5">
                       <Badge tone="neutral">{p.satuan}</Badge>
                       <Badge tone={p.aktif ? 'lime' : 'neutral'}>{p.aktif ? 'Aktif' : 'Nonaktif'}</Badge>
-                      <Badge tone="neutral">
-                        Berat {p.berat_kg === null ? '—' : `${qtyFmt(p.berat_kg)} kg`}
-                      </Badge>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                        <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Harga</div>
+                        <div className="text-[11px] text-[var(--color-dim)]">Harga</div>
                         <div className="tnum mt-1 font-semibold">{rupiah(p.harga)}</div>
                         <div className="text-[11px] text-[var(--color-mute)]">per {p.satuan}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                        <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Tersedia</div>
+                        <div className="text-[11px] text-[var(--color-dim)]">Tersedia</div>
                         <div className={cn('tnum mt-1 font-semibold', warnaTersedia(p))}>
                           {qtyFmt(p.tersedia)} {p.satuan}
                         </div>
@@ -631,19 +600,19 @@ export default function ProductsPage() {
                     </div>
                     <div className="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] tracking-wider text-[var(--color-dim)] uppercase">Fisik</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Fisik</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.jumlah_fisik)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] tracking-wider text-[var(--color-dim)] uppercase">Ditahan</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Ditahan</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.jumlah_ditahan)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] tracking-wider text-[var(--color-dim)] uppercase">Tersedia</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Tersedia</div>
                         <div className={cn('tnum mt-1 font-semibold', warnaTersedia(p))}>{qtyFmt(p.tersedia)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] tracking-wider text-[var(--color-dim)] uppercase">Min</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Min</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.stok_minimum)}</div>
                       </div>
                     </div>
@@ -732,49 +701,37 @@ export default function ProductsPage() {
                   <label className="label" htmlFor="produk-form-merek">
                     Merek
                   </label>
-                  <input
+                  <Pilih
                     id="produk-form-merek"
-                    className="input"
-                    list="produk-merek-opsi"
+                    tambah="merek"
                     value={form.merek}
                     onChange={(e) => ubahField('merek', e.target.value)}
-                    placeholder="Pilih atau ketik merek baru"
-                    maxLength={500}
                     disabled={menyimpan}
-                    aria-describedby="produk-form-merek-bantuan"
-                  />
-                  <datalist id="produk-merek-opsi">
-                    {merekList.map((m) => (
-                      <option key={m} value={m} />
+                  >
+                    {merekList.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
                     ))}
-                  </datalist>
-                  <p id="produk-form-merek-bantuan" className="mt-1.5 text-xs text-[var(--color-mute)]">
-                    Pilih dari daftar atau ketik merek baru.
-                  </p>
+                  </Pilih>
                 </div>
                 <div className="min-w-0">
                   <label className="label" htmlFor="produk-form-kategori">
                     Kategori
                   </label>
-                  <input
+                  <Pilih
                     id="produk-form-kategori"
-                    className="input"
-                    list="produk-kategori-opsi"
+                    tambah="kategori"
                     value={form.kategori}
                     onChange={(e) => ubahField('kategori', e.target.value)}
-                    placeholder="Pilih atau ketik kategori baru"
-                    maxLength={500}
                     disabled={menyimpan}
-                    aria-describedby="produk-form-kategori-bantuan"
-                  />
-                  <datalist id="produk-kategori-opsi">
-                    {kategoriList.map((k) => (
-                      <option key={k} value={k} />
+                  >
+                    {kategoriList.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
                     ))}
-                  </datalist>
-                  <p id="produk-form-kategori-bantuan" className="mt-1.5 text-xs text-[var(--color-mute)]">
-                    Pilih dari daftar atau ketik kategori baru.
-                  </p>
+                  </Pilih>
                 </div>
                 <div className="min-w-0">
                   <label className="label" htmlFor="produk-form-harga">
@@ -809,27 +766,6 @@ export default function ProductsPage() {
                     placeholder="0"
                     disabled={menyimpan}
                   />
-                </div>
-                <div className="min-w-0">
-                  <label className="label" htmlFor="produk-form-berat">
-                    Berat (kg)
-                  </label>
-                  <input
-                    id="produk-form-berat"
-                    type="number"
-                    min={0}
-                    step={0.001}
-                    inputMode="decimal"
-                    className="input tnum"
-                    value={form.berat_kg}
-                    onChange={(e) => ubahField('berat_kg', e.target.value)}
-                    placeholder="Kosongkan jika tidak diketahui"
-                    disabled={menyimpan}
-                    aria-describedby="produk-form-berat-bantuan"
-                  />
-                  <p id="produk-form-berat-bantuan" className="mt-1.5 text-xs text-[var(--color-mute)]">
-                    Opsional. Digunakan untuk perhitungan ongkir.
-                  </p>
                 </div>
                 <div className="min-w-0 sm:col-span-2">
                   <label className="label" htmlFor="produk-form-spesifikasi">

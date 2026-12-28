@@ -10,8 +10,13 @@ from app.orders.status import ambil, pindah, wajib_status
 from app.whatsapp import notifikasi
 
 
+KODE_KECIL = 99  # supaya tambahan yang ditanggung customer paling banyak Rp99
+
+
 def pilih_kode_unik(conn, total: int) -> int:
-    """Kode 1..999 supaya total+kode tidak sama dengan order aktif atau order 7 hari terakhir."""
+    """Kode 1..99 supaya total+kode tidak sama dengan order aktif atau order 7 hari terakhir.
+
+    Kode 100..999 hanya dipakai kalau semua kode kecil untuk total ini sedang terpakai."""
     conn.execute("SELECT pg_advisory_xact_lock(724002)")  # dua persetujuan bersamaan harus antre
     terpakai = {r["nominal"] for r in conn.execute(
         "SELECT p.nominal FROM payments p JOIN orders o ON o.id=p.order_id WHERE o.kode_unik IS NOT NULL "
@@ -20,7 +25,7 @@ def pilih_kode_unik(conn, total: int) -> int:
     bebas = [k for k in range(1, 1000) if total + k not in terpakai]
     if not bebas:
         raise Galat("kode_unik_habis", "Semua kode unik untuk total ini sedang dipakai. Ubah ongkir atau coba lagi nanti.")
-    return secrets.choice(bebas)
+    return secrets.choice([k for k in bebas if k <= KODE_KECIL] or bebas)
 
 
 def sudah_lunas(conn, order_id: int) -> bool:

@@ -23,8 +23,8 @@ import {
   UserCheck,
   Wallet,
   XCircle,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '../../components/ikon'
+import type { TipeIkon } from '../../components/ikon'
 import { FileImage, useFileUrl } from '../../components/FileImage'
 import { Alert, Badge, Empty, Modal, PageHead, Stat, TONE_STYLE, cn } from '../../components/ui'
 import { api, buildQuery, pesanError } from '../../lib/api'
@@ -32,12 +32,13 @@ import { angka, labelKey, tanggalJam, waTampil } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type { Notification, Page, Tone } from '../../lib/types'
+import { Pilih } from '../../components/Pilih'
 
 type TabNotif = 'semua' | 'belum_dibalas' | 'gagal'
 
 const PER_HALAMAN = 50
 
-const TAB: { key: TabNotif; label: string; Icon: LucideIcon }[] = [
+const TAB: { key: TabNotif; label: string; Icon: TipeIkon }[] = [
   { key: 'semua', label: 'Semua', Icon: Bell },
   { key: 'belum_dibalas', label: 'Perlu dibalas', Icon: Reply },
   { key: 'gagal', label: 'Gagal', Icon: AlertTriangle },
@@ -58,7 +59,7 @@ const JENIS_OPTIONS: { value: string; label: string }[] = [
   { value: 'pengingat_bon', label: 'Pengingat bon' },
 ]
 
-const JENIS_META: Record<string, { label: string; tone: Tone; Icon: LucideIcon }> = {
+const JENIS_META: Record<string, { label: string; tone: Tone; Icon: TipeIkon }> = {
   foto_customer: { label: 'Foto customer', tone: 'violet', Icon: Image },
   diteruskan: { label: 'Diteruskan', tone: 'amber', Icon: Forward },
   order_baru: { label: 'Order baru', tone: 'lime', Icon: ClipboardList },
@@ -80,7 +81,7 @@ const STATUS_KIRIM: Record<string, { label: string; tone: Tone }> = {
   gagal: { label: 'Gagal', tone: 'coral' },
 }
 
-function metaJenis(jenis: string): { label: string; tone: Tone; Icon: LucideIcon } {
+function metaJenis(jenis: string): { label: string; tone: Tone; Icon: TipeIkon } {
   const meta = JENIS_META[jenis]
   if (meta) return meta
   const teks = labelKey(jenis)
@@ -149,7 +150,7 @@ function PaginationNotif({
         <span className="tnum text-[var(--color-ink)]">
           {angka(awal)}–{angka(akhir)}
         </span>{' '}
-        dari <span className="tnum text-[var(--color-ink)]">{angka(total)}</span> notifikasi · halaman{' '}
+        dari <span className="tnum text-[var(--color-ink)]">{angka(total)}</span> notifikasi, halaman{' '}
         <span className="tnum text-[var(--color-ink)]">{angka(halaman)}</span> dari{' '}
         <span className="tnum text-[var(--color-ink)]">{angka(totalHalaman)}</span>
       </p>
@@ -291,18 +292,16 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHead
-        eyebrow="Komunikasi"
         title="Notifikasi & antrean pesan"
-        desc="Pantau pesan WhatsApp otomatis, tagihan, pengingat bon, dan pertanyaan customer. Balasan admin untuk pertanyaan atau foto yang diteruskan dikirim ke WhatsApp pelanggan."
         action={
           <button
             type="button"
             className="btn btn-outline"
             onClick={muatUlang}
             disabled={sumber.loading}
-            aria-label="Segarkan notifikasi"
+            aria-label="Muat ulang notifikasi"
           >
-            <RefreshCw size={15} className={cn(sumber.loading && 'animate-spin')} /> Segarkan
+            <RefreshCw size={15} className={cn(sumber.loading && 'animate-spin')} /> Muat ulang
           </button>
         }
       />
@@ -327,7 +326,7 @@ export default function NotificationsPage() {
           label="Hasil filter"
           value={data ? angka(data.total) : '—'}
           tone="sky"
-          sub={adaFilter ? 'Sesuai filter server' : 'Semua notifikasi'}
+          sub={adaFilter ? 'Sesuai filter' : 'Semua notifikasi'}
         />
         <Stat
           label="Halaman ini"
@@ -369,9 +368,8 @@ export default function NotificationsPage() {
             <label className="label" htmlFor="notif-jenis">
               Jenis notifikasi
             </label>
-            <select
+            <Pilih
               id="notif-jenis"
-              className="input"
               value={jenis}
               onChange={(e) => pilihJenis(e.target.value)}
               disabled={sumber.loading && !data}
@@ -384,7 +382,7 @@ export default function NotificationsPage() {
               {jenis && !JENIS_OPTIONS.some((opsi) => opsi.value === jenis) ? (
                 <option value={jenis}>Jenis: {jenis}</option>
               ) : null}
-            </select>
+            </Pilih>
           </div>
           <form onSubmit={terapkanJenisCustom} className="flex items-end gap-2">
             <div className="min-w-0 flex-1">
@@ -414,7 +412,7 @@ export default function NotificationsPage() {
         </div>
 
         <p className="mt-3 border-t border-[var(--color-line)] pt-3 text-xs leading-relaxed text-[var(--color-mute)]">
-          Filter dan paginasi diproses di server dengan {PER_HALAMAN} notifikasi per halaman. Balasan admin
+          Tampil {PER_HALAMAN} notifikasi per halaman. Balasan admin
           dikirim ke WhatsApp pelanggan.
         </p>
       </section>
@@ -483,8 +481,8 @@ export default function NotificationsPage() {
                 <article key={n.id} className="card p-4 md:p-5">
                   <div className="flex items-start gap-3.5">
                     <span
-                      className="grid size-10 shrink-0 place-items-center rounded-2xl border"
-                      style={TONE_STYLE[meta.tone]}
+                      className="grid size-7 shrink-0 place-items-center"
+                      style={{ color: TONE_STYLE[meta.tone].color }}
                       aria-hidden="true"
                     >
                       <Icon size={18} />
@@ -555,7 +553,7 @@ export default function NotificationsPage() {
 
                       {n.lampiran ? (
                         <div className="mt-3">
-                          <div className="mb-1.5 text-[10px] font-semibold tracking-[.12em] text-[var(--color-dim)] uppercase">
+                          <div className="mb-1.5 text-[10px] font-semibold text-[var(--color-dim)]">
                             Lampiran
                           </div>
                           {apakahGambar(n.lampiran) ? (
@@ -614,7 +612,7 @@ export default function NotificationsPage() {
         title="Balas melalui WhatsApp"
         desc={
           balasTarget
-            ? `Ke ${balasTarget.customer_id !== null ? `customer #${balasTarget.customer_id}` : 'pelanggan'} · ${waTampil(balasTarget.tujuan)}`
+            ? `Ke ${balasTarget.customer_id !== null ? `customer #${balasTarget.customer_id}` : 'pelanggan'}, ${waTampil(balasTarget.tujuan)}`
             : undefined
         }
       >

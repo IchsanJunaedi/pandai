@@ -14,7 +14,7 @@ jeda_pengingat_hari = 7   # jarak minimum antar pengingat untuk bon yang sama
 # ongkir = dasar + per_kg x berat total. Ini tarif bawaan: begitu admin mengaturnya lewat PUT /api/ongkir,
 # angka di sini tidak dipakai lagi. Admin juga bisa mengubah ongkir per order.
 dasar = 20000
-per_kg = 50
+per_kg = 0  # 0 = tarif rata per kiriman, tanpa hitung berat
 
 # Perkiraan jam tiba di pesan "sedang di jalan". Hapus bagian ini kalau tidak mau dipakai.
 # Titik toko: di Google Maps, tekan lama lokasi toko lalu salin dua angkanya. Yang sekarang TITIK CONTOH di Leuwiliang.

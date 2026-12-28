@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ChangeEvent, ReactNode } from 'react'
-import { MessageSquare, Phone, RefreshCw, Send, ImagePlus, X, ShieldCheck, UserRound } from 'lucide-react'
+import { MessageSquare, Phone, RefreshCw, Send, ImagePlus, X, ShieldCheck, UserRound } from '../../components/ikon'
 import { Alert, Empty, PageHead } from '../../components/ui'
 import { api, apiRequest, apiUpload, pesanError } from '../../lib/api'
 import { kompresGambar, nomorWa } from '../../lib/format'
@@ -78,14 +78,6 @@ export function ChatPage() {
   useEffect(() => {
     ujung.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [jumlahPesan])
-
-  const terakhirId = useMemo(() => {
-    const angka = pesan
-      .filter((p) => p.key.startsWith('s-'))
-      .map((p) => Number(p.key.slice(2)))
-      .filter((n) => Number.isFinite(n))
-    return angka.length > 0 ? Math.max(...angka) : 0
-  }, [pesan])
 
   function mulai(e: FormEvent) {
     e.preventDefault()
@@ -168,7 +160,7 @@ export function ChatPage() {
     } catch (e) {
       if (e instanceof Error && 'status' in e && (e as { status?: number }).status === 404) {
         setNonaktif(
-          'Endpoint simulasi dimatikan server. Pastikan WA_MODE=simulasi dan PUBLIC_BASE_URL tidak berisi alamat https.',
+          'Chat simulasi sedang dimatikan karena toko memakai WhatsApp asli.',
         )
       } else {
         setGalat(pesanError(e))
@@ -181,26 +173,20 @@ export function ChatPage() {
   if (!nomorValid) {
     return (
       <div className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 dot-grid opacity-25" />
         <div className="relative mx-auto grid max-w-5xl gap-10 px-4 py-14 md:grid-cols-[1.05fr_.95fr] md:items-center md:px-6 md:py-20">
           <div>
-            <div className="eyebrow mb-4 flex items-center gap-2">
-              <span className="size-1.5 rounded-full bg-[var(--color-lime)] pulse-dot" /> Simulasi WhatsApp · backend nyata
-            </div>
+            <div className="eyebrow mb-4">Simulasi WhatsApp</div>
             <h1 className="display text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">
-              Ceritakan kebutuhan materialmu.
-              <br />
-              <span className="text-[var(--color-lime)]">Mandor AI membalas dari data toko.</span>
+              Ceritakan kebutuhan materialmu. Mandor AI membalas dari data toko.
             </h1>
             <p className="mt-5 max-w-lg leading-relaxed text-[var(--color-mute)]">
-              Halaman ini memakai endpoint <code>/api/simulasi</code> saat backend berjalan dalam mode simulasi. Semua
-              jawaban, draf, tagihan, dan perubahan status berasal dari agen dan database sungguhan, bukan data lokal.
+              Coba percakapan pelanggan tanpa mengirim WhatsApp sungguhan. Jawaban, draf, dan tagihannya memakai data toko.
             </p>
             <div className="mt-7 space-y-3 text-sm">
               {[
-                [MessageSquare, 'Nomor WhatsApp menjadi identitas pelanggan di backend.'],
+                [MessageSquare, 'Nomor WhatsApp menjadi pengenal pelanggan.'],
                 [ShieldCheck, 'AI hanya menyiapkan; admin tetap menyetujui harga dan pembayaran.'],
-                [Phone, 'Di mode fonnte, percakapan berjalan langsung lewat WhatsApp asli.'],
+                [Phone, 'Kalau WhatsApp asli sudah aktif, percakapan berjalan di WhatsApp.'],
               ].map(([Ikon, isi]) => {
                 const Icon = Ikon as typeof MessageSquare
                 return (
@@ -215,12 +201,12 @@ export function ChatPage() {
 
           <div className="card-solid p-6 md:p-8">
             <div className="mb-5 flex items-center gap-3">
-              <span className="grid size-11 place-items-center rounded-2xl bg-[var(--color-lime)] text-[var(--color-accent-ink)]">
+              <span className="grid size-7 place-items-center text-[var(--color-accent-ink)]">
                 <MessageSquare size={20} />
               </span>
               <div>
                 <div className="font-semibold">Mulai percakapan</div>
-                <div className="text-xs text-[var(--color-mute)]">Tanpa login · butuh backend mode simulasi</div>
+                <div className="text-xs text-[var(--color-mute)]">Tanpa login</div>
               </div>
             </div>
             <Alert message={galat} ok={false} />
@@ -267,7 +253,7 @@ export function ChatPage() {
       <PageHead
         eyebrow="Simulasi WhatsApp"
         title="Mandor AI"
-        desc="Percakapan diproses backend melalui endpoint simulasi. Balasan yang tampil adalah pesan keluar nyata dari database."
+        desc="Percobaan percakapan pelanggan. Tidak ada WhatsApp yang terkirim."
         action={
           <button type="button" className="btn btn-outline btn-sm" onClick={gantiNomor}>
             <RefreshCw size={14} /> Ganti nomor
@@ -286,7 +272,6 @@ export function ChatPage() {
               <div className="mono truncate text-xs text-[var(--color-mute)]">{nomor}</div>
             </div>
           </div>
-          <span className="chip">Terhubung ke backend</span>
         </div>
 
         <div className="scroll-thin flex-1 space-y-4 overflow-y-auto px-4 py-5 md:px-5">
@@ -383,9 +368,6 @@ export function ChatPage() {
                 {contoh}
               </button>
             ))}
-          </div>
-          <div className="mt-2 text-[11px] text-[var(--color-dim)]">
-            Pesan terakhir dari server: ID {terakhirId || '-'} · tidak ada data lokal yang dipakai sebagai jawaban AI.
           </div>
         </div>
       </div>

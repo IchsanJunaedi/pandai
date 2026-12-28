@@ -14,7 +14,7 @@ import {
   Truck,
   Wallet,
   XCircle,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { Alert, Empty, Modal, cn } from '../../components/ui'
 import { DeliveryBadge } from '../admin/shared'
 import { api, getAllPages, pesanError } from '../../lib/api'
@@ -123,7 +123,7 @@ export default function DashboardPage() {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-dim)]">
+          <div className="text-[11px] font-medium text-[var(--color-dim)]">
             {tanggalLengkap(sekarang)}
           </div>
           <h1 className="display mt-0.5 text-xl font-semibold tracking-[-0.03em] text-[var(--color-ink)]">
@@ -146,17 +146,15 @@ export default function DashboardPage() {
       {sumber.error ? <Alert message={sumber.error} ok={false} /> : null}
 
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] p-3.5">
+        <div className="card p-3.5">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-mute)]">
-            <span className="size-1.5 rounded-full bg-[var(--color-lime)]" />
             Tugas aktif
           </div>
           <div className="tnum display mt-1.5 text-2xl font-bold">{aktif.length}</div>
           <div className="mt-0.5 text-[11px] text-[var(--color-dim)]">{jadwalHariIni} jadwal hari ini</div>
         </div>
-        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel)] p-3.5">
+        <div className="card p-3.5">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-mute)]">
-            <span className="size-1.5 rounded-full bg-[var(--color-amber)]" />
             Nilai muatan
           </div>
           <div className="tnum display mt-1.5 truncate text-lg font-bold">{rupiah(nilaiAktif)}</div>
@@ -172,15 +170,14 @@ export default function DashboardPage() {
 
       {prioritasTugas ? (
         <section
-          className="relative overflow-hidden rounded-2xl border border-[rgba(124,140,255,.32)] p-4"
+          className="relative overflow-hidden rounded-2xl border border-[rgba(var(--aksen),.32)] p-4"
           style={{
             background:
-              'radial-gradient(circle at 95% 10%, rgba(124,140,255,.22), transparent 50%), var(--color-panel)',
+              'linear-gradient(150deg, color-mix(in srgb, var(--color-lime) 18%, var(--color-panel)), var(--color-panel) 75%)',
           }}
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-lime)]">
-              <span className="pulse-dot size-1.5 rounded-full bg-[var(--color-lime)]" />
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-lime)]">
               Tugas prioritas
             </div>
             <DeliveryBadge delivery={prioritasTugas} />
@@ -198,7 +195,7 @@ export default function DashboardPage() {
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--color-mute)]">
             <span className="mono rounded-lg bg-[var(--color-panel2)] px-2 py-1">Order #{prioritasTugas.order_id}</span>
             <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-panel2)] px-2 py-1">
-              <CalendarClock size={12} /> {tanggalPendek(prioritasTugas.jadwal)} · {jam(prioritasTugas.jadwal)}
+              <CalendarClock size={12} /> {tanggalPendek(prioritasTugas.jadwal)}, {jam(prioritasTugas.jadwal)}
             </span>
           </div>
 
@@ -293,7 +290,7 @@ export default function DashboardPage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5">
                     <Clock3 size={13} className="shrink-0 text-[var(--color-lime)]" />
-                    {tanggalPendek(task.jadwal)} · {jam(task.jadwal)}
+                    {tanggalPendek(task.jadwal)}, {jam(task.jadwal)}
                   </span>
                   <span className="tnum font-semibold text-[var(--color-ink)]">{rupiah(nilaiBarang(task))}</span>
                 </div>
@@ -360,7 +357,7 @@ export default function DashboardPage() {
         open={konfirmasi !== null}
         onClose={() => setKonfirmasi(null)}
         title="Mulai pengantaran?"
-        desc={konfirmasi ? `Order #${konfirmasi.order_id} · ${konfirmasi.nama_customer ?? konfirmasi.nomor_customer ?? ''}` : undefined}
+        desc={konfirmasi ? `Order #${konfirmasi.order_id}, ${konfirmasi.nama_customer ?? konfirmasi.nomor_customer ?? ''}` : undefined}
       >
         {konfirmasi ? (
           <>

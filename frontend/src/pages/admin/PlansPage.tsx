@@ -16,7 +16,7 @@ import {
   Search,
   UserRound,
   X,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
 import { api, getAllPages } from '../../lib/api'
 import { useAsyncData } from '../../lib/hooks'
@@ -104,7 +104,7 @@ function useLayarLebar(): boolean {
 function MetaItem({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-      <div className="text-[10px] font-semibold tracking-[.12em] text-[var(--color-dim)] uppercase">{label}</div>
+      <div className="text-[10px] font-semibold text-[var(--color-dim)]">{label}</div>
       <div className="mt-1 text-sm font-medium text-[var(--color-ink)]">{children}</div>
     </div>
   )
@@ -147,7 +147,7 @@ function LangkahCard({ langkah }: { langkah: LangkahRencana }) {
             </span>
           </div>
           <div className="mt-3">
-            <div className="mb-1.5 text-[11px] font-semibold tracking-[.13em] text-[var(--color-dim)] uppercase">
+            <div className="mb-1.5 text-[11px] font-semibold text-[var(--color-dim)]">
               Hasil
             </div>
             <pre
@@ -238,7 +238,7 @@ function DetailBody({ data }: { data: RencanaDetail }) {
       </div>
 
       {data.order_id !== null ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.06)] px-3 py-2.5">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(var(--aksen),.2)] bg-[rgba(var(--aksen),.06)] px-3 py-2.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Receipt size={15} className="text-[var(--color-lime)]" aria-hidden="true" />
@@ -263,7 +263,7 @@ function DetailBody({ data }: { data: RencanaDetail }) {
       <div className="mt-4 flex gap-3 rounded-xl border border-[rgba(240,179,91,.24)] bg-[rgba(240,179,91,.08)] p-3">
         <Info size={16} className="mt-0.5 shrink-0 text-[var(--color-amber)]" aria-hidden="true" />
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold tracking-[.13em] text-[var(--color-amber)] uppercase">Catatan</div>
+          <div className="text-[11px] font-semibold text-[var(--color-amber)]">Catatan</div>
           <p className="mt-1 text-sm leading-relaxed text-[var(--color-ink)]">{data.catatan || '—'}</p>
         </div>
       </div>
@@ -337,7 +337,7 @@ function DetailRencana({
         aria-label="Muat ulang detail rencana"
       >
         <RefreshCw size={14} className={detail.loading ? 'animate-spin' : undefined} aria-hidden="true" />
-        Refresh
+        Muat ulang
       </button>
       {onClose ? (
         <button
@@ -465,9 +465,7 @@ export default function PlansPage() {
   return (
     <>
       <PageHead
-        eyebrow="AI & inventaris"
         title="Rencana kerja AI"
-        desc="Pantau rencana yang disusun AI untuk pelanggan, termasuk langkah, hasil, dan riwayat versinya. Halaman ini hanya untuk membaca."
         action={
           <button
             type="button"
@@ -477,7 +475,7 @@ export default function PlansPage() {
             aria-label="Muat ulang daftar dan detail rencana"
           >
             <RefreshCw size={16} className={daftar.loading ? 'animate-spin' : undefined} aria-hidden="true" />
-            Refresh
+            Muat ulang
           </button>
         }
       />
@@ -634,13 +632,13 @@ export default function PlansPage() {
                     className={cn(
                       'card p-4 transition-colors',
                       terpilih
-                        ? 'border-[rgba(124,140,255,.42)] bg-[rgba(124,140,255,.035)]'
+                        ? 'border-[rgba(var(--aksen),.42)] bg-[rgba(var(--aksen),.035)]'
                         : 'card-hover',
                     )}
                   >
                     <button
                       type="button"
-                      className="block w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime)]"
+                      className="block w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-mute)]"
                       onClick={() => setSelectedId(r.id)}
                       aria-pressed={terpilih}
                     >
@@ -669,7 +667,7 @@ export default function PlansPage() {
 
                       <div className="mt-3 grid grid-cols-2 gap-2">
                         <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
-                          <div className="text-[10px] font-semibold tracking-[.1em] text-[var(--color-dim)] uppercase">
+                          <div className="text-[10px] font-semibold text-[var(--color-dim)]">
                             Luas
                           </div>
                           <div className="tnum mt-0.5 text-sm font-medium">
@@ -677,7 +675,7 @@ export default function PlansPage() {
                           </div>
                         </div>
                         <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
-                          <div className="text-[10px] font-semibold tracking-[.1em] text-[var(--color-dim)] uppercase">
+                          <div className="text-[10px] font-semibold text-[var(--color-dim)]">
                             Jenis bata
                           </div>
                           <div className="mt-0.5 truncate text-sm font-medium">
@@ -685,7 +683,7 @@ export default function PlansPage() {
                           </div>
                         </div>
                         <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
-                          <div className="text-[10px] font-semibold tracking-[.1em] text-[var(--color-dim)] uppercase">
+                          <div className="text-[10px] font-semibold text-[var(--color-dim)]">
                             Budget
                           </div>
                           <div className="tnum mt-0.5 text-sm font-medium">
@@ -693,7 +691,7 @@ export default function PlansPage() {
                           </div>
                         </div>
                         <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
-                          <div className="text-[10px] font-semibold tracking-[.1em] text-[var(--color-dim)] uppercase">
+                          <div className="text-[10px] font-semibold text-[var(--color-dim)]">
                             Status order
                           </div>
                           <div className="mt-1 flex flex-wrap">
@@ -744,7 +742,7 @@ export default function PlansPage() {
           <aside className="min-w-0">
             {selectedId === null ? (
               <div className="card-solid sticky top-24 flex flex-col items-center justify-center p-8 text-center">
-                <div className="grid size-11 place-items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-dim)]">
+                <div className="grid size-7 place-items-center text-[var(--color-dim)]">
                   <Brain size={20} aria-hidden="true" />
                 </div>
                 <div className="mt-3 font-medium">Pilih rencana</div>

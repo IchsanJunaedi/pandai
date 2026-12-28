@@ -21,7 +21,7 @@ import {
   Upload,
   UserRound,
   XCircle,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { Alert, Empty, Modal, cn } from '../../components/ui'
 import { FileImage } from '../../components/FileImage'
 import { DeliveryBadge } from '../admin/shared'
@@ -246,7 +246,7 @@ export default function TaskDetailPage() {
                     aktif && !gagalStep && 'border-[var(--color-lime)] bg-[var(--color-lime)] text-[var(--color-accent-ink)]',
                     gagalStep && 'border-[var(--color-coral)] bg-[rgba(255,123,123,.12)] text-[var(--color-coral)]',
                     !aktif && !gagalStep && 'border-[var(--color-line2)] text-[var(--color-dim)]',
-                    sekarang && !gagalStep && 'ring-4 ring-[rgba(124,140,255,.15)]',
+                    sekarang && !gagalStep && 'ring-4 ring-[rgba(var(--aksen),.15)]',
                   )}
                 >
                   {gagalStep ? <XCircle size={14} /> : aktif ? <Check size={14} /> : index + 1}
@@ -286,7 +286,7 @@ export default function TaskDetailPage() {
       {tugas.status === 'dijadwalkan' ? (
         <section className="card-solid p-4">
           <div className="flex items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[rgba(124,140,255,.14)] text-[var(--color-lime)]">
+            <span className="grid size-7 shrink-0 place-items-center text-[var(--color-lime)]">
               <PackageCheck size={18} />
             </span>
             <div>
@@ -309,7 +309,7 @@ export default function TaskDetailPage() {
       {tugas.status === 'dikirim' ? (
         <section className="card-solid p-4">
           <div className="mb-3.5 flex items-start gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[rgba(112,196,255,.14)] text-[var(--color-sky)]">
+            <span className="grid size-7 shrink-0 place-items-center text-[var(--color-sky)]">
               <Truck size={18} />
             </span>
             <div>
@@ -345,7 +345,7 @@ export default function TaskDetailPage() {
                   <>
                     <ImagePlus size={24} className="text-[var(--color-lime)]" />
                     <span className="mt-2 text-sm font-medium">Ambil atau pilih foto</span>
-                    <span className="mt-1 text-[11px] text-[var(--color-mute)]">JPG, PNG, WEBP · maks 5 MB</span>
+                    <span className="mt-1 text-[11px] text-[var(--color-mute)]">JPG, PNG, WEBP, maks 5 MB</span>
                   </>
                 )}
               </label>
@@ -384,10 +384,10 @@ export default function TaskDetailPage() {
           <div className="flex items-start gap-2.5">
             <span
               className={cn(
-                'grid size-9 shrink-0 place-items-center rounded-xl',
+                'grid size-7 shrink-0 place-items-center',
                 selesai
-                  ? 'bg-[rgba(79,209,161,.14)] text-[var(--color-positive)]'
-                  : 'bg-[rgba(240,179,91,.14)] text-[var(--color-amber)]',
+                  ? 'text-[var(--color-positive)]'
+                  : 'text-[var(--color-amber)]',
               )}
             >
               {selesai ? <CheckCircle2 size={18} /> : <Clock3 size={18} />}
@@ -472,7 +472,7 @@ export default function TaskDetailPage() {
                 <div className="min-w-0">
                   <div className="text-sm font-medium">{item.nama}</div>
                   <div className="mt-0.5 text-[11px] text-[var(--color-mute)]">
-                    {item.merek} · {rupiah(item.harga_satuan)}/{item.satuan}
+                    {item.merek}, {rupiah(item.harga_satuan)}/{item.satuan}
                   </div>
                 </div>
                 <div className="tnum shrink-0 text-right">
@@ -495,7 +495,7 @@ export default function TaskDetailPage() {
           <div>
             <div className="text-[11px] text-[var(--color-dim)]">Jadwal pengantaran</div>
             <div className="mt-0.5 font-medium text-[var(--color-ink)]">
-              {tanggalLengkap(tugas.jadwal)} · {jam(tugas.jadwal)}
+              {tanggalLengkap(tugas.jadwal)}, {jam(tugas.jadwal)}
             </div>
             {tugas.tiba_dari && tugas.tiba_sampai ? (
               <div className="mt-1 text-[var(--color-sky)]">
@@ -516,7 +516,7 @@ export default function TaskDetailPage() {
         open={mulaiOpen}
         onClose={() => setMulaiOpen(false)}
         title="Mulai pengantaran?"
-        desc={`Order #${tugas.order_id} · ${tugas.nama_customer ?? tugas.nomor_customer ?? ''}`}
+        desc={`Order #${tugas.order_id}, ${tugas.nama_customer ?? tugas.nomor_customer ?? ''}`}
       >
         <p className="text-sm leading-relaxed text-[var(--color-mute)]">
           Pastikan barang sudah sesuai daftar. Setelah berangkat, status berubah menjadi dikirim dan pelanggan menerima kabar otomatis.
@@ -535,7 +535,7 @@ export default function TaskDetailPage() {
         open={gagalOpen}
         onClose={() => setGagalOpen(false)}
         title="Laporkan gagal kirim"
-        desc={`Order #${tugas.order_id} · ${tugas.nama_customer ?? tugas.nomor_customer ?? ''}`}
+        desc={`Order #${tugas.order_id}, ${tugas.nama_customer ?? tugas.nomor_customer ?? ''}`}
       >
         <form onSubmit={(e) => void kirimLaporanGagal(e)}>
           {errorModal ? <Alert message={errorModal} ok={false} /> : null}

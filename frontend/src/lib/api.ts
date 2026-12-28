@@ -133,7 +133,7 @@ async function minta(input: RequestInfo | URL, init?: RequestInit): Promise<Resp
   try {
     return await fetch(input, init)
   } catch {
-    const galat = new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi atau pastikan backend berjalan.')
+    const galat = new ApiError(0, 'Tidak dapat terhubung ke server. Periksa internet, lalu coba lagi.')
     toast.error(galat.message, 'Koneksi gagal')
     throw galat
   }

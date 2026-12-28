@@ -1,19 +1,11 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import {
-  Calculator,
-  Clock3,
-  Info,
   Loader2,
-  MapPin,
   RefreshCw,
-  Save,
-  Store,
-  Truck,
-} from 'lucide-react'
-import { Alert, Badge, PageHead, Stat, cn } from '../../components/ui'
+} from '../../components/ikon'
+import { Alert, PageHead, cn } from '../../components/ui'
 import { api, pesanError } from '../../lib/api'
-import { rupiah, tanggalJam } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import type { InfoToko, InfoTokoForm, InfoTokoKey, TarifOngkir } from '../../lib/types'
 
@@ -39,8 +31,7 @@ const TAB: { id: Tab; label: string }[] = [
 ]
 
 const BATAS_INFO = 300
-const BATAS_DASAR = 10_000_000
-const BATAS_PER_KG = 100_000
+const BATAS_TARIF = 10_000_000
 
 const FORM_INFO_KOSONG: InfoTokoForm = {
   alamat: '',
@@ -156,8 +147,7 @@ export default function StoreSettingsPage() {
   const [tab, setTab] = useState<Tab>('ongkir')
 
   const ongkirSumber = useAsyncData<TarifOngkir>(() => api.get<TarifOngkir>('/ongkir'), [])
-  const [suntinganDasar, setSuntinganDasar] = useState<string | null>(null)
-  const [suntinganPerKg, setSuntinganPerKg] = useState<string | null>(null)
+  const [suntinganTarif, setSuntinganTarif] = useState<string | null>(null)
   const [umpanOngkir, setUmpanOngkir] = useState<Pesan | null>(null)
   const { loading: menyimpanOngkir, jalankan: jalankanOngkir } = useActionLoading()
 
@@ -168,17 +158,11 @@ export default function StoreSettingsPage() {
 
   const ongkir = ongkirSumber.data
   const info = infoSumber.data
-  const dasar = suntinganDasar ?? (ongkir ? String(ongkir.dasar) : '')
-  const perKg = suntinganPerKg ?? (ongkir ? String(ongkir.per_kg) : '')
+  const tarif = suntinganTarif ?? (ongkir ? String(ongkir.dasar) : '')
   const formInfo: InfoTokoForm = { ...(info ? keFormInfo(info) : FORM_INFO_KOSONG), ...suntinganInfo }
 
-  function ubahDasar(nilai: string) {
-    setSuntinganDasar(nilai)
-    setUmpanOngkir(null)
-  }
-
-  function ubahPerKg(nilai: string) {
-    setSuntinganPerKg(nilai)
+  function ubahTarif(nilai: string) {
+    setSuntinganTarif(nilai)
     setUmpanOngkir(null)
   }
 
@@ -189,26 +173,21 @@ export default function StoreSettingsPage() {
 
   async function simpanOngkir(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const nilaiDasar = parseTarif(dasar, BATAS_DASAR)
-    if (nilaiDasar === null) {
-      setUmpanOngkir({ teks: 'Tarif dasar harus bilangan bulat 0 sampai 10.000.000.', ok: false })
-      return
-    }
-    const nilaiPerKg = parseTarif(perKg, BATAS_PER_KG)
-    if (nilaiPerKg === null) {
-      setUmpanOngkir({ teks: 'Tarif per kg harus bilangan bulat 0 sampai 100.000.', ok: false })
+    const nilai = parseTarif(tarif, BATAS_TARIF)
+    if (nilai === null) {
+      setUmpanOngkir({ teks: 'Isi tarif dengan angka 0 sampai 10.000.000.', ok: false })
       return
     }
     setUmpanOngkir(null)
     try {
       const hasil = await jalankanOngkir(() =>
-        api.put<TarifOngkir>('/ongkir', { dasar: nilaiDasar, per_kg: nilaiPerKg }),
+        // Tarif rata: biaya per kg selalu 0.
+        api.put<TarifOngkir>('/ongkir', { dasar: nilai, per_kg: 0 }),
       )
       ongkirSumber.setData(hasil)
-      setSuntinganDasar(null)
-      setSuntinganPerKg(null)
+      setSuntinganTarif(null)
       setUmpanOngkir({
-        teks: 'Tarif ongkir berhasil disimpan. Tarif baru berlaku untuk draf pesanan berikutnya.',
+        teks: 'Tarif ongkir disimpan dan berlaku untuk pesanan berikutnya.',
         ok: true,
       })
     } catch (galat) {
@@ -237,20 +216,16 @@ export default function StoreSettingsPage() {
     }
   }
 
-  const infoTerisi = FIELDS_INFO.filter((field) => formInfo[field.key].trim() !== '').length
 
   return (
     <>
       <PageHead
-        eyebrow="Pengaturan"
         title="Pengaturan toko"
-        desc="Atur tarif ongkir dan informasi toko yang dipakai AI saat menjawab pertanyaan pelanggan."
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-2" role="tablist" aria-label="Pengaturan toko">
         {TAB.map((item) => {
           const aktif = tab === item.id
-          const Icon = item.id === 'ongkir' ? Truck : Store
           return (
             <button
               key={item.id}
@@ -262,7 +237,7 @@ export default function StoreSettingsPage() {
               className={cn('btn', aktif ? 'btn-primary' : 'btn-outline')}
               onClick={() => setTab(item.id)}
             >
-              <Icon size={15} aria-hidden="true" /> {item.label}
+              {item.label}
             </button>
           )
         })}
@@ -283,133 +258,30 @@ export default function StoreSettingsPage() {
               </button>
             </div>
           ) : ongkir ? (
-            <>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-sm text-[var(--color-mute)]">
-                  <Clock3 size={15} className="text-[var(--color-dim)]" aria-hidden="true" />
-                  {ongkir.diubah_pada
-                    ? `Terakhir diubah ${tanggalJam(ongkir.diubah_pada)}`
-                    : 'Tarif bawaan toko, belum pernah diubah admin.'}
+            <section className="card max-w-md p-5">
+              {umpanOngkir ? <Alert message={umpanOngkir.teks} ok={umpanOngkir.ok} /> : null}
+              <form onSubmit={simpanOngkir} noValidate>
+                <label className="label" htmlFor="ongkir-tarif">
+                  Tarif ongkir sekali antar (Rp)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="ongkir-tarif"
+                    className="input tnum"
+                    type="number"
+                    min={0}
+                    step={1}
+                    inputMode="numeric"
+                    value={tarif}
+                    onChange={(e) => ubahTarif(e.target.value)}
+                    disabled={menyimpanOngkir}
+                  />
+                  <button type="submit" className="btn btn-primary" disabled={menyimpanOngkir}>
+                    {menyimpanOngkir ? 'Menyimpan…' : 'Simpan'}
+                  </button>
                 </div>
-                <Badge tone={ongkir.diubah_pada ? 'lime' : 'neutral'}>
-                  {ongkir.diubah_pada ? 'Tarif aktif' : 'Belum diatur'}
-                </Badge>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Stat
-                  label="Tarif dasar"
-                  value={rupiah(ongkir.dasar)}
-                  tone="lime"
-                  sub="Biaya tetap untuk setiap pengiriman"
-                />
-                <Stat
-                  label="Tarif per kg"
-                  value={rupiah(ongkir.per_kg)}
-                  tone="sky"
-                  sub="Ditambahkan untuk setiap kg total berat barang"
-                />
-              </div>
-
-              <section className="card mt-5 p-5">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
-                    <Calculator size={19} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="display text-xl font-semibold">Cara perhitungan ongkir</h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-mute)]">
-                      Ongkir dihitung dari tarif dasar ditambah tarif per kg dikalikan total berat seluruh barang.
-                    </p>
-                    <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-4 py-3">
-                      <div className="mono tnum text-sm whitespace-nowrap text-[var(--color-ink)]">
-                        {rupiah(ongkir.dasar)} + {rupiah(ongkir.per_kg)} × total berat (kg)
-                      </div>
-                    </div>
-                    <div className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[var(--color-dim)]">
-                      <Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                      <span>
-                        Tarif baru berlaku untuk draf pesanan berikutnya. Ringkasan yang sudah dikirim ke pelanggan tetap
-                        memakai ongkir lama.
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <section className="card mt-5 p-5">
-                <div className="mb-4 flex items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-sky)]">
-                    <Truck size={19} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h2 className="display text-xl font-semibold">Ubah tarif ongkir</h2>
-                    <p className="mt-1 text-sm text-[var(--color-mute)]">
-                      Isi dalam rupiah penuh dengan bilangan bulat minimal 0.
-                    </p>
-                  </div>
-                </div>
-
-                {umpanOngkir ? <Alert message={umpanOngkir.teks} ok={umpanOngkir.ok} /> : null}
-
-                <form onSubmit={simpanOngkir} className="space-y-4" noValidate>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="min-w-0">
-                      <label className="label" htmlFor="ongkir-dasar">
-                        Tarif dasar (Rp)
-                      </label>
-                      <input
-                        id="ongkir-dasar"
-                        className="input tnum"
-                        type="number"
-                        min={0}
-                        step={1}
-                        inputMode="numeric"
-                        value={dasar}
-                        onChange={(e) => ubahDasar(e.target.value)}
-                        placeholder="0"
-                        disabled={menyimpanOngkir}
-                        aria-describedby="ongkir-dasar-bantuan"
-                      />
-                      <p id="ongkir-dasar-bantuan" className="mt-1.5 text-xs text-[var(--color-mute)]">
-                        Biaya tetap per kiriman, maksimal 10.000.000.
-                      </p>
-                    </div>
-                    <div className="min-w-0">
-                      <label className="label" htmlFor="ongkir-per-kg">
-                        Tarif per kg (Rp)
-                      </label>
-                      <input
-                        id="ongkir-per-kg"
-                        className="input tnum"
-                        type="number"
-                        min={0}
-                        step={1}
-                        inputMode="numeric"
-                        value={perKg}
-                        onChange={(e) => ubahPerKg(e.target.value)}
-                        placeholder="0"
-                        disabled={menyimpanOngkir}
-                        aria-describedby="ongkir-per-kg-bantuan"
-                      />
-                      <p id="ongkir-per-kg-bantuan" className="mt-1.5 text-xs text-[var(--color-mute)]">
-                        Biaya tambahan per kg berat barang, maksimal 100.000.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-line)] pt-4">
-                    <button type="submit" className="btn btn-primary" disabled={menyimpanOngkir}>
-                      {menyimpanOngkir ? (
-                        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Save size={16} aria-hidden="true" />
-                      )}
-                      {menyimpanOngkir ? 'Menyimpan…' : 'Simpan'}
-                    </button>
-                  </div>
-                </form>
-              </section>
-            </>
+              </form>
+            </section>
           ) : null
         ) : infoSumber.loading && !info ? (
           <div className="card flex items-center justify-center gap-2 px-5 py-12 text-sm text-[var(--color-mute)]">
@@ -425,51 +297,12 @@ export default function StoreSettingsPage() {
           </div>
         ) : info ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Stat
-                label="Status info toko"
-                value={info.diubah_pada ? 'Sudah diisi' : 'Belum pernah diisi'}
-                tone={info.diubah_pada ? 'lime' : 'amber'}
-                sub={
-                  info.diubah_pada
-                    ? `Terakhir diubah ${tanggalJam(info.diubah_pada)}`
-                    : 'Isian masih kosong dan belum dipakai AI'
-                }
-              />
-              <Stat
-                label="Isian terisi"
-                value={`${infoTerisi} / ${FIELDS_INFO.length}`}
-                tone="sky"
-                sub="Bagian yang sudah memiliki jawaban"
-              />
-              <Stat
-                label="Batas per isian"
-                value={`${BATAS_INFO} karakter`}
-                tone="violet"
-                sub="Penghitung diperbarui otomatis"
-              />
-            </div>
+            <section className="card p-5">
+              <p className="mb-5 text-sm text-[var(--color-mute)]">
+                AI menjawab pelanggan memakai isian ini. Kosongkan yang belum pasti supaya AI tidak menebak.
+              </p>
 
-            <section className="card mt-5 p-5">
-              <div className="flex flex-col gap-4 border-b border-[var(--color-line)] pb-5 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.1)] text-[var(--color-sky)]">
-                    <Store size={19} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="display text-xl font-semibold">Info toko untuk pelanggan</h2>
-                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--color-mute)]">
-                      Isian ini dipakai AI untuk menjawab pertanyaan pelanggan. Kosongkan bagian yang belum diketahui agar
-                      AI tidak menebak.
-                    </p>
-                  </div>
-                </div>
-                <Badge tone={info.diubah_pada ? 'lime' : 'amber'}>
-                  {info.diubah_pada ? 'Sudah diisi' : 'Belum pernah diisi'}
-                </Badge>
-              </div>
-
-              <div className="mt-5">
+              <div>
                 {umpanInfo ? <Alert message={umpanInfo.teks} ok={umpanInfo.ok} /> : null}
 
                 <form onSubmit={simpanInfo} className="space-y-5" noValidate>
@@ -527,17 +360,8 @@ export default function StoreSettingsPage() {
                     })}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-line)] pt-4">
-                    <div className="flex items-start gap-2 text-xs leading-relaxed text-[var(--color-mute)]">
-                      <MapPin size={14} className="mt-0.5 shrink-0 text-[var(--color-dim)]" aria-hidden="true" />
-                      <span>Semua isian dikirim sekaligus. Kolom kosong disimpan sebagai belum diisi.</span>
-                    </div>
+                  <div className="flex justify-end border-t border-[var(--color-line)] pt-4">
                     <button type="submit" className="btn btn-primary" disabled={menyimpanInfo}>
-                      {menyimpanInfo ? (
-                        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Save size={16} aria-hidden="true" />
-                      )}
                       {menyimpanInfo ? 'Menyimpan…' : 'Simpan'}
                     </button>
                   </div>

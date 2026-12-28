@@ -211,6 +211,17 @@ def test_nominal_tidak_dipakai_ulang_7_hari_walau_batal(db, monkeypatch):
         assert o["kode_unik"] in bayar.pilih_kode_unik(c, o["total"])
 
 
+def test_kode_unik_kecil_dan_baru_membesar_kalau_penuh(db, monkeypatch):
+    b.disetujui(db, b.customer(db))
+    monkeypatch.setattr(bayar.secrets, "choice", lambda bebas: bebas)
+    with db() as c:
+        assert bayar.pilih_kode_unik(c, 5_000_000) == list(range(1, 100))
+        # Rentang nominal digeser supaya satu tagihan menutup satu-satunya kode kecil.
+        nominal = c.execute("SELECT nominal FROM payments").fetchone()["nominal"]
+        monkeypatch.setattr(bayar, "KODE_KECIL", 1)
+        assert bayar.pilih_kode_unik(c, nominal - 1) == list(range(2, 1000))
+
+
 def test_ref_mutasi_ganda_ditolak(db):
     cid = b.customer(db)
     b.lunas(db, cid, ref="TRX 001")

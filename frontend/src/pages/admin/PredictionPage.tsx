@@ -11,13 +11,14 @@ import {
   RotateCcw,
   Search,
   X,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, Stat, TONE_STYLE, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, qtyFmt, tanggalJam } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type { Product, RestockSuggestion, Tone } from '../../lib/types'
+import { Pilih } from '../../components/Pilih'
 
 type StatusFilter = 'semua' | RestockSuggestion['status']
 
@@ -197,9 +198,7 @@ export default function PredictionPage() {
   return (
     <>
       <PageHead
-        eyebrow="Inventaris"
         title="Saran Restok"
-        desc="Saran restok otomatis dari penjadwal untuk produk aktif yang stok tersedianya di bawah stok minimum. Setujui atau tolak saran, lalu catat stok masuk."
       />
 
       {notice ? <Alert message={notice.teks} ok={notice.ok} /> : null}
@@ -224,7 +223,7 @@ export default function PredictionPage() {
             <Stat
               label="Total saran"
               value={angka(jumlahStatus.semua)}
-              sub={`${jumlahStatus.draf} draf · ${jumlahStatus.disetujui} disetujui · ${jumlahStatus.ditolak} ditolak`}
+              sub={`${jumlahStatus.draf} draf, ${jumlahStatus.disetujui} disetujui, ${jumlahStatus.ditolak} ditolak`}
             />
             <Stat
               label="Draf"
@@ -302,9 +301,8 @@ export default function PredictionPage() {
                 <label className="label" htmlFor="restok-kategori">
                   Kategori
                 </label>
-                <select
+                <Pilih
                   id="restok-kategori"
-                  className="input"
                   value={kategori}
                   onChange={(e) => setKategori(e.target.value)}
                 >
@@ -314,7 +312,7 @@ export default function PredictionPage() {
                       {k}
                     </option>
                   ))}
-                </select>
+                </Pilih>
               </div>
             </div>
 
@@ -362,7 +360,7 @@ export default function PredictionPage() {
                         <h2 className="truncate font-semibold">{p ? p.nama : `Produk #${s.product_id}`}</h2>
                         <div className="mt-0.5 text-xs text-[var(--color-mute)]">
                           {p
-                            ? `${p.merek} · ${p.kategori} · ${p.satuan}`
+                            ? `${p.merek}, ${p.kategori}, ${p.satuan}`
                             : 'Produk tidak ditemukan di katalog'}
                         </div>
                       </div>
@@ -380,7 +378,7 @@ export default function PredictionPage() {
 
                     <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                        <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Tersedia</div>
+                        <div className="text-[11px] text-[var(--color-dim)]">Tersedia</div>
                         <div className="tnum mt-1 font-semibold">
                           {p ? (
                             <>
@@ -393,7 +391,7 @@ export default function PredictionPage() {
                         </div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                        <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Minimum</div>
+                        <div className="text-[11px] text-[var(--color-dim)]">Minimum</div>
                         <div className="tnum mt-1 font-semibold">
                           {p ? (
                             <>
@@ -408,7 +406,7 @@ export default function PredictionPage() {
                     </div>
 
                     <div className="mt-3 rounded-xl border p-3" style={TONE_STYLE[meta.tone]}>
-                      <div className="text-[11px] font-medium tracking-wider uppercase opacity-80">Jumlah saran</div>
+                      <div className="text-[11px] font-medium opacity-80">Jumlah saran</div>
                       <div className="tnum mt-1 text-lg font-semibold">
                         +{qtyFmt(s.jumlah_saran)}
                         {p ? ` ${p.satuan}` : ''}
@@ -469,28 +467,28 @@ export default function PredictionPage() {
             open={target !== null && targetProduct !== null}
             onClose={tutupModal}
             title="Tambah stok"
-            desc={target && targetProduct ? `${targetProduct.nama} · ${targetProduct.merek}` : undefined}
+            desc={target && targetProduct ? `${targetProduct.nama}, ${targetProduct.merek}` : undefined}
           >
             {target && targetProduct ? (
               <>
                 {formAlert ? <Alert message={formAlert.teks} ok={formAlert.ok} /> : null}
                 <div className="mb-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
                   <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                    <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Tersedia</div>
+                    <div className="text-[11px] text-[var(--color-dim)]">Tersedia</div>
                     <div className="tnum mt-1 font-semibold">
                       {qtyFmt(targetProduct.tersedia)}{' '}
                       <span className="text-xs font-normal text-[var(--color-mute)]">{targetProduct.satuan}</span>
                     </div>
                   </div>
                   <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                    <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Minimum</div>
+                    <div className="text-[11px] text-[var(--color-dim)]">Minimum</div>
                     <div className="tnum mt-1 font-semibold">
                       {qtyFmt(targetProduct.stok_minimum)}{' '}
                       <span className="text-xs font-normal text-[var(--color-mute)]">{targetProduct.satuan}</span>
                     </div>
                   </div>
                   <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                    <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Saran restok</div>
+                    <div className="text-[11px] text-[var(--color-dim)]">Saran restok</div>
                     <div className="tnum mt-1 font-semibold">
                       +{qtyFmt(target.jumlah_saran)}{' '}
                       <span className="text-xs font-normal text-[var(--color-mute)]">{targetProduct.satuan}</span>

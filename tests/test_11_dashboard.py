@@ -122,6 +122,13 @@ def test_tarif_ongkir_diatur_admin(api, db):
         ("user:1", {"dasar": 15000, "per_kg": 100}, {"dasar": 0, "per_kg": 0})]
 
 
+def test_tarif_rata_tidak_melihat_berat(api, db):
+    cid, h = b.customer(db), api.masuk("admin")
+    assert api.put("/api/ongkir", headers=h, json={"dasar": 25000, "per_kg": 0}).status_code == 200
+    for jumlah in (1, 10):
+        assert api.get(f"/api/orders/{b.draf(db, cid, jumlah=jumlah)}", headers=h).json()["ongkir"] == 25000
+
+
 def test_tarif_ongkir_menolak_isian_salah(api, db):
     h = api.masuk("admin")
     awal = api.get("/api/ongkir", headers=h).json()

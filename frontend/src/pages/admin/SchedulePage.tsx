@@ -19,7 +19,7 @@ import {
   UserRound,
   Users,
   X,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
 import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
@@ -48,6 +48,7 @@ import type {
   User,
 } from '../../lib/types'
 import { DeliveryBadge, OrderStatusBadge } from './shared'
+import { Pilih } from '../../components/Pilih'
 
 type FilterTanggal = 'semua' | 'hari_ini' | 'besok' | 'tanggal'
 type FilterStatus = 'semua' | DeliveryStatus | 'belum'
@@ -237,7 +238,7 @@ function KartuJadwal({
       : `/admin/transaksi/${item.order_id}`
   const labelSumber =
     item.sumber === 'penggantian'
-      ? `Penggantian #${item.replacement_id} · Order #${item.order_id}`
+      ? `Penggantian #${item.replacement_id}, Order #${item.order_id}`
       : `Order #${item.order_id}`
 
   return (
@@ -306,7 +307,7 @@ function KartuJadwal({
                   <span className="min-w-0 break-words text-[var(--color-ink)]">
                     {barang.nama}
                     {barang.merek ? (
-                      <span className="text-[var(--color-mute)]"> · {barang.merek}</span>
+                      <span className="text-[var(--color-mute)]">, {barang.merek}</span>
                     ) : null}
                   </span>
                   <span className="tnum shrink-0 text-[var(--color-mute)]">
@@ -328,7 +329,7 @@ function KartuJadwal({
               )}
             />
             <div className="min-w-0">
-              <div className="text-[10px] font-semibold tracking-[.12em] text-[var(--color-dim)] uppercase">
+              <div className="text-[10px] font-semibold text-[var(--color-dim)]">
                 Supir
               </div>
               <div
@@ -344,7 +345,7 @@ function KartuJadwal({
           <div className="flex items-start gap-2 rounded-xl border border-[var(--color-line)] px-3 py-2">
             <Timer size={14} className="mt-0.5 shrink-0 text-[var(--color-dim)]" />
             <div className="min-w-0">
-              <div className="text-[10px] font-semibold tracking-[.12em] text-[var(--color-dim)] uppercase">
+              <div className="text-[10px] font-semibold text-[var(--color-dim)]">
                 ETA
               </div>
               <div className="tnum mt-0.5 font-medium text-[var(--color-ink)]">
@@ -370,7 +371,7 @@ function KartuJadwal({
 
         {delivery?.foto_path ? (
           <div>
-            <div className="mb-1.5 text-[10px] font-semibold tracking-[.12em] text-[var(--color-dim)] uppercase">
+            <div className="mb-1.5 text-[10px] font-semibold text-[var(--color-dim)]">
               Foto bukti kirim
             </div>
             <FileImage
@@ -668,18 +669,16 @@ export default function SchedulePage() {
   return (
     <>
       <PageHead
-        eyebrow="Operasional"
         title="Jadwal kirim"
-        desc="Atur pengantaran order dan pengiriman barang pengganti. Jika satu order memiliki beberapa riwayat pengiriman, kartu menampilkan pengiriman terakhir."
         action={
           <button
             type="button"
             className="btn btn-outline"
             onClick={muatUlang}
             disabled={sumber.loading}
-            aria-label="Segarkan jadwal kirim"
+            aria-label="Muat ulang jadwal kirim"
           >
-            <RefreshCw size={15} className={cn(sumber.loading && 'animate-spin')} /> Segarkan
+            <RefreshCw size={15} className={cn(sumber.loading && 'animate-spin')} /> Muat ulang
           </button>
         }
       />
@@ -758,7 +757,7 @@ export default function SchedulePage() {
 
           {bebanSupir.length > 0 ? (
             <section className="card mb-5 p-4">
-              <div className="flex items-center gap-2 text-xs font-medium tracking-[.13em] text-[var(--color-dim)] uppercase">
+              <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-dim)]">
                 <Users size={15} /> Beban aktif supir
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -770,10 +769,10 @@ export default function SchedulePage() {
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium">{s.nama}</div>
                       <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                        {s.hariIni} jadwal hari ini · {s.selesai} diterima
+                        {s.hariIni} jadwal hari ini, {s.selesai} diterima
                       </div>
                       <div className="mt-0.5 text-[11px] text-[var(--color-dim)]">
-                        {s.dijadwalkan} dijadwalkan · {s.dikirim} dikirim · {s.buktiMasuk} bukti masuk
+                        {s.dijadwalkan} dijadwalkan, {s.dikirim} dikirim, {s.buktiMasuk} bukti masuk
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
@@ -820,9 +819,8 @@ export default function SchedulePage() {
                 <label htmlFor="jadwal-supir-filter" className="sr-only">
                   Filter supir
                 </label>
-                <select
+                <Pilih
                   id="jadwal-supir-filter"
-                  className="input"
                   value={filterSupir}
                   onChange={(e) => setFilterSupir(e.target.value)}
                 >
@@ -833,7 +831,7 @@ export default function SchedulePage() {
                       {s.nama}
                     </option>
                   ))}
-                </select>
+                </Pilih>
               </div>
             </div>
 
@@ -979,7 +977,7 @@ export default function SchedulePage() {
         }
         desc={
           target
-            ? `${target.sumber === 'penggantian' ? `Penggantian #${target.replacement_id} · ` : ''}Order #${target.order_id} · ${target.nama_customer || 'Tanpa nama pelanggan'}`
+            ? `${target.sumber === 'penggantian' ? `Penggantian #${target.replacement_id}, ` : ''}Order #${target.order_id}, ${target.nama_customer || 'Tanpa nama pelanggan'}`
             : undefined
         }
       >
@@ -1012,9 +1010,8 @@ export default function SchedulePage() {
               <label className="label" htmlFor="jadwal-supir">
                 Supir pengantaran
               </label>
-              <select
+              <Pilih
                 id="jadwal-supir"
-                className="input"
                 value={supirId}
                 onChange={(e) => {
                   setSupirId(e.target.value)
@@ -1025,10 +1022,10 @@ export default function SchedulePage() {
                 <option value="">Pilih supir</option>
                 {daftarSupir.map((s) => (
                   <option key={s.id} value={String(s.id)}>
-                    {s.nama} · @{s.username}
+                    {s.nama}, @{s.username}
                   </option>
                 ))}
-              </select>
+              </Pilih>
               {daftarSupir.length === 0 ? (
                 <p className="mt-1.5 text-xs text-[var(--color-amber)]">
                   Belum ada supir aktif yang bisa dipilih.

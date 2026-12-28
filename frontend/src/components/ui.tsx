@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
-import { X } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
+import { PackageOpen, X } from './ikon'
 import type { Tone } from '../lib/types'
 
 export function cn(...items: (string | false | null | undefined)[]): string {
@@ -19,7 +19,6 @@ export const TONE_STYLE: Record<Tone, { background: string; color: string; borde
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
   return (
     <span className="badge" style={TONE_STYLE[tone]}>
-      <span className="size-1.5 rounded-full bg-current" />
       {children}
     </span>
   )
@@ -115,9 +114,7 @@ export function Modal({
 export function Empty({ title, desc, action }: { title: string; desc?: string; action?: ReactNode }) {
   return (
     <div className="card flex flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="mb-3 grid size-11 place-items-center rounded-2xl border border-dashed border-[var(--color-line2)] bg-[var(--color-panel2)]">
-        <span className="size-2 rounded-full bg-[var(--color-lime)]/50" />
-      </div>
+      <PackageOpen size={30} strokeWidth={1.4} className="mb-3 text-[var(--color-dim)]" />
       <div className="font-medium">{title}</div>
       {desc ? <p className="mt-1 max-w-sm text-sm text-[var(--color-mute)]">{desc}</p> : null}
       {action ? <div className="mt-4">{action}</div> : null}
@@ -143,11 +140,8 @@ export function Alert({ message, ok = true }: { message: string; ok?: boolean })
 
 export function Stat({ label, value, sub, tone = 'lime' }: { label: string; value: ReactNode; sub?: string; tone?: Tone }) {
   return (
-    <div className="card p-5">
-      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[.13em] text-[var(--color-dim)]">
-        <span className="size-1.5 rounded-full" style={{ background: TONE_STYLE[tone].color }} />
-        {label}
-      </div>
+    <div className="card card-nada p-5" style={{ '--nada': TONE_STYLE[tone].color } as CSSProperties}>
+      <div className="text-[13px] font-medium text-[var(--color-mute)]">{label}</div>
       <div className="display tnum mt-3 text-2xl font-semibold md:text-3xl">{value}</div>
       {sub ? <div className="mt-1 text-xs text-[var(--color-mute)]">{sub}</div> : null}
     </div>
@@ -161,10 +155,9 @@ export function ProductVisual({ kategori, size = 'md' }: { kategori: string; siz
   const height = size === 'sm' ? 'h-16' : size === 'lg' ? 'h-64' : 'h-36'
   return (
     <div
-      className={cn('dot-grid relative flex items-center justify-center overflow-hidden rounded-2xl border border-[var(--color-line)]', height)}
-      style={{ background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${color} 16%, transparent), transparent 62%), var(--color-panel2)` }}
+      className={cn('relative flex items-center justify-center overflow-hidden rounded-2xl border border-[var(--color-line)]', height)}
+      style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${color} 14%, var(--color-panel2)), var(--color-panel))` }}
     >
-      <div className="absolute inset-x-5 bottom-4 h-px tick-line opacity-60" />
       <div className="display select-none text-4xl font-semibold" style={{ color }}>
         {kategori.slice(0, 2).toUpperCase()}
       </div>

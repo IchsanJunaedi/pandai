@@ -22,7 +22,7 @@ import {
   RotateCcw,
   User as UserIcon,
   X,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
 import { Alert, Badge, Empty, Modal, PageHead, Stat } from '../../components/ui'
 import { api, pesanError } from '../../lib/api'
@@ -58,6 +58,7 @@ import type {
   User,
 } from '../../lib/types'
 import { DeliveryBadge, ItemRows, OrderProgress, OrderStatusBadge, PaymentBadge } from './shared'
+import { Pilih } from '../../components/Pilih'
 
 interface Pesan {
   teks: string
@@ -195,7 +196,7 @@ function formatNilaiField(key: string, val: unknown): string {
   }
   if (typeof val === 'object') {
     const entries = Object.entries(val as Record<string, unknown>)
-    return entries.map(([k, v]) => `${LABEL_FIELD[k] ?? k.replace(/_/g, ' ')}: ${formatNilaiField(k, v)}`).join(' · ')
+    return entries.map(([k, v]) => `${LABEL_FIELD[k] ?? k.replace(/_/g, ' ')}: ${formatNilaiField(k, v)}`).join(', ')
   }
   return String(val)
 }
@@ -209,7 +210,7 @@ function AuditPanel({ label, value }: { label: string; value: unknown }) {
   if (kosong) {
     return (
       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3.5 py-2.5">
-        <div className="text-[10.5px] font-semibold tracking-wider text-[var(--color-dim)] uppercase">{label}</div>
+        <div className="text-[10.5px] font-semibold text-[var(--color-dim)]">{label}</div>
         <div className="mt-1 text-xs text-[var(--color-dim)]">Belum ada data</div>
       </div>
     )
@@ -219,7 +220,7 @@ function AuditPanel({ label, value }: { label: string; value: unknown }) {
     const entries = Object.entries(value as Record<string, unknown>)
     return (
       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3.5 py-2.5">
-        <div className="mb-2 text-[10.5px] font-semibold tracking-wider text-[var(--color-dim)] uppercase">{label}</div>
+        <div className="mb-2 text-[10.5px] font-semibold text-[var(--color-dim)]">{label}</div>
         <dl className="space-y-1.5 text-xs">
           {entries.map(([k, v]) => (
             <div key={k} className="flex items-baseline justify-between gap-3">
@@ -236,7 +237,7 @@ function AuditPanel({ label, value }: { label: string; value: unknown }) {
 
   return (
     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3.5 py-2.5">
-      <div className="mb-1 text-[10.5px] font-semibold tracking-wider text-[var(--color-dim)] uppercase">{label}</div>
+      <div className="mb-1 text-[10.5px] font-semibold text-[var(--color-dim)]">{label}</div>
       <div className="text-xs font-medium text-[var(--color-ink)]">{formatNilaiField('', value)}</div>
     </div>
   )
@@ -384,14 +385,13 @@ export default function TransactionDetailPage() {
           <ArrowLeft size={15} aria-hidden="true" /> Semua transaksi
         </Link>
         <PageHead
-          eyebrow="Detail transaksi"
           title={detailSumber.loading ? 'Memuat transaksi' : tidakDitemukan ? 'Transaksi tidak ditemukan' : 'Gagal memuat transaksi'}
           desc={
             detailSumber.loading
-              ? 'Mengambil rincian pesanan dari server.'
+              ? 'Mengambil rincian pesanan.'
               : tidakDitemukan
                 ? 'Pesanan mungkin sudah tidak tersedia atau tautan yang dibuka tidak valid.'
-                : 'Terjadi gangguan saat mengambil data pesanan dari server.'
+                : 'Terjadi gangguan saat mengambil data pesanan.'
           }
           action={
             !detailSumber.loading && !tidakDitemukan ? (
@@ -1075,9 +1075,9 @@ export default function TransactionDetailPage() {
         <ArrowLeft size={15} aria-hidden="true" /> Semua transaksi
       </Link>
       <PageHead
-        eyebrow={`Order #${data.id} · ${data.sumber === 'kasir' ? 'Kasir' : 'WhatsApp'}`}
+        eyebrow={`Order #${data.id}, ${data.sumber === 'kasir' ? 'Kasir' : 'WhatsApp'}`}
         title={nama}
-        desc={`Dibuat ${tanggalJam(data.created_at)} · ${data.items.length} jenis barang · ${PENGAMBILAN[data.pengambilan]}`}
+        desc={`Dibuat ${tanggalJam(data.created_at)}, ${data.items.length} jenis barang, ${PENGAMBILAN[data.pengambilan]}`}
         action={
           <>
             <button
@@ -1121,7 +1121,7 @@ export default function TransactionDetailPage() {
         <Stat
           label="Status pesanan"
           value={<OrderStatusBadge order={data} />}
-          sub={`${METODE[data.metode_bayar]} · ${PENGAMBILAN[data.pengambilan]}`}
+          sub={`${METODE[data.metode_bayar]}, ${PENGAMBILAN[data.pengambilan]}`}
           tone="violet"
         />
         <Stat
@@ -1235,7 +1235,7 @@ export default function TransactionDetailPage() {
       </section>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <section className="card p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="display text-xl font-semibold">Rincian barang</h2>
@@ -1354,7 +1354,7 @@ export default function TransactionDetailPage() {
                       </div>
                       <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         <Bidang label="Supir">
-                          {supirNama ? `${supirNama} · ID ${delivery.supir_id}` : `ID ${delivery.supir_id}`}
+                          {supirNama ? `${supirNama}, ID ${delivery.supir_id}` : `ID ${delivery.supir_id}`}
                         </Bidang>
                         <Bidang label="ETA">{eta ?? '-'}</Bidang>
                         <Bidang label="Status">
@@ -1408,11 +1408,10 @@ export default function TransactionDetailPage() {
                     key={`${item.created_at}-${item.aksi}-${index}`}
                     className="relative border-l border-[var(--color-line2)] pl-4"
                   >
-                    <span className="absolute top-1.5 -left-[5px] size-2.5 rounded-full bg-[var(--color-lime)]" />
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div className="font-medium text-[var(--color-ink)]">{formatAksi(item.aksi)}</div>
                       <div className="text-xs text-[var(--color-mute)]">
-                        {tanggalJam(item.created_at)} · {formatAktor(item.aktor)}
+                        {tanggalJam(item.created_at)}, {formatAktor(item.aktor)}
                       </div>
                     </div>
                     <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
@@ -1548,7 +1547,7 @@ export default function TransactionDetailPage() {
         open={tolakOpen}
         onClose={tutupTolak}
         title="Tolak pesanan"
-        desc={`Order #${data.id} · ${nama}`}
+        desc={`Order #${data.id}, ${nama}`}
       >
         <form onSubmit={simpanTolak}>
           {tolakError ? <Alert message={tolakError} ok={false} /> : null}
@@ -1582,7 +1581,7 @@ export default function TransactionDetailPage() {
         open={ubahOpen}
         onClose={tutupUbah}
         title="Ubah pesanan"
-        desc={`Order #${data.id} · ${nama}`}
+        desc={`Order #${data.id}, ${nama}`}
         wide
       >
         <form onSubmit={simpanUbah}>
@@ -1594,7 +1593,7 @@ export default function TransactionDetailPage() {
                   <div className="min-w-0">
                     <div className="font-medium">{item.nama}</div>
                     <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                      #{item.product_id} · {item.merek} · {rupiah(item.harga_satuan)} / {item.satuan}
+                      #{item.product_id}, {item.merek}, {rupiah(item.harga_satuan)} / {item.satuan}
                     </div>
                   </div>
                   <div className="tnum text-sm font-medium">
@@ -1629,30 +1628,28 @@ export default function TransactionDetailPage() {
               <label className="label" htmlFor="detail-ubah-metode">
                 Metode bayar
               </label>
-              <select
+              <Pilih
                 id="detail-ubah-metode"
-                className="input"
                 value={ubahMetode}
                 onChange={(e) => setUbahMetode(e.target.value as MetodeBayar)}
               >
                 <option value="transfer">{METODE.transfer}</option>
                 <option value="bon">{METODE.bon}</option>
                 <option value="toko">{METODE.toko}</option>
-              </select>
+              </Pilih>
             </div>
             <div>
               <label className="label" htmlFor="detail-ubah-pengambilan">
                 Pengambilan
               </label>
-              <select
+              <Pilih
                 id="detail-ubah-pengambilan"
-                className="input"
                 value={ubahPengambilan}
                 onChange={(e) => setUbahPengambilan(e.target.value as Pengambilan)}
               >
                 <option value="antar">{PENGAMBILAN.antar}</option>
                 <option value="ambil">{PENGAMBILAN.ambil}</option>
-              </select>
+              </Pilih>
             </div>
             <div>
               <label className="label" htmlFor="detail-ubah-ongkir">
@@ -1706,7 +1703,7 @@ export default function TransactionDetailPage() {
             <div>
               <div className="text-sm text-[var(--color-mute)]">Total setelah perubahan</div>
               <div className="text-xs text-[var(--color-mute)]">
-                Barang {rupiah(ubahSubtotal)} · ongkir {rupiah(ubahOngkirTampil)}
+                Barang {rupiah(ubahSubtotal)}, ongkir {rupiah(ubahOngkirTampil)}
               </div>
             </div>
             <span className="tnum text-xl font-semibold">{rupiah(ubahTotal)}</span>
@@ -1730,7 +1727,7 @@ export default function TransactionDetailPage() {
         open={batalOpen}
         onClose={tutupBatal}
         title="Batalkan order"
-        desc={`Order #${data.id} · ${nama}`}
+        desc={`Order #${data.id}, ${nama}`}
       >
         <form onSubmit={simpanBatal}>
           {batalError ? <Alert message={batalError} ok={false} /> : null}
@@ -1782,7 +1779,7 @@ export default function TransactionDetailPage() {
         open={lunasOpen}
         onClose={tutupLunas}
         title="Tandai pembayaran lunas"
-        desc={`Order #${data.id} · ${nama}`}
+        desc={`Order #${data.id}, ${nama}`}
       >
         {payment ? (
           <form onSubmit={simpanLunas}>
@@ -1867,7 +1864,7 @@ export default function TransactionDetailPage() {
         open={tolakBayarOpen}
         onClose={tutupTolakBukti}
         title="Tolak bukti pembayaran"
-        desc={`Order #${data.id} · ${nama}`}
+        desc={`Order #${data.id}, ${nama}`}
       >
         <form onSubmit={simpanTolakBukti}>
           {tolakBayarError ? <Alert message={tolakBayarError} ok={false} /> : null}
@@ -1905,14 +1902,14 @@ export default function TransactionDetailPage() {
         open={linkOpen}
         onClose={tutupLink}
         title="Kirim link bukti bayar baru"
-        desc={`Order #${data.id} · ${nama}`}
+        desc={`Order #${data.id}, ${nama}`}
       >
         {linkError ? <Alert message={linkError} ok={false} /> : null}
         <div className="flex items-start gap-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-sm text-[var(--color-sky)]">
           <Link2 size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>
             Link upload bukti yang lama akan langsung tidak berlaku. Status dan batas waktu pembayaran tidak berubah.
-            Fitur ini membutuhkan PUBLIC_BASE_URL di backend.
+            Link hanya bisa dibuat kalau alamat web toko sudah diatur di server.
           </span>
         </div>
         <div className="mt-5 flex justify-end gap-2">
@@ -1930,7 +1927,7 @@ export default function TransactionDetailPage() {
         open={refundOpen}
         onClose={tutupRefund}
         title="Proses refund"
-        desc={`Order #${data.id} · ${nama}`}
+        desc={`Order #${data.id}, ${nama}`}
       >
         {payment ? (
           <form onSubmit={simpanRefund}>
@@ -2030,7 +2027,7 @@ export default function TransactionDetailPage() {
         open={siapkanOpen}
         onClose={tutupSiapkan}
         title="Siapkan pesanan"
-        desc={`Order #${data.id} · ${nama} · ${PENGAMBILAN[data.pengambilan]}`}
+        desc={`Order #${data.id}, ${nama}, ${PENGAMBILAN[data.pengambilan]}`}
       >
         <form onSubmit={simpanSiapkan}>
           {siapkanError ? <Alert message={siapkanError} ok={false} /> : null}
@@ -2057,9 +2054,8 @@ export default function TransactionDetailPage() {
                   </button>
                 </div>
               ) : null}
-              <select
+              <Pilih
                 id="detail-siapkan-supir"
-                className="input"
                 value={siapkanSupirId}
                 onChange={(e) => setSiapkanSupirId(e.target.value)}
                 disabled={supirSumber.loading || memproses}
@@ -2073,7 +2069,7 @@ export default function TransactionDetailPage() {
                     {supir.nama} ({supir.username})
                   </option>
                 ))}
-              </select>
+              </Pilih>
               <label className="label mt-3" htmlFor="detail-siapkan-jadwal">
                 Jadwal kirim
               </label>
@@ -2123,7 +2119,7 @@ export default function TransactionDetailPage() {
         open={serahkanOpen}
         onClose={tutupSerahkan}
         title="Serahkan pesanan"
-        desc={`Order #${data.id} · ${nama} · ${METODE[data.metode_bayar]}`}
+        desc={`Order #${data.id}, ${nama}, ${METODE[data.metode_bayar]}`}
       >
         <form onSubmit={simpanSerahkan}>
           {serahkanError ? <Alert message={serahkanError} ok={false} /> : null}
@@ -2186,7 +2182,7 @@ export default function TransactionDetailPage() {
         open={gagalOpen}
         onClose={tutupGagal}
         title="Putuskan gagal kirim"
-        desc={`Order #${data.id} · ${nama}`}
+        desc={`Order #${data.id}, ${nama}`}
       >
         <form onSubmit={simpanGagal}>
           {gagalError ? <Alert message={gagalError} ok={false} /> : null}
@@ -2279,7 +2275,7 @@ export default function TransactionDetailPage() {
         open={notaOpen}
         onClose={tutupNota}
         title="Nota pesanan"
-        desc={`Order #${data.id} · ${nama}`}
+        desc={`Order #${data.id}, ${nama}`}
         wide
       >
         {notaLoading ? (

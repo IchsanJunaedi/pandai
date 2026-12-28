@@ -13,7 +13,7 @@ import {
   Receipt,
   RefreshCw,
   Search,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import {
@@ -245,21 +245,19 @@ export default function CashPage() {
   return (
     <>
       <PageHead
-        eyebrow="Keuangan"
         title="Bon & pengingat"
-        desc="Pantau bon pelanggan, catat pembayaran, dan setujui draf pengingat WhatsApp dari data toko terbaru."
       />
 
       <section className="card mb-5 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
+            <span className="grid size-7 shrink-0 place-items-center text-[var(--color-lime)]">
               <Landmark size={19} aria-hidden="true" />
             </span>
             <div>
               <h2 className="display text-xl font-semibold">Ringkasan hari ini</h2>
               <p className="mt-1 text-sm text-[var(--color-mute)]">
-                {rekap ? tanggalLengkap(rekap.tanggal) : 'Rekap resmi toko dari server'}
+                {rekap ? tanggalLengkap(rekap.tanggal) : 'Rekap toko'}
               </p>
             </div>
           </div>
@@ -301,19 +299,19 @@ export default function CashPage() {
                 label="Penjualan"
                 value={rupiah(rekap.penjualan.total)}
                 tone="lime"
-                sub={`${angka(rekap.penjualan.jumlah_order)} order selesai · ongkir ${rupiah(rekap.penjualan.ongkir)}`}
+                sub={`${angka(rekap.penjualan.jumlah_order)} order selesai, ongkir ${rupiah(rekap.penjualan.ongkir)}`}
               />
               <Stat
                 label="Uang masuk"
                 value={rupiah(rekap.uang_masuk.total)}
                 tone="sky"
-                sub={`Transfer ${rupiah(rekap.uang_masuk.transfer)} · toko ${rupiah(rekap.uang_masuk.toko)} · bon ${rupiah(rekap.uang_masuk.pelunasan_bon)}`}
+                sub={`Transfer ${rupiah(rekap.uang_masuk.transfer)}, toko ${rupiah(rekap.uang_masuk.toko)}, bon ${rupiah(rekap.uang_masuk.pelunasan_bon)}`}
               />
               <Stat
                 label="Bon baru"
                 value={rupiah(rekap.bon.baru)}
                 tone="amber"
-                sub={`Sisa semua ${rupiah(rekap.bon.sisa_semua)} · lewat tempo ${rupiah(rekap.bon.lewat_jatuh_tempo)}`}
+                sub={`Sisa semua ${rupiah(rekap.bon.sisa_semua)}, lewat tempo ${rupiah(rekap.bon.lewat_jatuh_tempo)}`}
               />
               <Stat
                 label="Refund"
@@ -372,7 +370,7 @@ export default function CashPage() {
                   label="Total bon"
                   value={rupiah(statBon.total)}
                   tone="violet"
-                  sub={`${angka(statBon.jumlah)} bon tercatat · ${angka(statBon.lunas)} lunas`}
+                  sub={`${angka(statBon.jumlah)} bon tercatat, ${angka(statBon.lunas)} lunas`}
                 />
                 <Stat
                   label="Sisa bon"
@@ -521,13 +519,13 @@ export default function CashPage() {
 
                         <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                           <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2.5">
-                            <dt className="text-[11px] font-medium tracking-wider text-[var(--color-dim)] uppercase">
+                            <dt className="text-[11px] font-medium text-[var(--color-dim)]">
                               Jumlah bon
                             </dt>
                             <dd className="tnum mt-1 text-sm font-semibold">{rupiah(bon.jumlah)}</dd>
                           </div>
                           <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2.5">
-                            <dt className="text-[11px] font-medium tracking-wider text-[var(--color-dim)] uppercase">
+                            <dt className="text-[11px] font-medium text-[var(--color-dim)]">
                               Sisa bon
                             </dt>
                             <dd
@@ -540,7 +538,7 @@ export default function CashPage() {
                             </dd>
                           </div>
                           <div className="col-span-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2.5 sm:col-span-1">
-                            <dt className="text-[11px] font-medium tracking-wider text-[var(--color-dim)] uppercase">
+                            <dt className="text-[11px] font-medium text-[var(--color-dim)]">
                               Jatuh tempo
                             </dt>
                             <dd className="mt-1 text-sm font-semibold">{tanggalAngka(bon.jatuh_tempo)}</dd>
@@ -723,16 +721,16 @@ export default function CashPage() {
             if (!menyimpanBayar) tutupBayar()
           }}
           title="Bayar bon"
-          desc={`${namaPelanggan(targetBon)} · Order #${targetBon.order_id}`}
+          desc={`${namaPelanggan(targetBon)}, Order #${targetBon.order_id}`}
         >
           {umpanBayar ? <Alert message={umpanBayar.teks} ok={umpanBayar.ok} /> : null}
           <div className="mb-4 grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2.5">
-              <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Sisa bon</div>
+              <div className="text-[11px] text-[var(--color-dim)]">Sisa bon</div>
               <div className="tnum mt-1 font-semibold">{rupiah(targetBon.sisa)}</div>
             </div>
             <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2.5">
-              <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Jatuh tempo</div>
+              <div className="text-[11px] text-[var(--color-dim)]">Jatuh tempo</div>
               <div className="mt-1 font-semibold">{tanggalAngka(targetBon.jatuh_tempo)}</div>
             </div>
           </div>

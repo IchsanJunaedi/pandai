@@ -24,8 +24,8 @@ import {
   UserRound,
   Users,
   X,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '../../components/ikon'
+import type { TipeIkon } from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
 import { FileImage, useFileUrl } from '../../components/FileImage'
 import { api, buildQuery, getAllPages, pesanError } from '../../lib/api'
@@ -52,7 +52,7 @@ const TEMPLATE_BALASAN = [
 
 const META_PENGIRIM: Record<
   PengirimChat,
-  { label: string; Icon: LucideIcon; textClass: string; bubbleClass: string }
+  { label: string; Icon: TipeIkon; textClass: string; bubbleClass: string }
 > = {
   customer: {
     label: 'Pelanggan',
@@ -265,7 +265,7 @@ function BubblePesan({ pesan }: { pesan: ChatMessage }) {
       <div className={cn('max-w-[88%] px-4 py-2.5 text-sm leading-relaxed', meta.bubbleClass)}>
         <div
           className={cn(
-            'mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold uppercase tracking-wider',
+            'mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold',
             meta.textClass,
           )}
         >
@@ -289,7 +289,7 @@ function BubblePesan({ pesan }: { pesan: ChatMessage }) {
           <span>{tanggalJam(pesan.waktu)}</span>
           {keluar && pesan.status_kirim ? (
             <span style={{ color: statusKirim?.color ?? 'var(--color-mute)' }}>
-              · {statusKirim?.label ?? labelKey(pesan.status_kirim)}
+              {statusKirim?.label ?? labelKey(pesan.status_kirim)}
             </span>
           ) : null}
         </div>
@@ -773,18 +773,16 @@ export default function ChatAdminPage() {
   return (
     <>
       <PageHead
-        eyebrow="Komunikasi"
         title="Pelanggan & chat"
-        desc="Kelola data pelanggan, lihat riwayat percakapan WhatsApp, dan balas pertanyaan atau foto yang diteruskan ke admin."
         action={
           <button
             type="button"
             className="btn btn-outline"
             onClick={muatUlang}
             disabled={menyegarkan}
-            aria-label="Segarkan data pelanggan dan chat"
+            aria-label="Muat ulang data pelanggan dan chat"
           >
-            <RefreshCw size={15} className={cn(adaAktivitas && 'animate-spin')} /> Segarkan
+            <RefreshCw size={15} className={cn(adaAktivitas && 'animate-spin')} /> Muat ulang
           </button>
         }
       />
@@ -894,7 +892,7 @@ export default function ChatAdminPage() {
                         className="btn btn-outline btn-sm"
                         onClick={() => customerSumber.reload()}
                       >
-                        <RefreshCw size={14} /> Segarkan
+                        <RefreshCw size={14} /> Muat ulang
                       </button>
                     }
                   />
@@ -928,7 +926,7 @@ export default function ChatAdminPage() {
                           aria-current={dipilih ? 'true' : undefined}
                           className={cn(
                             'block w-full px-3 py-3 text-left transition-colors',
-                            dipilih ? 'bg-[rgba(124,140,255,.09)]' : 'hover:bg-[var(--surface-soft)]',
+                            dipilih ? 'bg-[rgba(var(--aksen),.09)]' : 'hover:bg-[var(--surface-soft)]',
                           )}
                         >
                           <div className="flex items-start gap-3">
@@ -936,7 +934,7 @@ export default function ChatAdminPage() {
                               className={cn(
                                 'grid size-10 shrink-0 place-items-center rounded-2xl border text-xs font-semibold',
                                 dipilih
-                                  ? 'border-[rgba(124,140,255,.35)] bg-[rgba(124,140,255,.14)] text-[var(--color-lime)]'
+                                  ? 'border-[rgba(var(--aksen),.35)] bg-[rgba(var(--aksen),.14)] text-[var(--color-lime)]'
                                   : 'border-[var(--color-line)] bg-[var(--color-panel3)] text-[var(--color-ink)]',
                               )}
                             >
@@ -1004,7 +1002,7 @@ export default function ChatAdminPage() {
                     </div>
                   ) : (
                     <div className="max-w-sm text-center">
-                      <span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.10)] text-[var(--color-coral)]">
+                      <span className="mx-auto mb-4 grid size-7 place-items-center text-[var(--color-coral)]">
                         <AlertTriangle size={22} />
                       </span>
                       <h2 className="display text-2xl font-semibold">
@@ -1086,7 +1084,7 @@ export default function ChatAdminPage() {
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     <div className="min-w-0 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2">
-                      <div className="truncate text-[10px] uppercase tracking-[.12em] text-[var(--color-dim)]">
+                      <div className="truncate text-[10px] text-[var(--color-dim)]">
                         Jumlah order
                       </div>
                       <div className="tnum mt-1 truncate text-xs font-semibold sm:text-sm">
@@ -1094,7 +1092,7 @@ export default function ChatAdminPage() {
                       </div>
                     </div>
                     <div className="min-w-0 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2">
-                      <div className="truncate text-[10px] uppercase tracking-[.12em] text-[var(--color-dim)]">
+                      <div className="truncate text-[10px] text-[var(--color-dim)]">
                         Tunggakan
                       </div>
                       <div
@@ -1108,7 +1106,7 @@ export default function ChatAdminPage() {
                       </div>
                     </div>
                     <div className="min-w-0 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2">
-                      <div className="truncate text-[10px] uppercase tracking-[.12em] text-[var(--color-dim)]">
+                      <div className="truncate text-[10px] text-[var(--color-dim)]">
                         Limit bon
                       </div>
                       <div
@@ -1202,7 +1200,7 @@ export default function ChatAdminPage() {
                   ) : galatChatAwal ? (
                     <div className="grid place-items-center py-8">
                       <div className="max-w-sm text-center">
-                        <span className="mx-auto mb-3 grid size-11 place-items-center rounded-2xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.10)] text-[var(--color-coral)]">
+                        <span className="mx-auto mb-3 grid size-7 place-items-center text-[var(--color-coral)]">
                           <AlertTriangle size={20} />
                         </span>
                         <div className="text-sm font-medium">Gagal memuat riwayat chat</div>
@@ -1242,7 +1240,7 @@ export default function ChatAdminPage() {
                       {pesanChat.length === 0 ? (
                         <div className="grid place-items-center py-10">
                           <div className="max-w-xs text-center">
-                            <span className="mx-auto mb-3 grid size-11 place-items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-dim)]">
+                            <span className="mx-auto mb-3 grid size-7 place-items-center text-[var(--color-dim)]">
                               <MessageSquare size={20} />
                             </span>
                             <div className="text-sm font-medium">Belum ada riwayat chat</div>
@@ -1280,7 +1278,7 @@ export default function ChatAdminPage() {
                 </div>
                 <div className="grid flex-1 place-items-center p-6">
                   <div className="max-w-sm text-center">
-                    <span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-lime)]">
+                    <span className="mx-auto mb-4 grid size-7 place-items-center text-[var(--color-lime)]">
                       {customerSumber.loading && customerSumber.data === null ? (
                         <Loader2 size={22} className="animate-spin" />
                       ) : customerSumber.error && customerSumber.data === null ? (
@@ -1300,7 +1298,7 @@ export default function ChatAdminPage() {
                     </h2>
                     <p className="mt-2 text-sm leading-relaxed text-[var(--color-mute)]">
                       {customerSumber.loading && customerSumber.data === null
-                        ? 'Sedang mengambil daftar pelanggan dari server.'
+                        ? 'Sedang mengambil daftar pelanggan.'
                         : customerSumber.error && customerSumber.data === null
                           ? customerSumber.error
                           : pelanggan.length === 0
@@ -1330,7 +1328,7 @@ export default function ChatAdminPage() {
             {terpilih ? (
               <div className="scroll-thin flex-1 overflow-y-auto p-4">
                 <div className="flex items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,140,255,.3)] bg-[rgba(124,140,255,.14)] text-xs font-semibold text-[var(--color-lime)]">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(var(--aksen),.3)] bg-[rgba(var(--aksen),.14)] text-xs font-semibold text-[var(--color-lime)]">
                     {avatarTerpilih}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -1343,17 +1341,17 @@ export default function ChatAdminPage() {
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
-                    <div className="text-[10px] uppercase tracking-[.12em] text-[var(--color-dim)]">Order</div>
+                    <div className="text-[10px] text-[var(--color-dim)]">Order</div>
                     <div className="tnum mt-1 text-sm font-semibold">{angka(terpilih.jumlah_order)}</div>
                   </div>
                   <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
-                    <div className="text-[10px] uppercase tracking-[.12em] text-[var(--color-dim)]">Tunggakan</div>
+                    <div className="text-[10px] text-[var(--color-dim)]">Tunggakan</div>
                     <div className={cn('tnum mt-1 text-sm font-semibold', terpilih.tunggakan > 0 ? 'text-[var(--color-coral)]' : 'text-[var(--color-positive)]')}>
                       {rupiah(terpilih.tunggakan)}
                     </div>
                   </div>
                   <div className="col-span-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-2.5">
-                    <div className="text-[10px] uppercase tracking-[.12em] text-[var(--color-dim)]">Limit bon</div>
+                    <div className="text-[10px] text-[var(--color-dim)]">Limit bon</div>
                     <div className="tnum mt-1 text-sm font-semibold">{rupiah(terpilih.limit_bon)}</div>
                   </div>
                 </div>
@@ -1386,7 +1384,7 @@ export default function ChatAdminPage() {
             ) : (
               <div className="grid flex-1 place-items-center p-5 text-center">
                 <div>
-                  <span className="mx-auto mb-3 grid size-10 place-items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-dim)]">
+                  <span className="mx-auto mb-3 grid size-7 place-items-center text-[var(--color-dim)]">
                     <UserRound size={18} />
                   </span>
                   <div className="text-sm font-medium">Belum ada pelanggan dipilih</div>

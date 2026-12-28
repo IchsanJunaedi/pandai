@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Info, X } from './ikon'
+import type { TipeIkon } from './ikon'
 import { cn } from './ui'
 import { subscribeToast } from '../lib/toast'
 import type { ToastPayload, ToastTone } from '../lib/toast'
 
-const META: Record<ToastTone, { Icon: LucideIcon; text: string; border: string; bg: string }> = {
+const META: Record<ToastTone, { Icon: TipeIkon; text: string; border: string; bg: string }> = {
   success: {
     Icon: CheckCircle2,
     text: 'text-[var(--color-positive)]',

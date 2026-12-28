@@ -12,7 +12,7 @@ import {
   Search,
   SlidersHorizontal,
   X,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, qtyFmt, rupiah, statusStok, tanggalJam } from '../../lib/format'
@@ -20,6 +20,7 @@ import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type { LogAdmin, Product, Tone } from '../../lib/types'
 import { StockBadge } from './shared'
+import { Pilih } from '../../components/Pilih'
 
 type ModeStok = 'masuk' | 'opname' | 'minimum'
 type FilterStok = 'semua' | 'tersedia' | 'menipis' | 'habis' | 'nonaktif'
@@ -374,9 +375,7 @@ export default function StockPage() {
   return (
     <>
       <PageHead
-        eyebrow="Inventaris"
         title="Stok"
-        desc="Pantau stok fisik, stok yang ditahan pesanan, dan stok tersedia. Catat barang masuk, retur, opname, serta atur batas minimum tiap produk."
       />
 
       {notice ? <Alert message={notice.teks} ok={notice.ok} /> : null}
@@ -450,9 +449,8 @@ export default function StockPage() {
                 <label className="label" htmlFor="stok-filter-status">
                   Status stok
                 </label>
-                <select
+                <Pilih
                   id="stok-filter-status"
-                  className="input"
                   value={filterStok}
                   onChange={(e) => setFilterStok(e.target.value as FilterStok)}
                 >
@@ -461,7 +459,7 @@ export default function StockPage() {
                   <option value="menipis">Hampir habis</option>
                   <option value="habis">Habis</option>
                   <option value="nonaktif">Nonaktif</option>
-                </select>
+                </Pilih>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-line)] pt-3 text-xs text-[var(--color-mute)]">
@@ -525,7 +523,7 @@ export default function StockPage() {
                           <td className="td">
                             <div className="font-medium">{p.nama}</div>
                             <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                              {p.merek} · {p.kategori} · {p.satuan}
+                              {p.merek}, {p.kategori}, {p.satuan}
                             </div>
                           </td>
                           <td className="tnum td text-right whitespace-nowrap">{qtyFmt(p.jumlah_fisik)}</td>
@@ -582,26 +580,26 @@ export default function StockPage() {
                       <div className="min-w-0">
                         <h2 className="text-sm font-semibold">{p.nama}</h2>
                         <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                          {p.merek} · {p.kategori} · {p.satuan}
+                          {p.merek}, {p.kategori}, {p.satuan}
                         </div>
                       </div>
                       <StockBadge product={p} />
                     </div>
                     <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] tracking-wider text-[var(--color-dim)] uppercase">Fisik</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Fisik</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.jumlah_fisik)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] tracking-wider text-[var(--color-dim)] uppercase">Ditahan</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Ditahan</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.jumlah_ditahan)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] tracking-wider text-[var(--color-dim)] uppercase">Tersedia</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Tersedia</div>
                         <div className={cn('tnum mt-1 font-semibold', warnaTersedia(p))}>{qtyFmt(p.tersedia)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] tracking-wider text-[var(--color-dim)] uppercase">Min</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Min</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.stok_minimum)}</div>
                       </div>
                     </div>
@@ -688,9 +686,8 @@ export default function StockPage() {
                   <label className="label" htmlFor="riwayat-jenis">
                     Jenis
                   </label>
-                  <select
+                  <Pilih
                     id="riwayat-jenis"
-                    className="input"
                     value={filterRiwayat}
                     onChange={(e) => setFilterRiwayat(e.target.value as FilterRiwayat)}
                   >
@@ -700,7 +697,7 @@ export default function StockPage() {
                         {META_RIWAYAT[j].label}
                       </option>
                     ))}
-                  </select>
+                  </Pilih>
                 </div>
               </div>
 
@@ -782,7 +779,7 @@ export default function StockPage() {
                             <div className="min-w-0">
                               <div className="text-sm font-medium">{baris.log.keterangan}</div>
                               <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                                {tanggalJam(baris.log.created_at)} · {baris.log.admin}
+                                {tanggalJam(baris.log.created_at)}, {baris.log.admin}
                               </div>
                             </div>
                             <Badge tone={meta.tone}>{meta.label}</Badge>
@@ -819,31 +816,31 @@ export default function StockPage() {
               open={target !== null}
               onClose={tutupModal}
               title={judulModal}
-              desc={target ? `${target.nama} · ${target.merek}` : undefined}
+              desc={target ? `${target.nama}, ${target.merek}` : undefined}
             >
               {target ? (
                 <>
                   {formAlert ? <Alert message={formAlert.teks} ok={formAlert.ok} /> : null}
                   <div className="mb-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                      <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Fisik</div>
+                      <div className="text-[11px] text-[var(--color-dim)]">Fisik</div>
                       <div className="tnum mt-1 font-semibold">
                         {qtyFmt(target.jumlah_fisik)}{' '}
                         <span className="text-xs font-normal text-[var(--color-mute)]">{target.satuan}</span>
                       </div>
                     </div>
                     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                      <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Ditahan</div>
+                      <div className="text-[11px] text-[var(--color-dim)]">Ditahan</div>
                       <div className="tnum mt-1 font-semibold">{qtyFmt(target.jumlah_ditahan)}</div>
                     </div>
                     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                      <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Tersedia</div>
+                      <div className="text-[11px] text-[var(--color-dim)]">Tersedia</div>
                       <div className={cn('tnum mt-1 font-semibold', warnaTersedia(target))}>
                         {qtyFmt(target.tersedia)}
                       </div>
                     </div>
                     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                      <div className="text-[11px] tracking-wider text-[var(--color-dim)] uppercase">Minimum</div>
+                      <div className="text-[11px] text-[var(--color-dim)]">Minimum</div>
                       <div className="tnum mt-1 font-semibold">{qtyFmt(target.stok_minimum)}</div>
                     </div>
                   </div>
@@ -855,16 +852,15 @@ export default function StockPage() {
                           <label className="label" htmlFor="stok-jenis">
                             Jenis stok
                           </label>
-                          <select
+                          <Pilih
                             id="stok-jenis"
-                            className="input"
                             value={jenisMasuk}
                             onChange={(e) => setJenisMasuk(e.target.value as JenisMasuk)}
                             disabled={memproses}
                           >
                             <option value="masuk">Masuk</option>
                             <option value="retur">Retur</option>
-                          </select>
+                          </Pilih>
                         </div>
                         <div>
                           <label className="label" htmlFor="stok-jumlah">
@@ -954,7 +950,6 @@ export default function StockPage() {
                             <span>fisik</span>
                             {tersediaSetelah !== null ? (
                               <>
-                                <span className="text-[var(--color-dim)]">·</span>
                                 <span>tersedia setelah {qtyFmt(tersediaSetelah)}</span>
                               </>
                             ) : null}

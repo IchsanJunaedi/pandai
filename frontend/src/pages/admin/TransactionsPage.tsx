@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  AlertTriangle,
-  ArrowRight,
+  ChevronDown,
   ChevronRight,
   Loader2,
   RefreshCw,
@@ -10,8 +10,8 @@ import {
   Search,
   ShoppingCart,
   X,
-} from 'lucide-react'
-import { Alert, Badge, Empty, PageHead, Stat, cn } from '../../components/ui'
+} from '../../components/ikon'
+import { Alert, Badge, Empty, PageHead, cn } from '../../components/ui'
 import { api, getAllPages } from '../../lib/api'
 import {
   METODE,
@@ -26,7 +26,8 @@ import {
 } from '../../lib/format'
 import { useAsyncData } from '../../lib/hooks'
 import type { CustomerDetail, MetodeBayar, Order, OrderDetail, OrderStatus, Pengambilan } from '../../lib/types'
-import { DeliveryBadge, OrderCustomer, OrderProgress, PaymentBadge } from './shared'
+import { DeliveryBadge, OrderCustomer, OrderProgress, OrderStatusBadge, PaymentBadge } from './shared'
+import { Pilih } from '../../components/Pilih'
 
 type FilterStatus = 'semua' | OrderStatus
 type FilterMetode = 'semua' | MetodeBayar
@@ -51,6 +52,10 @@ const SUMBER_LABEL: Record<Order['sumber'], string> = {
 
 const METODE_URUTAN = Object.keys(METODE) as MetodeBayar[]
 const PENGAMBILAN_URUTAN = Object.keys(PENGAMBILAN) as Pengambilan[]
+
+function namaPembeli(order: Order, customer?: CustomerDetail): string {
+  return customer?.nama?.trim() || (order.customer_id ? `Pelanggan #${order.customer_id}` : 'Pembeli kasir')
+}
 
 function tanggalSekarang(): Date {
   return new Date()
@@ -185,7 +190,7 @@ export default function TransactionsPage() {
   const [rentang, setRentang] = useState<Rentang>('semua')
   const [hanyaCekMutasi, setHanyaCekMutasi] = useState(false)
   const [urutan, setUrutan] = useState<Urutan>('terbaru')
-  const [rapat, setRapat] = useState(false)
+  const [bukaLain, setBukaLain] = useState(false)
 
   const paramOrder = Number(searchParams.get('order_id'))
   const detailOrderId = Number.isInteger(paramOrder) && paramOrder > 0 ? paramOrder : null
@@ -279,6 +284,10 @@ export default function TransactionsPage() {
     !memuatAwal && !galatAwal && (orderSumber.error !== '' || pelangganSumber.error !== '')
   const pesanGalat = [orderSumber.error, pelangganSumber.error].filter((pesan) => pesan !== '').join(' ')
 
+  const jumlahLain = [metode !== 'semua', pengambilan !== 'semua', sumber !== 'semua', hanyaCekMutasi, urutan !== 'terbaru'].filter(
+    Boolean,
+  ).length
+
   const adaFilter =
     cari.trim() !== '' ||
     status !== 'semua' ||
@@ -342,9 +351,7 @@ export default function TransactionsPage() {
   return (
     <>
       <PageHead
-        eyebrow="Buku transaksi"
-        title="Semua pesanan"
-        desc="Telusuri pesanan WhatsApp dan penjualan kasir langsung dari server, lalu buka detail untuk menindaklanjuti."
+        title="Transaksi"
         action={
           <>
             <button type="button" className="btn btn-outline" onClick={muatUlang} disabled={sedangMemuat}>
@@ -355,9 +362,6 @@ export default function TransactionsPage() {
               )}
               Muat ulang
             </button>
-            <Link to="/admin/persetujuan" className="btn btn-ghost">
-              Antrean tindakan
-            </Link>
             <Link to="/admin/kasir" className="btn btn-primary">
               <ShoppingCart size={16} aria-hidden="true" /> Buka kasir
             </Link>
@@ -384,25 +388,27 @@ export default function TransactionsPage() {
         <>
           {adaGalatParsial ? <Alert message={pesanGalat || 'Sebagian data gagal dimuat.'} ok={false} /> : null}
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <Stat label="Total order" value={angka(ringkas.semua)} sub="Seluruh riwayat transaksi" />
-            <Stat label="Aktif" value={angka(ringkas.aktif)} tone="sky" sub="Bukan draf, selesai, atau batal" />
-            <Stat label="Selesai" value={angka(ringkas.selesai)} tone="lime" sub="Pesanan tuntas" />
-            <Stat label="Batal" value={angka(ringkas.batal)} tone="coral" sub="Dibatalkan atau ditolak" />
-            <Stat
-              label="Nilai order aktif & selesai"
-              value={rupiah(ringkas.nilai)}
-              tone="amber"
-              sub="Akumulasi total order aktif dan selesai"
-            />
-          </div>
+          <dl
+            className="card card-nada grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-4 sm:flex sm:flex-wrap sm:gap-x-10"
+            style={{ '--nada': 'var(--color-lime)' } as CSSProperties}
+          >
+            {[
+              ['Pesanan', angka(ringkas.semua)],
+              ['Aktif', angka(ringkas.aktif)],
+              ['Selesai', angka(ringkas.selesai)],
+              ['Batal', angka(ringkas.batal)],
+              ['Nilai aktif dan selesai', rupiah(ringkas.nilai)],
+            ].map(([label, nilai]) => (
+              <div key={label} className="last:col-span-2 sm:last:ml-auto sm:last:text-right">
+                <dt className="text-xs text-[var(--color-mute)]">{label}</dt>
+                <dd className="tnum mt-1 text-xl font-semibold">{nilai}</dd>
+              </div>
+            ))}
+          </dl>
 
-          <div className="card mt-5 mb-5 p-4">
-            <div>
-              <label className="label" htmlFor="transaksi-cari">
-                Cari transaksi
-              </label>
-              <div className="relative">
+          <div className="my-5">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
+              <div className="relative col-span-2 min-w-0 sm:min-w-52 sm:flex-1">
                 <Search
                   size={16}
                   className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--color-dim)]"
@@ -411,7 +417,8 @@ export default function TransactionsPage() {
                 <input
                   id="transaksi-cari"
                   className="input pr-10 pl-10"
-                  placeholder="Cari ID order, nama pelanggan, atau nomor WA…"
+                  placeholder="Cari nama, nomor WA, atau order"
+                  aria-label="Cari transaksi"
                   value={cari}
                   onChange={(e) => setCari(e.target.value)}
                 />
@@ -426,101 +433,111 @@ export default function TransactionsPage() {
                   </button>
                 ) : null}
               </div>
+              <Pilih
+                id="transaksi-status"
+                className="sm:w-40"
+                aria-label="Status pesanan"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as FilterStatus)}
+              >
+                <option value="semua">Semua status</option>
+                {ORDER_STATUS_OPTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    {ORDER_STATUS[s].label}
+                  </option>
+                ))}
+              </Pilih>
+              <Pilih
+                id="transaksi-rentang"
+                className="sm:w-40"
+                aria-label="Rentang tanggal"
+                value={rentang}
+                onChange={(e) => setRentang(e.target.value as Rentang)}
+              >
+                {RENTANG_URUTAN.map((r) => (
+                  <option key={r} value={r}>
+                    {RENTANG_LABEL[r]}
+                  </option>
+                ))}
+              </Pilih>
+              <button
+                type="button"
+                className="input pilih col-span-2 sm:!w-auto"
+                onClick={() => setBukaLain((x) => !x)}
+                aria-expanded={bukaLain}
+                aria-controls="transaksi-filter-lain"
+              >
+                <span className="flex-1 text-left">Filter lain{jumlahLain > 0 ? ` (${jumlahLain})` : ''}</span>
+                <ChevronDown size={16} className={cn('pilih-panah', bukaLain && 'rotate-180')} aria-hidden="true" />
+              </button>
             </div>
 
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-              <div>
-                <label className="label" htmlFor="transaksi-status">
-                  Status pesanan
-                </label>
-                <select
-                  id="transaksi-status"
-                  className="input"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as FilterStatus)}
-                >
-                  <option value="semua">Semua status</option>
-                  {ORDER_STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {ORDER_STATUS[s].label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label" htmlFor="transaksi-metode">
-                  Metode bayar
-                </label>
-                <select
-                  id="transaksi-metode"
-                  className="input"
-                  value={metode}
-                  onChange={(e) => setMetode(e.target.value as FilterMetode)}
-                >
-                  <option value="semua">Semua metode</option>
-                  {METODE_URUTAN.map((m) => (
-                    <option key={m} value={m}>
-                      {METODE[m]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label" htmlFor="transaksi-pengambilan">
-                  Pengambilan
-                </label>
-                <select
-                  id="transaksi-pengambilan"
-                  className="input"
-                  value={pengambilan}
-                  onChange={(e) => setPengambilan(e.target.value as FilterPengambilan)}
-                >
-                  <option value="semua">Semua pengambilan</option>
-                  {PENGAMBILAN_URUTAN.map((p) => (
-                    <option key={p} value={p}>
-                      {PENGAMBILAN[p]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label" htmlFor="transaksi-sumber">
-                  Sumber pesanan
-                </label>
-                <select
-                  id="transaksi-sumber"
-                  className="input"
-                  value={sumber}
-                  onChange={(e) => setSumber(e.target.value as FilterSumber)}
-                >
-                  <option value="semua">Semua sumber</option>
-                  <option value="whatsapp">WhatsApp</option>
-                  <option value="kasir">Kasir</option>
-                </select>
-              </div>
-              <div>
-                <label className="label" htmlFor="transaksi-rentang">
-                  Rentang tanggal
-                </label>
-                <select
-                  id="transaksi-rentang"
-                  className="input"
-                  value={rentang}
-                  onChange={(e) => setRentang(e.target.value as Rentang)}
-                >
-                  {RENTANG_URUTAN.map((r) => (
-                    <option key={r} value={r}>
-                      {RENTANG_LABEL[r]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <span className="label">Penanda</span>
-                <label
-                  htmlFor="transaksi-cek-mutasi"
-                  className="flex min-h-[43px] cursor-pointer items-center gap-2 rounded-[14px] border border-[var(--color-line2)] bg-[var(--surface-soft)] px-3.5 text-sm"
-                >
+            {bukaLain ? (
+              <div id="transaksi-filter-lain" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className="label" htmlFor="transaksi-metode">
+                    Metode bayar
+                  </label>
+                  <Pilih
+                    id="transaksi-metode"
+                    value={metode}
+                    onChange={(e) => setMetode(e.target.value as FilterMetode)}
+                  >
+                    <option value="semua">Semua metode</option>
+                    {METODE_URUTAN.map((m) => (
+                      <option key={m} value={m}>
+                        {METODE[m]}
+                      </option>
+                    ))}
+                  </Pilih>
+                </div>
+                <div>
+                  <label className="label" htmlFor="transaksi-pengambilan">
+                    Pengambilan
+                  </label>
+                  <Pilih
+                    id="transaksi-pengambilan"
+                    value={pengambilan}
+                    onChange={(e) => setPengambilan(e.target.value as FilterPengambilan)}
+                  >
+                    <option value="semua">Semua pengambilan</option>
+                    {PENGAMBILAN_URUTAN.map((p) => (
+                      <option key={p} value={p}>
+                        {PENGAMBILAN[p]}
+                      </option>
+                    ))}
+                  </Pilih>
+                </div>
+                <div>
+                  <label className="label" htmlFor="transaksi-sumber">
+                    Sumber pesanan
+                  </label>
+                  <Pilih
+                    id="transaksi-sumber"
+                    value={sumber}
+                    onChange={(e) => setSumber(e.target.value as FilterSumber)}
+                  >
+                    <option value="semua">Semua sumber</option>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="kasir">Kasir</option>
+                  </Pilih>
+                </div>
+                <div>
+                  <label className="label" htmlFor="transaksi-urutan">
+                    Urutkan
+                  </label>
+                  <Pilih
+                    id="transaksi-urutan"
+                    value={urutan}
+                    onChange={(e) => setUrutan(e.target.value as Urutan)}
+                  >
+                    <option value="terbaru">Terbaru</option>
+                    <option value="terlama">Terlama</option>
+                    <option value="total_desc">Total terbesar</option>
+                    <option value="total_asc">Total terkecil</option>
+                  </Pilih>
+                </div>
+                <label className="flex w-fit cursor-pointer items-center gap-2 text-sm sm:col-span-2 lg:col-span-4">
                   <input
                     id="transaksi-cek-mutasi"
                     type="checkbox"
@@ -528,75 +545,28 @@ export default function TransactionsPage() {
                     checked={hanyaCekMutasi}
                     onChange={(e) => setHanyaCekMutasi(e.target.checked)}
                   />
-                  <AlertTriangle size={14} className="shrink-0 text-[var(--color-amber)]" aria-hidden="true" />
-                  <span>Perlu cek mutasi</span>
+                  Hanya yang perlu cek mutasi
                 </label>
-              </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-end gap-3">
-              <div className="w-full sm:w-52">
-                <label className="label" htmlFor="transaksi-urutan">
-                  Urutkan
-                </label>
-                <select
-                  id="transaksi-urutan"
-                  className="input"
-                  value={urutan}
-                  onChange={(e) => setUrutan(e.target.value as Urutan)}
-                >
-                  <option value="terbaru">Terbaru</option>
-                  <option value="terlama">Terlama</option>
-                  <option value="total_desc">Total terbesar</option>
-                  <option value="total_asc">Total terkecil</option>
-                </select>
-              </div>
-              <div>
-                <span className="label">Kepadatan tabel</span>
-                <div className="flex h-[43px] items-center gap-1 rounded-[10px] border border-[var(--color-line2)] bg-[var(--color-panel2)] p-1">
-                  <button
-                    type="button"
-                    className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', rapat ? 'text-[var(--color-mute)] hover:text-[var(--color-ink)]' : 'bg-[var(--color-panel3)] text-[var(--color-ink)]')}
-                    onClick={() => setRapat(false)}
-                    aria-pressed={!rapat}
-                  >
-                    Nyaman
-                  </button>
-                  <button
-                    type="button"
-                    className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', rapat ? 'bg-[var(--color-panel3)] text-[var(--color-ink)]' : 'text-[var(--color-mute)] hover:text-[var(--color-ink)]')}
-                    onClick={() => setRapat(true)}
-                    aria-pressed={rapat}
-                  >
-                    Rapat
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {filterPelangganId !== null ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="chip chip-on">
-                  Pelanggan: {pelangganFilter?.nama?.trim() || `#${filterPelangganId}`}
-                  {pelangganFilter?.nomor_wa ? ` · ${pelangganFilter.nomor_wa}` : ''}
-                </span>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={hapusFilterPelanggan}>
-                  <X size={14} aria-hidden="true" /> Hapus filter pelanggan
-                </button>
               </div>
             ) : null}
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-line)] pt-3 text-xs text-[var(--color-mute)]">
-              <span>
-                Menampilkan <span className="tnum text-[var(--color-ink)]">{angka(hasil.length)}</span> dari{' '}
-                <span className="tnum text-[var(--color-ink)]">{angka(orders.length)}</span> transaksi
-              </span>
-              {adaFilter ? (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>
-                  <RotateCcw size={14} aria-hidden="true" /> Reset filter
+            {adaFilter ? (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--color-mute)]">
+                {filterPelangganId !== null ? (
+                  <button type="button" className="chip chip-on" onClick={hapusFilterPelanggan} aria-label="Hapus filter pelanggan">
+                    Pelanggan: {pelangganFilter?.nama?.trim() || pelangganFilter?.nomor_wa || `#${filterPelangganId}`}
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                ) : null}
+                <span>
+                  <span className="tnum text-[var(--color-ink)]">{angka(hasil.length)}</span> dari{' '}
+                  <span className="tnum text-[var(--color-ink)]">{angka(orders.length)}</span> transaksi
+                </span>
+                <button type="button" className="underline underline-offset-4 hover:text-[var(--color-ink)]" onClick={reset}>
+                  Reset filter
                 </button>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
           </div>
 
           <div className={cn(detailOrderId !== null && 'grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]')}>
@@ -607,7 +577,7 @@ export default function TransactionsPage() {
               desc={
                 orders.length === 0
                   ? 'Pesanan dari WhatsApp dan penjualan kasir akan muncul di sini.'
-                  : 'Coba kata kunci lain atau longgarkan filter status, metode, pengambilan, sumber, rentang tanggal, dan penanda.'
+                  : 'Coba kata kunci lain atau longgarkan filternya.'
               }
               action={
                 adaFilter ? (
@@ -623,19 +593,19 @@ export default function TransactionsPage() {
             />
           ) : (
             <>
-              <div className={cn('card hidden overflow-hidden md:block', rapat && 'table-rapat')}>
+              <div className="card hidden overflow-hidden md:block">
                 <div className="overflow-x-auto p-3">
                   <table className="w-full min-w-[900px] text-left">
                     <thead>
                       <tr>
                         <th className="th">Pelanggan</th>
-                        <th className="th" style={{ textAlign: 'right' }}>
-                          Total
-                        </th>
+                        <th className="th">Status</th>
+                        <th className="th">Bayar</th>
+                        <th className="th">Kirim</th>
                         <th className="th">Sumber</th>
                         <th className="th">Waktu</th>
                         <th className="th" style={{ textAlign: 'right' }}>
-                          Aksi
+                          Total
                         </th>
                       </tr>
                     </thead>
@@ -644,38 +614,37 @@ export default function TransactionsPage() {
                         const customer =
                           order.customer_id !== null ? petaPelanggan.get(order.customer_id) : undefined
                         return (
-                          <tr key={order.id} className={cn('row-hover', detailOrderId === order.id && 'bg-[rgba(124,140,255,.06)]')}>
+                          <tr
+                            key={order.id}
+                            className={cn('row-hover cursor-pointer', detailOrderId === order.id && 'bg-[rgba(var(--aksen),.06)]')}
+                            onClick={() => bukaDetail(order.id)}
+                          >
                             <td className="td">
-                              <OrderCustomer order={order} customer={customer} />
-                            </td>
-                            <td className="tnum td text-right font-semibold whitespace-nowrap">
-                              {rupiah(order.total)}
-                            </td>
-                            <td className="td">
-                              <div className="flex flex-col items-start gap-1.5">
-                                <Badge tone={order.sumber === 'kasir' ? 'lime' : 'sky'}>
-                                  {SUMBER_LABEL[order.sumber]}
-                                </Badge>
-                                {order.perlu_cek_mutasi ? (
-                                  <Badge tone="amber">
-                                    <AlertTriangle size={11} aria-hidden="true" /> Perlu cek mutasi
-                                  </Badge>
-                                ) : null}
+                              <button
+                                type="button"
+                                className="text-left font-semibold"
+                                aria-label={`Lihat detail transaksi #${order.id}`}
+                              >
+                                {namaPembeli(order, customer)}
+                              </button>
+                              <div className="mt-0.5 text-xs whitespace-nowrap text-[var(--color-mute)]">
+                                Order #{order.id}
+                                {customer?.nomor_wa ? `, ${customer.nomor_wa}` : ''}
                               </div>
                             </td>
+                            <td className="td">
+                              <div className="flex flex-wrap gap-1.5">
+                                <OrderStatusBadge order={order} />
+                                {order.perlu_cek_mutasi ? <Badge tone="amber">Perlu cek mutasi</Badge> : null}
+                              </div>
+                            </td>
+                            <td className="td whitespace-nowrap">{METODE[order.metode_bayar]}</td>
+                            <td className="td whitespace-nowrap">{PENGAMBILAN[order.pengambilan]}</td>
+                            <td className="td whitespace-nowrap">{SUMBER_LABEL[order.sumber]}</td>
                             <td className="td whitespace-nowrap text-[var(--color-mute)]">
                               {tanggalJam(order.created_at)}
                             </td>
-                            <td className="td text-right">
-                              <button
-                                type="button"
-                                onClick={() => bukaDetail(order.id)}
-                                className="btn btn-ghost btn-sm"
-                                aria-label={`Lihat detail transaksi #${order.id}`}
-                              >
-                                Detail <ChevronRight size={15} aria-hidden="true" />
-                              </button>
-                            </td>
+                            <td className="tnum td text-right font-semibold whitespace-nowrap">{rupiah(order.total)}</td>
                           </tr>
                         )
                       })}
@@ -688,33 +657,27 @@ export default function TransactionsPage() {
                 {hasil.map((order) => {
                   const customer = order.customer_id !== null ? petaPelanggan.get(order.customer_id) : undefined
                   return (
-                    <article key={order.id} className="card p-4">
-                      <OrderCustomer order={order} customer={customer} />
-                      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                        <Badge tone={order.sumber === 'kasir' ? 'lime' : 'sky'}>
-                          {SUMBER_LABEL[order.sumber]}
-                        </Badge>
-                        {order.perlu_cek_mutasi ? (
-                          <Badge tone="amber">
-                            <AlertTriangle size={11} aria-hidden="true" /> Perlu cek mutasi
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-line)] pt-3">
-                        <span className="text-xs text-[var(--color-mute)]">{tanggalJam(order.created_at)}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="tnum text-base font-semibold">{rupiah(order.total)}</span>
-                          <button
-                            type="button"
-                            onClick={() => bukaDetail(order.id)}
-                            className="btn btn-ghost btn-sm"
-                            aria-label={`Lihat detail transaksi #${order.id}`}
-                          >
-                            Buka <ArrowRight size={14} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-                    </article>
+                    <button
+                      key={order.id}
+                      type="button"
+                      className="card block w-full p-4 text-left"
+                      onClick={() => bukaDetail(order.id)}
+                    >
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="min-w-0 font-semibold">{namaPembeli(order, customer)}</span>
+                        <span className="tnum shrink-0 font-semibold">{rupiah(order.total)}</span>
+                      </span>
+                      <span className="mt-1 block text-xs text-[var(--color-mute)]">
+                        Order #{order.id}, {tanggalJam(order.created_at)}
+                      </span>
+                      <span className="mt-1 block text-xs text-[var(--color-mute)]">
+                        {SUMBER_LABEL[order.sumber]}, {METODE[order.metode_bayar]}, {PENGAMBILAN[order.pengambilan]}
+                      </span>
+                      <span className="mt-3 flex flex-wrap gap-1.5">
+                        <OrderStatusBadge order={order} />
+                        {order.perlu_cek_mutasi ? <Badge tone="amber">Perlu cek mutasi</Badge> : null}
+                      </span>
+                    </button>
                   )
                 })}
               </div>

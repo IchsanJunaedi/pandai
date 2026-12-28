@@ -1,19 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import {
-  ArrowRight,
-  Clock,
-  MapPin,
-  Package,
-  RefreshCw,
-  Search,
-  Store,
-  Truck,
-} from 'lucide-react'
+import type { CSSProperties } from 'react'
+import { Clock, MapPin, RefreshCw, Search, Truck } from '../../components/ikon'
 import { api } from '../../lib/api'
 import { qtyFmt, rupiah } from '../../lib/format'
 import { useAsyncData } from '../../lib/hooks'
-import { Badge, Empty, cn } from '../../components/ui'
+import { Badge, Empty } from '../../components/ui'
+import { Pilih } from '../../components/Pilih'
 
 interface ProdukPublik {
   id: number
@@ -90,26 +82,24 @@ export function HomePage() {
     })
   }, [data?.produk, cari, kategori, statusFilter])
 
-  const jamMuat = `${String(terakhirMuat.getHours()).padStart(2, '0')}.${String(terakhirMuat.getMinutes()).padStart(2, '0')}.${String(terakhirMuat.getSeconds()).padStart(2, '0')}`
+  const kartu: { kode: FilterStatus; label: string; jumlah: number; warna: string }[] = data
+    ? [
+        { kode: 'semua', label: 'Total produk', jumlah: data.ringkasan.total_produk, warna: 'var(--color-lime)' },
+        { kode: 'tersedia', label: 'Stok aman', jumlah: data.ringkasan.tersedia, warna: 'var(--color-positive)' },
+        { kode: 'menipis', label: 'Stok menipis', jumlah: data.ringkasan.menipis, warna: 'var(--color-amber)' },
+        { kode: 'habis', label: 'Stok habis', jumlah: data.ringkasan.habis, warna: 'var(--color-coral)' },
+      ]
+    : []
+
+  const jamMuat = `${String(terakhirMuat.getHours()).padStart(2, '0')}.${String(terakhirMuat.getMinutes()).padStart(2, '0')}`
 
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-[var(--color-line)]">
-        <div className="pointer-events-none absolute inset-0 dot-grid opacity-25" />
-        <div className="pointer-events-none absolute -right-24 -top-20 size-[380px] rounded-full bg-[rgba(124,140,255,.14)] blur-3xl" />
-        <div className="relative mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10">
+      <section className="border-b border-[var(--color-line)]">
+        <div className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
             <div className="min-w-0">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--surface-soft)] px-3 py-1 text-xs font-medium text-[var(--color-mute)]">
-                <span className="pulse-dot size-2 rounded-full bg-[var(--color-positive)]" />
-                Live Stock · Sinkron pukul {jamMuat} WIB
-              </div>
-              <h1 className="hero-title flex items-center gap-3 text-2xl text-[var(--color-ink)] sm:text-4xl">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--color-lime)] text-[var(--color-accent-ink)] sm:size-11">
-                  <Store size={22} />
-                </span>
-                <span className="truncate">{namaToko}</span>
-              </h1>
+              <h1 className="hero-title truncate text-3xl text-[var(--color-ink)] sm:text-4xl">{namaToko}</h1>
               {data?.alamat || data?.jam_buka || data?.wilayah_antar ? (
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-[var(--color-mute)] sm:text-sm">
                   {data.alamat ? (
@@ -131,81 +121,31 @@ export function HomePage() {
               ) : null}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                onClick={sumber.reload}
-                disabled={sumber.loading}
-              >
-                <RefreshCw size={14} className={sumber.loading ? 'spin-slow' : ''} /> Muat ulang
-              </button>
-              <Link to="/login" className="btn btn-primary btn-sm">
-                Masuk <ArrowRight size={15} />
-              </Link>
-            </div>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm shrink-0 self-start md:self-auto"
+              onClick={sumber.reload}
+              disabled={sumber.loading}
+            >
+              <RefreshCw size={14} /> Muat ulang
+            </button>
           </div>
 
           {data ? (
             <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <button
-                type="button"
-                onClick={() => setStatusFilter('semua')}
-                className={cn(
-                  'rounded-2xl border bg-[var(--color-panel)] p-3.5 text-left transition',
-                  statusFilter === 'semua'
-                    ? 'border-[rgba(124,140,255,.45)]'
-                    : 'border-[var(--color-line)] hover:border-[var(--color-line2)]',
-                )}
-              >
-                <div className="text-xs text-[var(--color-mute)]">Total produk</div>
-                <div className="tnum display mt-1 text-2xl font-bold">{data.ringkasan.total_produk}</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter(statusFilter === 'tersedia' ? 'semua' : 'tersedia')}
-                className={cn(
-                  'rounded-2xl border bg-[var(--color-panel)] p-3.5 text-left transition',
-                  statusFilter === 'tersedia'
-                    ? 'border-[rgba(79,209,161,.5)]'
-                    : 'border-[var(--color-line)] hover:border-[var(--color-line2)]',
-                )}
-              >
-                <div className="text-xs text-[var(--color-mute)]">Stok aman</div>
-                <div className="tnum display mt-1 text-2xl font-bold text-[var(--color-positive)]">
-                  {data.ringkasan.tersedia}
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter(statusFilter === 'menipis' ? 'semua' : 'menipis')}
-                className={cn(
-                  'rounded-2xl border bg-[var(--color-panel)] p-3.5 text-left transition',
-                  statusFilter === 'menipis'
-                    ? 'border-[rgba(240,179,91,.5)]'
-                    : 'border-[var(--color-line)] hover:border-[var(--color-line2)]',
-                )}
-              >
-                <div className="text-xs text-[var(--color-mute)]">Stok menipis</div>
-                <div className="tnum display mt-1 text-2xl font-bold text-[var(--color-amber)]">
-                  {data.ringkasan.menipis}
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter(statusFilter === 'habis' ? 'semua' : 'habis')}
-                className={cn(
-                  'rounded-2xl border bg-[var(--color-panel)] p-3.5 text-left transition',
-                  statusFilter === 'habis'
-                    ? 'border-[rgba(255,123,123,.5)]'
-                    : 'border-[var(--color-line)] hover:border-[var(--color-line2)]',
-                )}
-              >
-                <div className="text-xs text-[var(--color-mute)]">Stok habis</div>
-                <div className="tnum display mt-1 text-2xl font-bold text-[var(--color-coral)]">
-                  {data.ringkasan.habis}
-                </div>
-              </button>
+              {kartu.map((k) => (
+                <button
+                  key={k.kode}
+                  type="button"
+                  aria-pressed={statusFilter === k.kode}
+                  onClick={() => setStatusFilter(statusFilter === k.kode ? 'semua' : k.kode)}
+                  className="card card-nada card-pilih p-4 text-left"
+                  style={{ '--nada': k.warna } as CSSProperties}
+                >
+                  <div className="text-[13px] text-[var(--color-mute)]">{k.label}</div>
+                  <div className="tnum display mt-1.5 text-3xl">{k.jumlah}</div>
+                </button>
+              ))}
             </div>
           ) : null}
         </div>
@@ -214,35 +154,33 @@ export function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-6 md:px-6 md:py-8">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="display flex items-center gap-2 text-lg font-semibold">
-              <Package size={18} className="text-[var(--color-lime)]" /> Ketersediaan Stok Barang
-            </h2>
+            <h2 className="display text-xl">Stok barang</h2>
             <p className="mt-0.5 text-xs text-[var(--color-mute)]">
-              Menampilkan {produkTampil.length} dari {data?.ringkasan.total_produk ?? 0} produk
+              {produkTampil.length} dari {data?.ringkasan.total_produk ?? 0} produk, diperbarui pukul {jamMuat} WIB
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <select
-              className="input w-full capitalize sm:w-52"
+            <Pilih
+              className="sm:w-60"
               value={kategori}
               onChange={(e) => setKategori(e.target.value)}
               aria-label="Filter kategori"
             >
-              <option value="">Semua kategori ({data?.kategori.length ?? 0})</option>
+              <option value="">Semua kategori</option>
               {(data?.kategori ?? []).map((kat) => (
                 <option key={kat} value={kat}>
                   {kat} ({jumlahPerKategori.get(kat) ?? 0})
                 </option>
               ))}
-            </select>
-            <div className="relative w-full sm:w-64">
+            </Pilih>
+            <div className="relative w-full sm:w-72">
               <Search
                 size={15}
                 className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-dim)]"
               />
               <input
                 className="input pl-9"
-                placeholder="Cari barang atau merek..."
+                placeholder="Cari barang atau merek"
                 value={cari}
                 onChange={(e) => setCari(e.target.value)}
                 aria-label="Cari stok barang"
@@ -253,11 +191,11 @@ export function HomePage() {
 
         {sumber.error ? (
           <div className="card mt-5 p-6 text-center text-sm text-[var(--color-coral)]">
-            Gagal memuat live stock: {sumber.error}
+            Gagal memuat stok: {sumber.error}
           </div>
         ) : sumber.loading && !data ? (
           <div className="card mt-5 p-10 text-center text-sm text-[var(--color-mute)]">
-            Memuat data live stock dari server...
+            Memuat stok barang...
           </div>
         ) : produkTampil.length === 0 ? (
           <div className="mt-5">
@@ -285,10 +223,10 @@ export function HomePage() {
           <div className="card mt-4 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[var(--color-line)] bg-[var(--color-panel2)] text-[11px] font-semibold uppercase tracking-wider text-[var(--color-dim)]">
+                <thead className="border-b border-[var(--color-line)] bg-[var(--color-panel2)] text-xs font-medium text-[var(--color-mute)]">
                   <tr>
                     <th className="px-4 py-3">Barang</th>
-                    <th className="px-4 py-3">Kategori</th>
+                    <th className="hidden px-4 py-3 sm:table-cell">Kategori</th>
                     <th className="px-4 py-3 text-right">Harga</th>
                     <th className="px-4 py-3 text-right">Stok tersedia</th>
                     <th className="px-4 py-3 text-right">Status</th>
@@ -303,8 +241,8 @@ export function HomePage() {
                           <div className="font-medium text-[var(--color-ink)]">{p.nama}</div>
                           <div className="text-xs text-[var(--color-mute)]">{p.merek}</div>
                         </td>
-                        <td className="px-4 py-3">
-                          <span className="chip capitalize text-[11px]">{p.kategori}</span>
+                        <td className="hidden px-4 py-3 sm:table-cell">
+                          <span className="capitalize text-[var(--color-mute)]">{p.kategori}</span>
                         </td>
                         <td className="tnum px-4 py-3 text-right font-medium">
                           {rupiah(p.harga)}

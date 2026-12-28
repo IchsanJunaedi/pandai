@@ -15,8 +15,8 @@ import {
   ShieldCheck,
   Truck,
   X,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '../../components/ikon'
+import type { TipeIkon } from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
 import { Alert, Badge, Empty, Modal, PageHead, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
@@ -44,6 +44,7 @@ import type {
   User,
 } from '../../lib/types'
 import { DeliveryBadge, ItemRows, OrderStatusBadge, PaymentBadge } from './shared'
+import { Pilih } from '../../components/Pilih'
 
 type Tab = 'setuju' | 'bayar' | 'bukti' | 'refund'
 
@@ -61,7 +62,7 @@ interface EditItem {
   harga_satuan: number
 }
 
-const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
+const TABS: { id: Tab; label: string; icon: TipeIkon }[] = [
   { id: 'setuju', label: 'Persetujuan', icon: ClipboardCheck },
   { id: 'bayar', label: 'Pembayaran', icon: Banknote },
   { id: 'bukti', label: 'Bukti terima', icon: Truck },
@@ -818,9 +819,7 @@ export default function ApprovalsPage() {
   return (
     <>
       <PageHead
-        eyebrow="Meja admin"
         title="Antrean tindakan"
-        desc="Setujui pesanan, cocokkan mutasi pembayaran, periksa bukti terima, dan selesaikan refund langsung dari server."
         action={
           <>
             <button type="button" className="btn btn-outline" onClick={muatUlang} disabled={sedangMemuat || memproses}>
@@ -926,7 +925,7 @@ export default function ApprovalsPage() {
                             <OrderStatusBadge order={order} />
                           </div>
                           <div className="mt-1 text-xs text-[var(--color-mute)]">
-                            Order #{order.id} · masuk {tanggalJam(order.created_at)}
+                            Order #{order.id}, masuk {tanggalJam(order.created_at)}
                           </div>
                         </div>
                         <SisaWaktuChip target={order.batas_waktu} sekarang={sekarang} />
@@ -972,9 +971,9 @@ export default function ApprovalsPage() {
                           <div className="flex justify-between gap-3">
                             <dt className="text-[var(--color-mute)]">Bon pelanggan</dt>
                             <dd className="text-right">
-                              Limit {rupiah(detail.bon.limit_bon)} · tunggakan {rupiah(detail.bon.tunggakan)}
+                              Limit {rupiah(detail.bon.limit_bon)}, tunggakan {rupiah(detail.bon.tunggakan)}
                               {detail.bon.lewat_jatuh_tempo > 0
-                                ? ` · lewat tempo ${rupiah(detail.bon.lewat_jatuh_tempo)}`
+                                ? `, lewat tempo ${rupiah(detail.bon.lewat_jatuh_tempo)}`
                                 : ''}
                             </dd>
                           </div>
@@ -1079,7 +1078,7 @@ export default function ApprovalsPage() {
                             <PaymentBadge payment={payment} />
                           </div>
                           <div className="mt-1 text-xs text-[var(--color-mute)]">
-                            Order #{order.id} · dibuat {tanggalJam(order.created_at)}
+                            Order #{order.id}, dibuat {tanggalJam(order.created_at)}
                           </div>
                         </div>
                         <SisaWaktuChip target={order.batas_waktu} sekarang={sekarang} />
@@ -1270,7 +1269,7 @@ export default function ApprovalsPage() {
                             {delivery ? <DeliveryBadge delivery={delivery} /> : null}
                           </div>
                           <div className="mt-1 text-xs text-[var(--color-mute)]">
-                            Order #{order.id} · {wa ? waTampil(wa) : 'tanpa WhatsApp'}
+                            Order #{order.id}, {wa ? waTampil(wa) : 'tanpa WhatsApp'}
                           </div>
                         </div>
                         <Badge
@@ -1296,7 +1295,7 @@ export default function ApprovalsPage() {
                             <div className="flex justify-between gap-3">
                               <dt className="text-[var(--color-mute)]">Supir</dt>
                               <dd className="text-right">
-                                {supirNama ? `${supirNama} · ID ${delivery.supir_id}` : `Supir ID ${delivery.supir_id}`}
+                                {supirNama ? `${supirNama}, ID ${delivery.supir_id}` : `Supir ID ${delivery.supir_id}`}
                               </dd>
                             </div>
                             <div className="flex justify-between gap-3">
@@ -1416,7 +1415,7 @@ export default function ApprovalsPage() {
                             <PaymentBadge payment={payment} />
                           </div>
                           <div className="mt-1 text-xs text-[var(--color-mute)]">
-                            Order #{order.id} · {wa ? waTampil(wa) : 'tanpa WhatsApp'}
+                            Order #{order.id}, {wa ? waTampil(wa) : 'tanpa WhatsApp'}
                           </div>
                         </div>
                         {payment ? (
@@ -1496,7 +1495,7 @@ export default function ApprovalsPage() {
         open={editTarget !== null}
         onClose={tutupEdit}
         title="Ubah pesanan"
-        desc={editTarget ? `Order #${editTarget.id} · ${namaPelanggan(editTarget, editTarget, petaPelanggan)}` : undefined}
+        desc={editTarget ? `Order #${editTarget.id}, ${namaPelanggan(editTarget, editTarget, petaPelanggan)}` : undefined}
         wide
       >
         {editTarget ? (
@@ -1509,7 +1508,7 @@ export default function ApprovalsPage() {
                     <div className="min-w-0">
                       <div className="font-medium">{item.nama}</div>
                       <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                        #{item.product_id} · {item.merek} · {rupiah(item.harga_satuan)} / {item.satuan}
+                        #{item.product_id}, {item.merek}, {rupiah(item.harga_satuan)} / {item.satuan}
                       </div>
                     </div>
                     <div className="tnum text-sm font-medium">
@@ -1544,30 +1543,28 @@ export default function ApprovalsPage() {
                 <label className="label" htmlFor="edit-metode">
                   Metode bayar
                 </label>
-                <select
+                <Pilih
                   id="edit-metode"
-                  className="input"
                   value={editMetode}
                   onChange={(e) => setEditMetode(e.target.value as MetodeBayar)}
                 >
                   <option value="transfer">{METODE.transfer}</option>
                   <option value="bon">{METODE.bon}</option>
                   <option value="toko">{METODE.toko}</option>
-                </select>
+                </Pilih>
               </div>
               <div>
                 <label className="label" htmlFor="edit-pengambilan">
                   Pengambilan
                 </label>
-                <select
+                <Pilih
                   id="edit-pengambilan"
-                  className="input"
                   value={editPengambilan}
                   onChange={(e) => setEditPengambilan(e.target.value as Pengambilan)}
                 >
                   <option value="antar">{PENGAMBILAN.antar}</option>
                   <option value="ambil">{PENGAMBILAN.ambil}</option>
-                </select>
+                </Pilih>
               </div>
               <div>
                 <label className="label" htmlFor="edit-ongkir">
@@ -1621,7 +1618,7 @@ export default function ApprovalsPage() {
               <div>
                 <div className="text-sm text-[var(--color-mute)]">Total setelah perubahan</div>
                 <div className="text-xs text-[var(--color-mute)]">
-                  Barang {rupiah(editSubtotal)} · ongkir {rupiah(editOngkirTampil)}
+                  Barang {rupiah(editSubtotal)}, ongkir {rupiah(editOngkirTampil)}
                 </div>
               </div>
               <span className="tnum text-xl font-semibold">{rupiah(editSubtotal + editOngkirTampil)}</span>
@@ -1646,7 +1643,7 @@ export default function ApprovalsPage() {
         open={tolakTarget !== null}
         onClose={tutupTolak}
         title="Tolak pesanan"
-        desc={tolakTarget ? `Order #${tolakTarget.id} · ${namaPelanggan(tolakTarget, tolakTarget, petaPelanggan)}` : undefined}
+        desc={tolakTarget ? `Order #${tolakTarget.id}, ${namaPelanggan(tolakTarget, tolakTarget, petaPelanggan)}` : undefined}
       >
         <form onSubmit={simpanTolak}>
           {tolakError ? <Alert message={tolakError} ok={false} /> : null}
@@ -1681,7 +1678,7 @@ export default function ApprovalsPage() {
         onClose={tutupLunas}
         title="Tandai pembayaran lunas"
         desc={
-          lunasTarget ? `Order #${lunasTarget.id} · ${namaPelanggan(lunasTarget, lunasTarget, petaPelanggan)}` : undefined
+          lunasTarget ? `Order #${lunasTarget.id}, ${namaPelanggan(lunasTarget, lunasTarget, petaPelanggan)}` : undefined
         }
       >
         {lunasTarget?.pembayaran ? (
@@ -1769,7 +1766,7 @@ export default function ApprovalsPage() {
         title="Tolak bukti pembayaran"
         desc={
           tolakBayarTarget
-            ? `Order #${tolakBayarTarget.id} · ${namaPelanggan(tolakBayarTarget, tolakBayarTarget, petaPelanggan)}`
+            ? `Order #${tolakBayarTarget.id}, ${namaPelanggan(tolakBayarTarget, tolakBayarTarget, petaPelanggan)}`
             : undefined
         }
       >
@@ -1805,7 +1802,7 @@ export default function ApprovalsPage() {
         open={linkTarget !== null}
         onClose={tutupLink}
         title="Kirim link bukti bayar baru"
-        desc={linkTarget ? `Order #${linkTarget.id} · ${namaPelanggan(linkTarget, linkTarget, petaPelanggan)}` : undefined}
+        desc={linkTarget ? `Order #${linkTarget.id}, ${namaPelanggan(linkTarget, linkTarget, petaPelanggan)}` : undefined}
       >
         {linkTarget ? (
           <>
@@ -1814,7 +1811,7 @@ export default function ApprovalsPage() {
               <Link2 size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>
                 Link upload bukti yang lama akan langsung tidak berlaku. Status dan batas waktu pembayaran tidak berubah.
-                Fitur ini membutuhkan PUBLIC_BASE_URL di backend.
+                Link hanya bisa dibuat kalau alamat web toko sudah diatur di server.
               </span>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -1834,7 +1831,7 @@ export default function ApprovalsPage() {
         open={gagalTarget !== null}
         onClose={tutupGagal}
         title="Putuskan gagal kirim"
-        desc={gagalTarget ? `Order #${gagalTarget.id} · ${namaPelanggan(gagalTarget, gagalTarget, petaPelanggan)}` : undefined}
+        desc={gagalTarget ? `Order #${gagalTarget.id}, ${namaPelanggan(gagalTarget, gagalTarget, petaPelanggan)}` : undefined}
       >
         {gagalTarget ? (
           <form onSubmit={simpanGagal}>
@@ -1934,7 +1931,7 @@ export default function ApprovalsPage() {
         open={refundTarget !== null}
         onClose={tutupRefund}
         title="Proses refund"
-        desc={refundTarget ? `Order #${refundTarget.id} · ${namaPelanggan(refundTarget, refundTarget, petaPelanggan)}` : undefined}
+        desc={refundTarget ? `Order #${refundTarget.id}, ${namaPelanggan(refundTarget, refundTarget, petaPelanggan)}` : undefined}
       >
         {refundTarget?.pembayaran ? (
           <form onSubmit={simpanRefund}>

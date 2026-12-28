@@ -16,13 +16,14 @@ import {
   Timer,
   User,
   Wrench,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import { Alert, Badge, Empty, PageHead, cn } from '../../components/ui'
+} from '../../components/ikon'
+import type { TipeIkon } from '../../components/ikon'
+import { Alert, Empty, PageHead, cn } from '../../components/ui'
 import { api, buildQuery } from '../../lib/api'
 import { angka, tanggalJam } from '../../lib/format'
 import { useAsyncData } from '../../lib/hooks'
 import type { LogAdmin, LogAgen, Page } from '../../lib/types'
+import { Pilih } from '../../components/Pilih'
 
 type TabLog = 'admin' | 'agen'
 
@@ -50,7 +51,7 @@ interface FilterAgen {
   perHalaman: number
 }
 
-const TAB_LOG: { id: TabLog; label: string; Icon: LucideIcon }[] = [
+const TAB_LOG: { id: TabLog; label: string; Icon: TipeIkon }[] = [
   { id: 'admin', label: 'Log Admin', Icon: ShieldCheck },
   { id: 'agen', label: 'Log Agen', Icon: Bot },
 ]
@@ -161,7 +162,7 @@ function jsonRapi(value: unknown): string {
 function JsonBlock({ value, label }: { value: unknown; label: string }) {
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 text-[11px] font-semibold tracking-[0.12em] text-[var(--color-dim)] uppercase">
+      <div className="mb-1.5 text-[11px] font-semibold text-[var(--color-dim)]">
         {label}
       </div>
       <pre
@@ -235,7 +236,7 @@ function Pagination({
         <span className="tnum text-[var(--color-ink)]">
           {angka(awal)}–{angka(akhir)}
         </span>{' '}
-        dari <span className="tnum text-[var(--color-ink)]">{angka(total)}</span> catatan · halaman{' '}
+        dari <span className="tnum text-[var(--color-ink)]">{angka(total)}</span> catatan, halaman{' '}
         <span className="tnum text-[var(--color-ink)]">{angka(halaman)}</span> dari{' '}
         <span className="tnum text-[var(--color-ink)]">{angka(totalHalaman)}</span>
       </p>
@@ -268,7 +269,7 @@ function PanelHeader({
   loading,
   onRefresh,
 }: {
-  Ikon: LucideIcon
+  Ikon: TipeIkon
   judul: string
   deskripsi: string
   loading: boolean
@@ -277,7 +278,7 @@ function PanelHeader({
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
+        <span className="grid size-7 shrink-0 place-items-center text-[var(--color-lime)]">
           <Ikon size={19} aria-hidden="true" />
         </span>
         <div className="min-w-0">
@@ -290,10 +291,10 @@ function PanelHeader({
         className="btn btn-outline btn-sm"
         onClick={onRefresh}
         disabled={loading}
-        aria-label={`Segarkan ${judul}`}
+        aria-label={`Muat ulang ${judul}`}
       >
         <RefreshCw size={14} className={cn(loading && 'animate-spin')} aria-hidden="true" />
-        {loading ? 'Memuat…' : 'Segarkan'}
+        {loading ? 'Memuat…' : 'Muat ulang'}
       </button>
     </div>
   )
@@ -306,7 +307,7 @@ function LoadingCard({ pesan }: { pesan: string }) {
       aria-live="polite"
       className="card flex flex-col items-center justify-center gap-3 px-6 py-14 text-center"
     >
-      <span className="grid size-11 place-items-center rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-lime)]">
+      <span className="grid size-7 place-items-center text-[var(--color-lime)]">
         <Loader2 size={20} className="animate-spin" aria-hidden="true" />
       </span>
       <span className="text-sm text-[var(--color-mute)]">{pesan}</span>
@@ -448,9 +449,8 @@ function AdminLogPanel() {
               <label className="label" htmlFor="admin-filter-aksi">
                 Aksi
               </label>
-              <select
+              <Pilih
                 id="admin-filter-aksi"
-                className="input"
                 value={draft.aksi}
                 onChange={(e) => ubahDraft({ aksi: e.target.value })}
               >
@@ -464,7 +464,7 @@ function AdminLogPanel() {
                     ))}
                   </optgroup>
                 ))}
-              </select>
+              </Pilih>
             </div>
 
             <div className="min-w-0">
@@ -516,9 +516,8 @@ function AdminLogPanel() {
               <label className="label" htmlFor="admin-filter-per">
                 Baris per halaman
               </label>
-              <select
+              <Pilih
                 id="admin-filter-per"
-                className="input"
                 value={draft.perHalaman}
                 onChange={(e) => ubahDraft({ perHalaman: Number(e.target.value) })}
               >
@@ -527,7 +526,7 @@ function AdminLogPanel() {
                     {jumlah} baris
                   </option>
                 ))}
-              </select>
+              </Pilih>
             </div>
           </div>
 
@@ -785,43 +784,24 @@ function AgentLogPanel() {
 
             <div className="min-w-0 sm:col-span-1 xl:col-span-2">
               <label className="label" htmlFor="agen-filter-tool">
-                Tool
+                Tindakan AI
               </label>
-              <div className="relative">
-                <Search
-                  size={16}
-                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--color-dim)]"
-                  aria-hidden="true"
-                />
-                <input
-                  id="agen-filter-tool"
-                  className="input pl-10"
-                  list="daftar-tool-agen"
-                  maxLength={100}
-                  autoComplete="off"
-                  placeholder="Contoh: cari_produk"
-                  value={draft.tool}
-                  onChange={(e) => ubahDraft({ tool: e.target.value })}
-                  aria-describedby="agen-filter-tool-bantuan"
-                />
-              </div>
-              <datalist id="daftar-tool-agen">
+              <Pilih id="agen-filter-tool" value={draft.tool} onChange={(e) => ubahDraft({ tool: e.target.value })}>
+                <option value="">Semua tindakan</option>
                 {TOOL_AGEN.map((tool) => (
-                  <option key={tool} value={tool} />
+                  <option key={tool} value={tool}>
+                    {tool.replaceAll('_', ' ')}
+                  </option>
                 ))}
-              </datalist>
-              <p id="agen-filter-tool-bantuan" className="mt-1.5 text-xs text-[var(--color-mute)]">
-                Kosongkan untuk semua tool. Nama tool harus sama persis.
-              </p>
+              </Pilih>
             </div>
 
             <div className="min-w-0">
               <label className="label" htmlFor="agen-filter-per">
                 Baris per halaman
               </label>
-              <select
+              <Pilih
                 id="agen-filter-per"
-                className="input"
                 value={draft.perHalaman}
                 onChange={(e) => ubahDraft({ perHalaman: Number(e.target.value) })}
               >
@@ -830,7 +810,7 @@ function AgentLogPanel() {
                     {jumlah} baris
                   </option>
                 ))}
-              </select>
+              </Pilih>
             </div>
           </div>
 
@@ -978,10 +958,7 @@ export default function AdminLogPage() {
   return (
     <>
       <PageHead
-        eyebrow="Audit & aktivitas"
         title="Log & aktivitas"
-        desc="Telusuri tindakan admin dan pemanggilan tool Mandor AI. Semua data diambil langsung dari server dan bersifat hanya baca."
-        action={<Badge tone="lime">Hanya baca</Badge>}
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-2" role="tablist" aria-label="Jenis log aktivitas">

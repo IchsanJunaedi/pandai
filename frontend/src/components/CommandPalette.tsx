@@ -10,8 +10,8 @@ import {
   Search,
   Users,
   X,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from './ikon'
+import type { TipeIkon } from './ikon'
 import { getAllPages } from '../lib/api'
 import { ORDER_STATUS, rupiah, waTampil } from '../lib/format'
 import type { CustomerDetail, Order, Product } from '../lib/types'
@@ -20,7 +20,7 @@ export interface PalettePage {
   to: string
   label: string
   group: string
-  icon: LucideIcon
+  icon: TipeIkon
 }
 
 interface PaletteResult {
@@ -30,7 +30,7 @@ interface PaletteResult {
   subtitle?: string
   meta?: string
   to: string
-  Icon: LucideIcon
+  Icon: TipeIkon
 }
 
 interface DataCari {
@@ -127,7 +127,7 @@ export function CommandPalette({
         return {
           key: `order-${order.id}`,
           kind: 'order' as const,
-          title: `Order #${order.id} · ${nama}`,
+          title: `Order #${order.id}, ${nama}`,
           subtitle: ORDER_STATUS[order.status].label,
           meta: rupiah(order.total),
           to: `/admin/transaksi/${order.id}`,
@@ -155,7 +155,7 @@ export function CommandPalette({
         key: `product-${item.id}`,
         kind: 'product' as const,
         title: item.nama,
-        subtitle: `${item.merek} · ${item.kategori}`,
+        subtitle: `${item.merek}, ${item.kategori}`,
         meta: rupiah(item.harga),
         to: '/admin/barang',
         Icon: Package,
@@ -248,7 +248,7 @@ export function CommandPalette({
               if (itemKelompok.length === 0) return null
               return (
                 <div key={kelompok.kind} className="mb-1.5">
-                  <div className="px-3 pt-2 pb-1 text-[10px] font-semibold tracking-[0.14em] text-[var(--color-dim)] uppercase">
+                  <div className="px-3 pt-2 pb-1 text-[10px] font-semibold text-[var(--color-dim)]">
                     {kelompok.label}
                   </div>
                   {itemKelompok.map((item) => {
@@ -260,13 +260,13 @@ export function CommandPalette({
                         type="button"
                         className={
                           aktifItem
-                            ? 'flex w-full items-center gap-3 rounded-lg border border-[rgba(124,140,255,.22)] bg-[rgba(124,140,255,.12)] px-3 py-2.5 text-left'
+                            ? 'flex w-full items-center gap-3 rounded-lg border border-[rgba(var(--aksen),.22)] bg-[rgba(var(--aksen),.12)] px-3 py-2.5 text-left'
                             : 'flex w-full items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left hover:bg-[var(--surface-hover)]'
                         }
                         onMouseEnter={() => setAktif(indeksHasil)}
                         onClick={() => pilih(item)}
                       >
-                        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-mute)]">
+                        <span className="grid size-7 shrink-0 place-items-center text-[var(--color-mute)]">
                           <item.Icon size={15} aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">

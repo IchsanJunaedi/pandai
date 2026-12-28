@@ -3,30 +3,27 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  Banknote,
   Check,
   CheckCircle2,
   ChevronRight,
-  Info,
   Loader2,
   Minus,
-  Package,
   Plus,
-  Receipt,
   RefreshCw,
   RotateCcw,
   Search,
   ShoppingCart,
   Trash2,
   X,
-} from 'lucide-react'
+} from '../../components/ikon'
 import { Alert, Badge, Modal, PageHead, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, hariKey, jam, qtyFmt, rupiah, tanggalJam } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type { HasilKasir, Order, Product } from '../../lib/types'
-import { OrderStatusBadge, StockBadge } from './shared'
+import { OrderStatusBadge } from './shared'
+import { Pilih } from '../../components/Pilih'
 
 interface Pesan {
   teks: string
@@ -365,9 +362,7 @@ export default function CashierPage() {
   return (
     <>
       <PageHead
-        eyebrow="Kasir toko"
         title="Kasir penjualan"
-        desc="Catat penjualan tunai langsung di toko dari katalog produk nyata. Transaksi kasir selesai seketika dan stok langsung terpotong."
         action={
           <>
             <button
@@ -383,52 +378,14 @@ export default function CashierPage() {
               )}
               Muat ulang
             </button>
-            <Link to="/admin/transaksi" className="btn btn-ghost">
-              <Receipt size={16} aria-hidden="true" /> Semua transaksi
-            </Link>
           </>
         }
       />
 
-      <section className="card mb-5 p-4">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.1)] text-[var(--color-lime)]">
-            <Info size={19} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="display text-lg font-semibold">Penjualan langsung di toko</h2>
-            <p className="mt-1 text-sm leading-relaxed text-[var(--color-mute)]">
-              Transaksi kasir langsung selesai, dibayar tunai di toko, dan stok fisik langsung dipotong dari stok
-              tersedia. Nota dihitung otomatis oleh backend.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2 text-xs text-[var(--color-mute)]">
-              <span className="chip">
-                <CheckCircle2 size={13} className="text-[var(--color-positive)]" aria-hidden="true" /> Langsung selesai
-              </span>
-              <span className="chip">
-                <Banknote size={13} className="text-[var(--color-amber)]" aria-hidden="true" /> Bayar di toko
-              </span>
-              <span className="chip">
-                <Package size={13} className="text-[var(--color-sky)]" aria-hidden="true" /> Stok fisik dipotong
-              </span>
-              <span className="chip">
-                <Receipt size={13} className="text-[var(--color-violet)]" aria-hidden="true" /> Nota dari backend
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <div className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
         <section className="card p-5">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="display text-xl font-semibold">Katalog produk</h2>
-              <p className="mt-1 text-sm text-[var(--color-mute)]">
-                Hanya produk aktif. Stok yang ditampilkan adalah stok tersedia setelah pesanan lain ditahan.
-              </p>
-            </div>
-            <Badge tone="neutral">{memuatProduk ? 'Memuat…' : `${angka(katalog.length)} produk`}</Badge>
+            <h2 className="display text-xl font-semibold">Pilih barang</h2>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -465,9 +422,8 @@ export default function CashierPage() {
               <label className="label" htmlFor="kasir-kategori">
                 Kategori
               </label>
-              <select
+              <Pilih
                 id="kasir-kategori"
-                className="input"
                 value={kategori}
                 onChange={(e) => setKategori(e.target.value)}
               >
@@ -477,14 +433,14 @@ export default function CashierPage() {
                     {k}
                   </option>
                 ))}
-              </select>
+              </Pilih>
             </div>
           </div>
 
           {adaFilter ? (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--color-mute)]">
               <span>
-                Filter aktif · <span className="tnum text-[var(--color-ink)]">{angka(katalog.length)}</span> produk
+                Tampil: <span className="tnum text-[var(--color-ink)]">{angka(katalog.length)}</span> produk
                 cocok
               </span>
               <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilter}>
@@ -535,24 +491,21 @@ export default function CashierPage() {
                   const diKeranjang = qtyDiKeranjang(p.id)
                   const maksimal = !habis && diKeranjang >= maks
                   return (
-                    <article
+                    <button
                       key={p.id}
-                      className="flex flex-col rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3.5"
+                      type="button"
+                      className="flex flex-col rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3.5 text-left transition-colors hover:border-[var(--color-line2)] hover:bg-[var(--color-panel3)] disabled:cursor-not-allowed disabled:opacity-55"
+                      disabled={habis || maksimal || menjual}
+                      onClick={() => tambah(p)}
+                      aria-label={habis ? `${p.nama} ${p.merek} stok habis` : `Tambah ${p.nama} ${p.merek} ke keranjang`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="truncate text-sm font-semibold">{p.nama}</h3>
-                          <p className="mt-0.5 truncate text-xs text-[var(--color-mute)]">
-                            {p.merek} · {p.kategori}
-                          </p>
-                        </div>
-                        <StockBadge product={p} />
-                      </div>
-                      <div className="mt-3 flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold">{p.nama}</span>
+                      <span className="mt-0.5 text-xs text-[var(--color-mute)]">{p.merek}</span>
+                      <span className="mt-auto pt-3">
                         <span className="tnum text-base font-semibold">{rupiah(p.harga)}</span>
-                        <span className="text-xs text-[var(--color-mute)]">/ {p.satuan}</span>
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
+                        <span className="text-xs text-[var(--color-mute)]"> / {p.satuan}</span>
+                      </span>
+                      <span className="mt-1 flex w-full flex-wrap justify-between gap-x-2 text-xs">
                         <span
                           className={
                             habis
@@ -562,36 +515,13 @@ export default function CashierPage() {
                                 : 'text-[var(--color-mute)]'
                           }
                         >
-                          Stok tersedia <span className="tnum">{qtyFmt(stock)}</span> {p.satuan}
+                          {habis ? 'Stok habis' : `Stok ${qtyFmt(stock)}${stock < p.stok_minimum ? ', hampir habis' : ''}`}
                         </span>
                         {diKeranjang > 0 ? (
-                          <span className="tnum text-[var(--color-lime)]">
-                            {qtyFmt(diKeranjang)} di keranjang
-                          </span>
+                          <span className="tnum text-[var(--color-lime)]">{qtyFmt(diKeranjang)} di keranjang</span>
                         ) : null}
-                      </div>
-                      <button
-                        type="button"
-                        className={cn('btn btn-sm mt-3 w-full justify-center', habis ? 'btn-outline' : 'btn-primary')}
-                        disabled={habis || maksimal || menjual}
-                        onClick={() => tambah(p)}
-                        aria-label={
-                          habis
-                            ? `${p.nama} ${p.merek} stok habis`
-                            : `Tambah ${p.nama} ${p.merek} ke keranjang`
-                        }
-                      >
-                        {habis ? (
-                          'Stok habis'
-                        ) : maksimal ? (
-                          'Jumlah maksimal'
-                        ) : (
-                          <>
-                            <Plus size={14} aria-hidden="true" /> Tambah ke keranjang
-                          </>
-                        )}
-                      </button>
-                    </article>
+                      </span>
+                    </button>
                   )
                 })}
               </div>
@@ -618,7 +548,7 @@ export default function CashierPage() {
 
           {cartRows.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[var(--color-line2)] px-4 py-8 text-center text-sm text-[var(--color-mute)]">
-              Keranjang masih kosong. Pilih produk dari katalog untuk mulai transaksi.
+              Keranjang masih kosong. Klik barang untuk menambahkan.
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -636,7 +566,7 @@ export default function CashierPage() {
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium">{product.nama}</div>
                         <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                          {product.merek} · {rupiah(product.harga)} / {product.satuan}
+                          {product.merek}, {rupiah(product.harga)} / {product.satuan}
                         </div>
                       </div>
                       <button
@@ -743,11 +673,7 @@ export default function CashierPage() {
                   Uang pas
                 </button>
               </div>
-              {uang.trim() === '' ? (
-                <p className="mt-1.5 text-xs text-[var(--color-mute)]">
-                  Masukkan uang tunai yang diterima dari pembeli dalam rupiah bulat.
-                </p>
-              ) : uangNilai === null ? (
+              {uang.trim() === '' ? null : uangNilai === null ? (
                 <p className="mt-1.5 text-xs text-[var(--color-coral)]">
                   Nominal uang diterima tidak valid. Maksimal Rp1.000.000.000.000.
                 </p>
@@ -767,11 +693,7 @@ export default function CashierPage() {
             </div>
 
             <div className="space-y-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4 text-sm">
-              <div className="flex justify-between gap-3">
-                <span className="text-[var(--color-mute)]">Subtotal</span>
-                <span className="tnum">{rupiah(subtotalNilai)}</span>
-              </div>
-              <div className="flex justify-between gap-3 border-t border-[var(--color-line)] pt-2.5 text-base font-semibold">
+              <div className="flex justify-between gap-3 text-base font-semibold">
                 <span>Total</span>
                 <span className="tnum">{rupiah(total)}</span>
               </div>
@@ -787,7 +709,7 @@ export default function CashierPage() {
               ) : (
                 <>
                   <Check size={17} aria-hidden="true" />{' '}
-                  {items.length > 0 ? `Selesaikan transaksi · ${rupiah(total)}` : 'Selesaikan transaksi'}
+                  {items.length > 0 ? `Selesaikan transaksi ${rupiah(total)}` : 'Selesaikan transaksi'}
                 </>
               )}
             </button>
@@ -804,8 +726,8 @@ export default function CashierPage() {
             <h2 className="display text-xl font-semibold">Transaksi kasir hari ini</h2>
             <p className="mt-1 text-sm text-[var(--color-mute)]">
               {orderSumber.data === null
-                ? 'Transaksi kasir terbaru dari server'
-                : `${angka(kasirHariIni.total)} transaksi kasir hari ini · menampilkan ${angka(kasirHariIni.terbaru.length)} terbaru`}
+                ? 'Transaksi kasir terbaru'
+                : `${angka(kasirHariIni.total)} transaksi kasir hari ini, menampilkan ${angka(kasirHariIni.terbaru.length)} terbaru`}
             </p>
           </div>
           <Link to="/admin/transaksi" className="btn btn-ghost btn-sm">
@@ -847,7 +769,7 @@ export default function CashierPage() {
                     <OrderStatusBadge order={order} />
                   </div>
                   <div className="mt-1 truncate text-xs text-[var(--color-mute)]">
-                    {jam(order.created_at)} · kasir
+                    {jam(order.created_at)}, kasir
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
@@ -864,7 +786,7 @@ export default function CashierPage() {
         open={receipt !== null}
         onClose={() => setReceipt(null)}
         title="Transaksi berhasil"
-        desc={receipt ? `Order #${receipt.id} · selesai` : undefined}
+        desc={receipt ? `Order #${receipt.id}, selesai` : undefined}
       >
         {receipt ? (
           <>
@@ -873,7 +795,7 @@ export default function CashierPage() {
               <div className="min-w-0">
                 <div className="mono text-lg font-semibold">Order #{receipt.id}</div>
                 <div className="text-xs text-[var(--color-mute)]">
-                  Selesai · {tanggalJam(receipt.created_at)}
+                  Selesai, {tanggalJam(receipt.created_at)}
                 </div>
               </div>
             </div>

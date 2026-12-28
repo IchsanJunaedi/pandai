@@ -28,8 +28,9 @@ import {
   Store,
   Wallet,
   X,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from './ikon'
+import { Logo as GambarLogo } from './Logo'
+import type { TipeIkon } from './ikon'
 import { usePandai } from '../lib/store'
 import { inisial, tanggalLengkap } from '../lib/format'
 import type { Role } from '../lib/types'
@@ -58,13 +59,8 @@ function simpanPreferensi(kunci: string, nilai: unknown): void {
 
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="PANDAI">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[var(--color-lime)] text-[var(--color-accent-ink)] shadow-[0_8px_18px_-10px_rgba(124,140,255,.9)]">
-        <Store size={16} strokeWidth={2.4} />
-      </span>
-      {!compact ? (
-        <span className="display text-[19px] font-semibold tracking-[-0.04em] text-[var(--color-ink)]">PANDAI</span>
-      ) : null}
+    <Link to="/" aria-label="PANDAI">
+      <GambarLogo compact={compact} />
     </Link>
   )
 }
@@ -92,7 +88,6 @@ export function PublicLayout() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-7 text-center sm:flex-row sm:text-left md:px-6">
           <div className="flex items-center gap-2.5">
             <Logo />
-            <span className="text-xs text-[var(--color-dim)]">· Live stock toko material</span>
           </div>
           <div className="flex items-center gap-4 text-xs text-[var(--color-mute)]">
             <Link className="transition hover:text-[var(--color-ink)]" to="/login">
@@ -109,7 +104,7 @@ export function PublicLayout() {
 interface NavItem {
   to: string
   label: string
-  icon: LucideIcon
+  icon: TipeIkon
   badge?: number
   end?: boolean
 }
@@ -117,7 +112,7 @@ interface NavItem {
 interface NavGroup {
   id: string
   title: string
-  icon: LucideIcon
+  icon: TipeIkon
   items: NavItem[]
 }
 
@@ -220,7 +215,7 @@ function SidebarRail({
             className={cn(
               'relative grid size-10 place-items-center rounded-xl border transition-colors',
               aktif
-                ? 'border-[rgba(124,140,255,.3)] bg-[rgba(124,140,255,.14)] text-[var(--color-lime)]'
+                ? 'border-[rgba(var(--aksen),.3)] bg-[rgba(var(--aksen),.14)] text-[var(--color-lime)]'
                 : 'border-transparent text-[var(--color-mute)] hover:bg-[var(--surface-hover)] hover:text-[var(--color-ink)]',
             )}
           >
@@ -250,13 +245,13 @@ function UserCard({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.12)] text-sm font-semibold text-[var(--color-lime)]">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[rgba(var(--aksen),.2)] bg-[rgba(var(--aksen),.12)] text-sm font-semibold text-[var(--color-lime)]">
         {inisial(nama)}
       </span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-[var(--color-ink)]">{nama}</div>
         <div className="truncate text-xs text-[var(--color-dim)]">
-          @{username} · {role === 'admin' ? 'Admin' : 'Sopir'}
+          @{username}, {role === 'admin' ? 'Admin' : 'Sopir'}
         </div>
       </div>
       <button type="button" className="btn btn-ghost btn-icon" onClick={onLogout} aria-label="Keluar" title="Keluar">
@@ -273,9 +268,6 @@ export function AdminLayout() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(() => bacaPreferensi('pandai.sidebar.collapsed', false))
   const [accordion, setAccordion] = useState(() => bacaPreferensi('pandai.sidebar.accordion', true))
-  const [onboardingOpen, setOnboardingOpen] = useState(
-    () => !bacaPreferensi('pandai.onboarding.done', false),
-  )
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -371,7 +363,6 @@ export function AdminLayout() {
     },
   ]
 
-  const activeItem = groups.flatMap((group) => group.items).find((item) => itemCocok(location.pathname, item))
   const activeGroup = groups.find((group) => group.items.some((item) => itemCocok(location.pathname, item)))
   const activeGroupId = activeGroup?.id ?? 'operasional'
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => ({ [activeGroupId]: true }))
@@ -390,11 +381,6 @@ export function AdminLayout() {
   function bukaGrupDariRail(id: string) {
     setCollapsed(false)
     setOpenGroups((prev) => (accordion ? { [id]: true } : { ...prev, [id]: true }))
-  }
-
-  function tutupOnboarding() {
-    setOnboardingOpen(false)
-    simpanPreferensi('pandai.onboarding.done', true)
   }
 
   async function keluar() {
@@ -462,17 +448,6 @@ export function AdminLayout() {
           </div>
         ) : (
           <>
-            <div className="px-3 pt-4">
-              <div className="flex items-center gap-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.12)] text-[var(--color-lime)]">
-                  <Store size={15} aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate text-[12.5px] font-semibold text-[var(--color-ink)]">Ruang kerja admin</div>
-                  <div className="truncate text-[11px] text-[var(--color-dim)]">PANDAI · Operasional toko</div>
-                </div>
-              </div>
-            </div>
             <div className="scroll-thin flex-1 overflow-y-auto px-3 py-4">
               <SidebarNav groups={groups} openGroups={openGroups} onToggle={toggleGroup} />
             </div>
@@ -483,7 +458,7 @@ export function AdminLayout() {
           {collapsed ? (
             <div className="flex flex-col items-center gap-2">
               <span
-                className="grid size-9 place-items-center rounded-xl border border-[rgba(124,140,255,.2)] bg-[rgba(124,140,255,.12)] text-sm font-semibold text-[var(--color-lime)]"
+                className="grid size-9 place-items-center rounded-xl border border-[rgba(var(--aksen),.2)] bg-[rgba(var(--aksen),.12)] text-sm font-semibold text-[var(--color-lime)]"
                 title={user?.nama}
               >
                 {inisial(user?.nama ?? 'Admin')}
@@ -536,93 +511,51 @@ export function AdminLayout() {
       ) : null}
 
       <div className={cn('transition-[padding] duration-200', collapsed ? 'lg:pl-[76px]' : 'lg:pl-[272px]')}>
-        <header className="surface-blur sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--color-line)] px-4 md:px-7">
-          <div className="flex min-w-0 items-center gap-3">
-            <button type="button" className="btn btn-ghost btn-icon lg:hidden" onClick={() => setOpen(true)} aria-label="Buka menu">
-              <Menu size={20} />
-            </button>
-            <div className="hidden min-w-0 sm:block">
-              <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-dim)]">
-                <span>Panel Admin</span>
-                <span>/</span>
-                <span className="truncate">{activeGroup?.title ?? 'Operasional'}</span>
-              </div>
-              <div className="mt-0.5 truncate text-[13.5px] font-medium text-[var(--color-ink)]">
-                {activeItem?.label ?? 'Ikhtisar'}
-              </div>
+        <header className="surface-blur sticky top-0 z-30 border-b border-[var(--color-line)]">
+          <div className="mx-auto flex h-[63px] max-w-[1400px] items-center justify-between gap-3 px-4 md:px-7">
+            <div className="flex min-w-0 items-center gap-3">
+              <button type="button" className="btn btn-ghost btn-icon lg:hidden" onClick={() => setOpen(true)} aria-label="Buka menu">
+                <Menu size={20} />
+              </button>
+              <span className="hidden text-[13px] text-[var(--color-mute)] sm:inline">{tanggalLengkap(sekarang)}</span>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn btn-outline btn-sm hidden md:inline-flex"
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Cari perintah dan data"
-            >
-              <Search size={14} aria-hidden="true" />
-              <span className="text-[var(--color-dim)]">Cari...</span>
-              <kbd className="ml-2 rounded border border-[var(--color-line)] bg-[var(--color-panel2)] px-1.5 py-0.5 text-[10px] text-[var(--color-dim)]">
-                ⌘K
-              </kbd>
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-icon md:hidden"
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Cari perintah dan data"
-            >
-              <Search size={16} />
-            </button>
-            <span className="hidden text-xs text-[var(--color-dim)] xl:inline">{tanggalLengkap(sekarang)}</span>
-            <ThemeToggle />
-            <Link to="/admin/notifikasi" className="btn btn-outline btn-icon relative" aria-label="Notifikasi">
-              <Bell size={16} />
-              {notifBadge > 0 ? (
-                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[10px] font-semibold text-[var(--color-danger-ink)]">
-                  {notifBadge > 9 ? '9+' : notifBadge}
-                </span>
-              ) : null}
-            </Link>
-            <Link to="/" className="btn btn-outline btn-sm hidden sm:inline-flex">
-              Lihat toko
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="btn btn-outline btn-sm mr-1 w-56 !justify-start max-md:!hidden"
+                onClick={() => setPaletteOpen(true)}
+                aria-label="Cari perintah dan data"
+              >
+                <Search size={14} aria-hidden="true" />
+                <span className="text-[var(--color-dim)]">Cari...</span>
+                <kbd className="ml-auto rounded border border-[var(--color-line)] bg-[var(--color-panel2)] px-1.5 py-0.5 text-[10px] text-[var(--color-dim)]">
+                  ⌘K
+                </kbd>
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon md:hidden"
+                onClick={() => setPaletteOpen(true)}
+                aria-label="Cari perintah dan data"
+              >
+                <Search size={16} />
+              </button>
+              <ThemeToggle variant="ghost" />
+              <Link to="/admin/notifikasi" className="btn btn-ghost btn-icon relative" aria-label="Notifikasi">
+                <Bell size={16} />
+                {notifBadge > 0 ? (
+                  <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--color-coral)] px-1 text-[10px] font-semibold text-[var(--color-danger-ink)]">
+                    {notifBadge > 9 ? '9+' : notifBadge}
+                  </span>
+                ) : null}
+              </Link>
+              <Link to="/" className="btn btn-outline btn-sm hidden sm:inline-flex">
+                Lihat toko
+              </Link>
+            </div>
           </div>
         </header>
         <main id="konten-utama" key={location.pathname} className="mx-auto max-w-[1400px] px-4 py-6 md:px-7 md:py-8">
-          {onboardingOpen ? (
-            <section className="mb-5 rounded-2xl border border-[rgba(124,140,255,.22)] bg-[rgba(124,140,255,.06)] p-4 md:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex min-w-0 gap-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[rgba(124,140,255,.24)] bg-[rgba(124,140,255,.12)] text-[var(--color-lime)]">
-                    <Sparkles size={16} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="eyebrow mb-1">Mulai cepat</div>
-                    <h2 className="text-sm font-semibold text-[var(--color-ink)]">Jelajahi panel dengan lebih cepat</h2>
-                    <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--color-mute)]">
-                      Klik grup di sidebar untuk membuka submenu hierarki, tekan <kbd className="rounded border border-[var(--color-line)] px-1">Ctrl/⌘ K</kbd> untuk
-                      mencari order, pelanggan, dan produk, lalu buka detail transaksi untuk melihat progres pesanan.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => {
-                      tutupOnboarding()
-                      setPaletteOpen(true)
-                    }}
-                  >
-                    <Search size={14} /> Buka pencarian
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={tutupOnboarding}>
-                    Tutup
-                  </button>
-                </div>
-              </div>
-            </section>
-          ) : null}
           <Outlet />
         </main>
       </div>
@@ -649,7 +582,7 @@ export function SupirLayout() {
                 <div className="truncate text-sm font-semibold leading-tight text-[var(--color-ink)]">
                   {user?.nama ?? 'Sopir'}
                 </div>
-                <div className="text-[11px] leading-tight text-[var(--color-dim)]">PANDAI · Mode Sopir</div>
+                <div className="text-[11px] leading-tight text-[var(--color-dim)]">Mode sopir</div>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -683,7 +616,7 @@ export function SupirLayout() {
                 cn(
                   'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors',
                   isActive
-                    ? 'bg-[rgba(124,140,255,.16)] text-[var(--color-ink)]'
+                    ? 'bg-[rgba(var(--aksen),.16)] text-[var(--color-ink)]'
                     : 'text-[var(--color-mute)] hover:bg-[var(--surface-hover)] hover:text-[var(--color-ink)]',
                 )
               }
@@ -710,7 +643,6 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
     return (
       <div className="grid min-h-dvh place-items-center">
         <div className="card px-5 py-4 text-sm text-[var(--color-mute)]">
-          <span className="mr-2 inline-block size-1.5 animate-pulse rounded-full bg-[var(--color-lime)]" />
           Memeriksa sesi...
         </div>
       </div>

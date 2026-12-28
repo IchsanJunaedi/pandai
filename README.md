@@ -358,7 +358,7 @@ Untuk permintaan seperti "siapkan bahan tembok bata 20 m2, budget 2 juta", AI me
 | Untuk dashboard admin | Isi |
 |---|---|
 | `GET /ongkir` | Tarif yang berlaku: `dasar`, `per_kg`, dan `diubah_pada` (`null` = masih tarif bawaan) |
-| `PUT /ongkir` | Ganti tarif: `{"dasar": 20000, "per_kg": 50}`. Keduanya wajib diisi |
+| `PUT /ongkir` | Ganti tarif: `{"dasar": 20000, "per_kg": 0}`. Keduanya wajib diisi; `per_kg` 0 berarti tarif rata |
 
 Tarif baru berlaku untuk draf berikutnya. Pesanan yang ringkasannya sudah dikirim tetap memakai ongkir lama, karena angka
 itu yang dilihat customer. Kalau admin mengubah pesanan itu tanpa mengisi `ongkir`, ongkirnya dihitung ulang dengan tarif

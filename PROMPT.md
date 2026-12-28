@@ -69,7 +69,7 @@ Semua transisi HANYA lewat modul orders: divalidasi, dalam satu transaksi, dicat
 2. Admin menyetujui, menolak, atau mengubah order. Kalau diubah, customer konfirmasi ulang. Harga dikunci saat disetujui. Ditolak atau 24 jam tanpa respons: batal, stok dilepas, customer dikabari. Ingatkan admin sebelum batas.
 3. Metode bayar: transfer/QR, bon, atau bayar di toko (HANYA ambil sendiri). Tidak ada COD.
 4. Bon: tampilkan limit dan tunggakan ke admin. Admin yang memutuskan. Utang tercatat saat barang diterima.
-5. Transfer/QR: nominal = total + kode_unik 1..999. Nominal tidak boleh sama dengan order aktif atau yang dibuat 7 hari terakhir. Selisih kode tampil di rekap.
+5. Transfer/QR: nominal = total + kode_unik 1..99 (100..999 hanya kalau yang kecil habis). Nominal tidak boleh sama dengan order aktif atau yang dibuat 7 hari terakhir. Selisih kode tampil di rekap.
 6. Customer kirim foto bukti. Hanya admin yang menandai lunas setelah cek mutasi. Satu ref_mutasi hanya untuk satu order. Nominal beda tidak otomatis lunas.
 7. 24 jam belum lunas: JANGAN batal otomatis. Set perlu_cek_mutasi; admin yang membatalkan setelah cek. Uang masuk setelah batal: admin aktifkan lagi kalau stok ada, atau refund.
 8. Setelah bayar, customer tidak bisa membatalkan. Refund atau ganti hanya untuk kesalahan toko, diputuskan admin.

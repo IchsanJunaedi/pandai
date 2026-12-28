@@ -8,7 +8,7 @@ import pytest
 from dotenv import dotenv_values
 from psycopg import sql
 
-from app.config import AKAR
+from app.config import AKAR, aturan_toko
 
 url_tes = os.environ.get("TEST_DATABASE_URL") or dotenv_values(AKAR / ".env").get("TEST_DATABASE_URL", "")
 if not url_tes.split("?")[0].endswith("_test"):
@@ -20,6 +20,10 @@ os.environ.update(
     DATABASE_URL=url_tes, WA_MODE="simulasi", CHAT_API_KEY="", FONNTE_TOKEN="", WEBHOOK_SECRET="rahasia-tes",
     ADMIN_WA="6281200000000", INFO_REKENING="Bank Tes 99887766554", QRIS_URL="", PUBLIC_BASE_URL="", SHEETS_WEBHOOK_URL="", OSRM_URL="",
     LOG_PAYLOAD_WEBHOOK="false", RAG_BATAS_KEMIRIPAN="0.2", RAG_BATAS_KATA="2.05")
+
+
+# Tarif contoh untuk tes, supaya angka yang diharapkan tidak ikut berubah saat pemilik toko mengganti config_toko.toml.
+aturan_toko()["ongkir"].update(dasar=20000, per_kg=50)
 
 
 @pytest.fixture(scope="session", autouse=True)

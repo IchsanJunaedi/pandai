@@ -26,7 +26,7 @@ import {
 } from '../../components/ikon'
 import type { TipeIkon } from '../../components/ikon'
 import { FileImage, useFileUrl } from '../../components/FileImage'
-import { Alert, Badge, Empty, Modal, PageHead, Stat, TONE_STYLE, cn } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead, Ringkas, TONE_STYLE, cn } from '../../components/ui'
 import { api, buildQuery, pesanError } from '../../lib/api'
 import { angka, labelKey, tanggalJam, waTampil } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
@@ -309,32 +309,21 @@ export default function NotificationsPage() {
       {notice ? <Alert message={notice.teks} ok={notice.ok} /> : null}
       {sumber.error && data ? <Alert message={sumber.error} ok={false} /> : null}
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat
-          label="Perlu dibalas"
-          value={ringkasan ? angka(ringkasan.pertanyaan_belum_dibalas) : '—'}
-          tone="amber"
-          sub="Pertanyaan dan foto customer"
-        />
-        <Stat
-          label="Pesan gagal"
-          value={ringkasan ? angka(ringkasan.pesan_gagal_terkirim) : '—'}
-          tone="coral"
-          sub="Pengiriman WhatsApp gagal"
-        />
-        <Stat
-          label="Hasil filter"
-          value={data ? angka(data.total) : '—'}
-          tone="sky"
-          sub={adaFilter ? 'Sesuai filter' : 'Semua notifikasi'}
-        />
-        <Stat
-          label="Halaman ini"
-          value={data ? angka(daftar.length) : '—'}
-          tone="violet"
-          sub={`Halaman ${angka(halamanTampil)} dari ${angka(totalHalaman)}`}
-        />
-      </div>
+      <Ringkas
+        data={[
+          {
+            label: 'Perlu dibalas',
+            nilai: ringkasan ? angka(ringkasan.pertanyaan_belum_dibalas) : '—',
+            awas: (ringkasan?.pertanyaan_belum_dibalas ?? 0) > 0,
+          },
+          {
+            label: 'Pesan gagal',
+            nilai: ringkasan ? angka(ringkasan.pesan_gagal_terkirim) : '—',
+            awas: (ringkasan?.pesan_gagal_terkirim ?? 0) > 0,
+          },
+          { label: 'Hasil filter', nilai: data ? angka(data.total) : '—' },
+        ]}
+      />
 
       <section className="card mb-5 p-4">
         <div className="flex flex-wrap items-center gap-1.5">

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ChevronDown,
@@ -11,7 +10,7 @@ import {
   ShoppingCart,
   X,
 } from '../../components/ikon'
-import { Alert, Badge, Empty, PageHead, cn } from '../../components/ui'
+import { Alert, Badge, Empty, PageHead, Ringkas, cn } from '../../components/ui'
 import { api, getAllPages } from '../../lib/api'
 import {
   METODE,
@@ -388,23 +387,16 @@ export default function TransactionsPage() {
         <>
           {adaGalatParsial ? <Alert message={pesanGalat || 'Sebagian data gagal dimuat.'} ok={false} /> : null}
 
-          <dl
-            className="card card-nada grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-4 sm:flex sm:flex-wrap sm:gap-x-10"
-            style={{ '--nada': 'var(--color-lime)' } as CSSProperties}
-          >
-            {[
-              ['Pesanan', angka(ringkas.semua)],
-              ['Aktif', angka(ringkas.aktif)],
-              ['Selesai', angka(ringkas.selesai)],
-              ['Batal', angka(ringkas.batal)],
-              ['Nilai aktif dan selesai', rupiah(ringkas.nilai)],
-            ].map(([label, nilai]) => (
-              <div key={label} className="last:col-span-2 sm:last:ml-auto sm:last:text-right">
-                <dt className="text-xs text-[var(--color-mute)]">{label}</dt>
-                <dd className="tnum mt-1 text-xl font-semibold">{nilai}</dd>
-              </div>
-            ))}
-          </dl>
+          <Ringkas
+            className="!mb-0"
+            data={[
+              { label: 'Pesanan', nilai: angka(ringkas.semua) },
+              { label: 'Aktif', nilai: angka(ringkas.aktif) },
+              { label: 'Selesai', nilai: angka(ringkas.selesai) },
+              { label: 'Batal', nilai: angka(ringkas.batal) },
+              { label: 'Nilai aktif dan selesai', nilai: rupiah(ringkas.nilai) },
+            ]}
+          />
 
           <div className="my-5">
             <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">

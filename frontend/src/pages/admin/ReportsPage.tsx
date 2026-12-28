@@ -16,7 +16,6 @@ import {
 import {
   CalendarDays,
   Download,
-  Info,
   Loader2,
   Package,
   Printer,
@@ -24,7 +23,7 @@ import {
   TrendingUp,
   Truck,
 } from '../../components/ikon'
-import { Alert, Badge, Empty, PageHead, Stat, cn } from '../../components/ui'
+import { Alert, Badge, Empty, PageHead, Ringkas, cn } from '../../components/ui'
 import { api, buildQuery } from '../../lib/api'
 import {
   ORDER_STATUS,
@@ -106,88 +105,35 @@ function totalRentangNol(): TotalRentang {
   }
 }
 
-function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
+function RekapTanggal({ rekap }: { rekap: Rekap }) {
   const komposisi = [
     { nama: 'Transfer bank', nilai: rekap.uang_masuk.transfer, warna: '#70c4ff' },
     { nama: 'Tunai toko', nilai: rekap.uang_masuk.toko, warna: 'var(--color-lime)' },
     { nama: 'Pelunasan bon', nilai: rekap.uang_masuk.pelunasan_bon, warna: '#f0b35b' },
   ]
   const totalKomposisi = komposisi.reduce((total, item) => total + item.nilai, 0)
-  const adaAktivitas =
-    rekap.penjualan.jumlah_order > 0 ||
-    rekap.penjualan.total > 0 ||
-    rekap.uang_masuk.total > 0 ||
-    rekap.refund > 0 ||
-    rekap.bon.baru > 0
-
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="display text-2xl font-semibold">Rekap {tanggalLengkap(rekap.tanggal)}</h2>
-          <p className="mt-1 text-sm text-[var(--color-mute)]">
-            {rekap.tanggal === hariIni ? 'Rekap resmi hari ini.' : 'Rekap resmi tanggal terpilih.'}
-          </p>
-        </div>
-        <Badge tone={rekap.tanggal === hariIni ? 'lime' : 'sky'}>
-          {rekap.tanggal === hariIni ? 'Hari ini' : 'Tanggal terpilih'}
-        </Badge>
-      </div>
+      <h2 className="display mb-3 text-2xl font-semibold">Rekap {tanggalLengkap(rekap.tanggal)}</h2>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat
-          label="Penjualan"
-          value={rupiah(rekap.penjualan.total)}
-          tone="lime"
-          sub={`${angka(rekap.penjualan.jumlah_order)} order selesai, WhatsApp ${rupiah(rekap.penjualan.whatsapp)}, kasir ${rupiah(rekap.penjualan.kasir)}`}
-        />
-        <Stat
-          label="Uang masuk"
-          value={rupiah(rekap.uang_masuk.total)}
-          tone="sky"
-          sub={`Transfer ${rupiah(rekap.uang_masuk.transfer)}, toko ${rupiah(rekap.uang_masuk.toko)}, pelunasan bon ${rupiah(rekap.uang_masuk.pelunasan_bon)}`}
-        />
-        <Stat
-          label="Kode unik & selisih"
-          value={rupiah(rekap.uang_masuk.kode_unik)}
-          tone="violet"
-          sub={`Selisih lain ${rupiah(rekap.uang_masuk.selisih_lain)}`}
-        />
-        <Stat
-          label="Refund"
-          value={rupiah(rekap.refund)}
-          tone={rekap.refund > 0 ? 'coral' : 'lime'}
-          sub={rekap.refund > 0 ? 'Uang dikembalikan ke pelanggan' : 'Tidak ada refund pada tanggal ini'}
-        />
-        <Stat
-          label="Bon baru"
-          value={rupiah(rekap.bon.baru)}
-          tone="amber"
-          sub={`Sisa semua ${rupiah(rekap.bon.sisa_semua)}, lewat tempo ${rupiah(rekap.bon.lewat_jatuh_tempo)}`}
-        />
-        <Stat
-          label="Ongkir"
-          value={rupiah(rekap.penjualan.ongkir)}
-          tone="sky"
-          sub="Ongkir dari pesanan selesai"
-        />
-      </div>
+      <Ringkas
+        className="!mb-0"
+        data={[
+          { label: 'Penjualan', nilai: rupiah(rekap.penjualan.total) },
+          { label: 'Order selesai', nilai: angka(rekap.penjualan.jumlah_order) },
+          { label: 'Ongkir', nilai: rupiah(rekap.penjualan.ongkir) },
+          { label: 'Uang masuk', nilai: rupiah(rekap.uang_masuk.total) },
+          { label: 'Bon baru', nilai: rupiah(rekap.bon.baru) },
+          { label: 'Refund', nilai: rupiah(rekap.refund), awas: rekap.refund > 0 },
+        ]}
+      />
 
-      {!adaAktivitas ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-[var(--color-line2)] px-4 py-4 text-sm text-[var(--color-mute)]">
-          Tidak ada penjualan, uang masuk, refund, atau bon baru yang tercatat pada tanggal ini.
-        </div>
-      ) : null}
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <section className="card p-5">
-          <h3 className="display text-xl font-semibold">Komposisi uang masuk</h3>
-          <p className="mt-1 text-sm text-[var(--color-mute)]">
-            Porsi transfer, tunai toko, dan pelunasan bon pada tanggal terpilih.
-          </p>
+      <section className="card mt-5 p-5">
+          <h3 className="display text-xl font-semibold">Uang masuk</h3>
           {totalKomposisi > 0 ? (
-            <>
-              <div className="mt-2 h-56">
+            <div className="mt-2 grid items-center gap-5 sm:grid-cols-[240px_minmax(0,1fr)]">
+              <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -209,7 +155,7 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="mt-3 space-y-2">
+              <div className="space-y-2">
                 {komposisi.map((row) => {
                   const persen = totalKomposisi > 0 ? Math.round((row.nilai / totalKomposisi) * 100) : 0
                   return (
@@ -223,52 +169,18 @@ function RekapTanggal({ rekap, hariIni }: { rekap: Rekap; hariIni: string }) {
                     </div>
                   )
                 })}
+                <p className="border-t border-[var(--color-line)] pt-2 text-xs text-[var(--color-mute)]">
+                  Sudah termasuk kode unik {rupiah(rekap.uang_masuk.kode_unik)} dan selisih lain{' '}
+                  {rupiah(rekap.uang_masuk.selisih_lain)}.
+                </p>
               </div>
-            </>
+            </div>
           ) : (
             <div className="mt-4 rounded-xl border border-dashed border-[var(--color-line2)] px-4 py-12 text-center text-sm text-[var(--color-mute)]">
               Belum ada uang masuk pada tanggal ini.
             </div>
           )}
-        </section>
-
-        <section className="card p-5">
-          <h3 className="display text-xl font-semibold">Rincian uang masuk</h3>
-          <p className="mt-1 text-sm text-[var(--color-mute)]">
-            Komponen penerimaan uang pada tanggal terpilih.
-          </p>
-          <dl className="mt-4 divide-y divide-[var(--color-line)] text-sm">
-            <div className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="text-[var(--color-mute)]">Transfer bank</dt>
-              <dd className="tnum font-medium">{rupiah(rekap.uang_masuk.transfer)}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="text-[var(--color-mute)]">Tunai toko</dt>
-              <dd className="tnum font-medium">{rupiah(rekap.uang_masuk.toko)}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="text-[var(--color-mute)]">Pelunasan bon</dt>
-              <dd className="tnum font-medium">{rupiah(rekap.uang_masuk.pelunasan_bon)}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="font-medium">Total uang masuk</dt>
-              <dd className="tnum font-semibold text-[var(--color-lime)]">{rupiah(rekap.uang_masuk.total)}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="text-[var(--color-mute)]">Kode unik</dt>
-              <dd className="tnum font-medium">{rupiah(rekap.uang_masuk.kode_unik)}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="text-[var(--color-mute)]">Selisih lain</dt>
-              <dd className="tnum font-medium">{rupiah(rekap.uang_masuk.selisih_lain)}</dd>
-            </div>
-          </dl>
-          <div className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[var(--color-dim)]">
-            <Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>Kode unik dan selisih lain sudah termasuk di dalam penerimaan, bukan tambahan total.</span>
-          </div>
-        </section>
-      </div>
+      </section>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
         <section className="card p-5">
@@ -531,7 +443,7 @@ export default function ReportsPage() {
           <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
             <div className="min-w-0 flex-1 sm:w-56 sm:flex-none">
               <label className="label" htmlFor="laporan-tanggal">
-                Tanggal rekap resmi
+                Tanggal
               </label>
               <input
                 id="laporan-tanggal"
@@ -552,7 +464,7 @@ export default function ReportsPage() {
           </div>
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[var(--color-dim)]">
-              <TrendingUp size={14} aria-hidden="true" /> Rentang tren & tabel harian
+              <TrendingUp size={14} aria-hidden="true" /> Tren & tabel harian
             </div>
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilih rentang hari">
               {PRESET.map((jumlah) => (
@@ -569,10 +481,6 @@ export default function ReportsPage() {
             </div>
           </div>
         </div>
-        <p className="mt-3 text-xs text-[var(--color-mute)]">
-          Rekap resmi dihitung untuk satu tanggal. Tren dan tabel harian memuat {preset} hari terakhir berakhir hari
-          ini ({labelRentang}), maksimal {MAKS_HARI} hari.
-        </p>
       </section>
 
       <div className="mb-4 hidden print:block">
@@ -601,7 +509,7 @@ export default function ReportsPage() {
           }
         />
       ) : rekap ? (
-        <RekapTanggal rekap={rekap} hariIni={hariIni} />
+        <RekapTanggal rekap={rekap} />
       ) : null}
 
       <section className="card mt-5 p-5">

@@ -12,7 +12,7 @@ import {
   Search,
   X,
 } from '../../components/ikon'
-import { Alert, Badge, Empty, Modal, PageHead, Stat, TONE_STYLE, cn } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead, TONE_STYLE, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, qtyFmt, tanggalJam } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
@@ -88,8 +88,6 @@ export default function PredictionPage() {
     for (const s of saran) hasil[s.status] += 1
     return hasil
   }, [saran])
-
-  const totalUnit = useMemo(() => saran.reduce((t, s) => t + s.jumlah_saran, 0), [saran])
 
   const kategoriList = useMemo(() => {
     const kumpulan = new Set<string>()
@@ -219,33 +217,8 @@ export default function PredictionPage() {
         <>
           {sumber.error ? <Alert message={sumber.error} ok={false} /> : null}
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat
-              label="Total saran"
-              value={angka(jumlahStatus.semua)}
-              sub={`${jumlahStatus.draf} draf, ${jumlahStatus.disetujui} disetujui, ${jumlahStatus.ditolak} ditolak`}
-            />
-            <Stat
-              label="Draf"
-              value={angka(jumlahStatus.draf)}
-              tone={jumlahStatus.draf > 0 ? 'amber' : 'lime'}
-              sub="Menunggu keputusan admin"
-            />
-            <Stat
-              label="Disetujui"
-              value={angka(jumlahStatus.disetujui)}
-              tone="lime"
-              sub="Sudah disetujui untuk direstok"
-            />
-            <Stat
-              label="Total unit saran"
-              value={qtyFmt(totalUnit)}
-              tone="sky"
-              sub="Akumulasi jumlah saran restok"
-            />
-          </div>
 
-          <section className="card mt-5 mb-5 p-4">
+          <section className="card mb-5 p-4">
             <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Status saran restok">
               {TAB.map((item) => {
                 const aktif = tab === item.id

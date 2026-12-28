@@ -22,7 +22,7 @@ import {
   X,
 } from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
-import { Alert, Badge, Empty, Modal, PageHead, Stat } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import {
   DELIVERY_STATUS,
@@ -581,12 +581,6 @@ export default function ReplacementsPage() {
       {notice ? <Alert message={notice.teks} ok={notice.ok} /> : null}
       {daftar.error && daftar.data ? <Alert message={daftar.error} ok={false} /> : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Semua penggantian" value={angka(jumlah.semua)} tone="lime" sub="Seluruh riwayat penggantian" />
-        <Stat label="Diproses" value={angka(jumlah.diproses)} tone="sky" sub="Menunggu jadwal, kiriman, atau bukti" />
-        <Stat label="Selesai" value={angka(jumlah.selesai)} tone="lime" sub="Barang pengganti sudah diterima" />
-        <Stat label="Batal" value={angka(jumlah.batal)} tone="coral" sub="Penggantian dibatalkan" />
-      </div>
 
       <div className="card mt-5 mb-5 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">

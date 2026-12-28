@@ -7,7 +7,6 @@ import {
   CalendarClock,
   CalendarDays,
   Clock,
-  Info,
   Loader2,
   MapPin,
   Package,
@@ -21,7 +20,7 @@ import {
   X,
 } from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
-import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import {
   DELIVERY_STATUS,
@@ -712,48 +711,6 @@ export default function SchedulePage() {
         </div>
       ) : (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            <Stat
-              label="Dijadwalkan"
-              value={angka(jumlahStatus.dijadwalkan)}
-              tone="sky"
-              sub={
-                belumDijadwalkan > 0
-                  ? `${angka(belumDijadwalkan)} belum dijadwalkan`
-                  : 'Menunggu keberangkatan'
-              }
-            />
-            <Stat
-              label="Dikirim"
-              value={angka(jumlahStatus.dikirim)}
-              tone="lime"
-              sub="Sedang di perjalanan"
-            />
-            <Stat
-              label="Bukti masuk"
-              value={angka(jumlahStatus.bukti_masuk)}
-              tone="amber"
-              sub="Menunggu verifikasi"
-            />
-            <Stat
-              label="Gagal"
-              value={angka(jumlahStatus.gagal)}
-              tone="coral"
-              sub="Perlu dijadwalkan ulang"
-            />
-            <Stat
-              label="Diterima"
-              value={angka(jumlahStatus.diterima)}
-              tone="violet"
-              sub="Bukti sudah diterima"
-            />
-            <Stat
-              label="Batal"
-              value={angka(jumlahStatus.batal)}
-              tone="neutral"
-              sub="Jadwal dibatalkan"
-            />
-          </div>
 
           {bebanSupir.length > 0 ? (
             <section className="card mb-5 p-4">
@@ -903,9 +860,7 @@ export default function SchedulePage() {
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-line)] pt-3 text-xs text-[var(--color-mute)]">
               <span className="inline-flex items-start gap-1.5">
-                <Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                Menampilkan {angka(jadwalTersaring.length)} dari {angka(items.length)} pengiriman. Untuk
-                order dengan beberapa riwayat kiriman, hanya pengiriman terakhir yang ditampilkan.
+                Menampilkan {angka(jadwalTersaring.length)} dari {angka(items.length)} pengiriman.
               </span>
               {adaFilter ? (
                 <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilter}>

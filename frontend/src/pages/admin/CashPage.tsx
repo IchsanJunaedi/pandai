@@ -6,7 +6,6 @@ import {
   Check,
   Clock3,
   HandCoins,
-  Landmark,
   Loader2,
   MessageCircle,
   Phone,
@@ -14,7 +13,7 @@ import {
   RefreshCw,
   Search,
 } from '../../components/ikon'
-import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead, Ringkas, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import {
   angka,
@@ -22,13 +21,12 @@ import {
   statusBon,
   tanggalAngka,
   tanggalJam,
-  tanggalLengkap,
   waLink,
   waTampil,
 } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
-import type { Debt, Rekap, Reminder, Tone } from '../../lib/types'
+import type { Debt, Reminder, Tone } from '../../lib/types'
 
 type Tab = 'bon' | 'pengingat'
 type FilterBon = 'semua' | 'aktif' | 'lewat' | 'lunas'
@@ -90,11 +88,9 @@ export default function CashPage() {
   const [tab, setTab] = useState<Tab>('bon')
   const [notice, setNotice] = useState<Pesan | null>(null)
 
-  const rekapSumber = useAsyncData<Rekap>(() => api.get<Rekap>('/rekap'), [])
   const bonSumber = useAsyncData<Debt[]>(() => getAllPages<Debt>('/bon', { belum_lunas: false }), [])
   const pengingatSumber = useAsyncData<Reminder[]>(() => getAllPages<Reminder>('/pengingat'), [])
 
-  const rekap = rekapSumber.data
   const debts = useMemo(() => bonSumber.data ?? [], [bonSumber.data])
   const pengingat = useMemo(() => pengingatSumber.data ?? [], [pengingatSumber.data])
   const petaBon = useMemo(() => new Map(debts.map((bon) => [bon.id, bon])), [debts])
@@ -104,20 +100,16 @@ export default function CashPage() {
   const [filterPengingat, setFilterPengingat] = useState<FilterPengingat>('semua')
 
   const statBon = useMemo(() => {
-    let total = 0
     let sisa = 0
     let aktif = 0
     let lewat = 0
-    let lunas = 0
     for (const bon of debts) {
-      total += bon.jumlah
       sisa += bon.sisa
       const kunci = kunciStatusBon(bon)
       if (kunci === 'lewat') lewat += 1
-      else if (kunci === 'lunas') lunas += 1
-      else aktif += 1
+      else if (kunci === 'aktif') aktif += 1
     }
-    return { total, sisa, aktif, lewat, lunas, jumlah: debts.length }
+    return { sisa, aktif, lewat }
   }, [debts])
 
   const bonTersaring = useMemo(() => {
@@ -137,18 +129,6 @@ export default function CashPage() {
         return b.id - a.id
       })
   }, [debts, cariBon, filterBon])
-
-  const statPengingat = useMemo(() => {
-    let draf = 0
-    let disetujui = 0
-    let terkirim = 0
-    for (const item of pengingat) {
-      if (item.status === 'draf') draf += 1
-      else if (item.status === 'disetujui') disetujui += 1
-      else if (item.status === 'terkirim') terkirim += 1
-    }
-    return { jumlah: pengingat.length, draf, disetujui, terkirim }
-  }, [pengingat])
 
   const pengingatTersaring = useMemo(
     () =>
@@ -214,7 +194,6 @@ export default function CashPage() {
         ok: true,
       })
       bonSumber.reload()
-      rekapSumber.reload()
       void refreshRingkasan()
     } catch (galat) {
       setUmpanBayar({ teks: pesanError(galat), ok: false })
@@ -247,82 +226,6 @@ export default function CashPage() {
       <PageHead
         title="Bon & pengingat"
       />
-
-      <section className="card mb-5 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className="grid size-7 shrink-0 place-items-center text-[var(--color-lime)]">
-              <Landmark size={19} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="display text-xl font-semibold">Ringkasan hari ini</h2>
-              <p className="mt-1 text-sm text-[var(--color-mute)]">
-                {rekap ? tanggalLengkap(rekap.tanggal) : 'Rekap toko'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={rekapSumber.reload}
-            disabled={rekapSumber.loading}
-          >
-            {rekapSumber.loading ? (
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-            ) : (
-              <RefreshCw size={14} aria-hidden="true" />
-            )}
-            Muat ulang
-          </button>
-        </div>
-
-        {rekapSumber.loading && !rekap ? (
-          <div className="mt-4 flex items-center gap-2 text-sm text-[var(--color-mute)]">
-            <Loader2 size={15} className="animate-spin" aria-hidden="true" /> Memuat ringkasan hari ini…
-          </div>
-        ) : rekapSumber.error && !rekap ? (
-          <div className="mt-4">
-            <Alert message={rekapSumber.error} ok={false} />
-            <button type="button" className="btn btn-outline btn-sm" onClick={rekapSumber.reload}>
-              Coba lagi
-            </button>
-          </div>
-        ) : rekap ? (
-          <>
-            {rekapSumber.error ? (
-              <div className="mt-4">
-                <Alert message={rekapSumber.error} ok={false} />
-              </div>
-            ) : null}
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Stat
-                label="Penjualan"
-                value={rupiah(rekap.penjualan.total)}
-                tone="lime"
-                sub={`${angka(rekap.penjualan.jumlah_order)} order selesai, ongkir ${rupiah(rekap.penjualan.ongkir)}`}
-              />
-              <Stat
-                label="Uang masuk"
-                value={rupiah(rekap.uang_masuk.total)}
-                tone="sky"
-                sub={`Transfer ${rupiah(rekap.uang_masuk.transfer)}, toko ${rupiah(rekap.uang_masuk.toko)}, bon ${rupiah(rekap.uang_masuk.pelunasan_bon)}`}
-              />
-              <Stat
-                label="Bon baru"
-                value={rupiah(rekap.bon.baru)}
-                tone="amber"
-                sub={`Sisa semua ${rupiah(rekap.bon.sisa_semua)}, lewat tempo ${rupiah(rekap.bon.lewat_jatuh_tempo)}`}
-              />
-              <Stat
-                label="Refund"
-                value={rupiah(rekap.refund)}
-                tone={rekap.refund > 0 ? 'coral' : 'lime'}
-                sub={rekap.refund > 0 ? 'Refund pelanggan hari ini' : 'Tidak ada refund hari ini'}
-              />
-            </div>
-          </>
-        ) : null}
-      </section>
 
       <div className="mb-5 flex flex-wrap items-center gap-2" role="tablist" aria-label="Bon dan pengingat">
         {TAB.map((item) => {
@@ -365,34 +268,15 @@ export default function CashPage() {
             <>
               {bonSumber.error ? <Alert message={bonSumber.error} ok={false} /> : null}
 
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <Stat
-                  label="Total bon"
-                  value={rupiah(statBon.total)}
-                  tone="violet"
-                  sub={`${angka(statBon.jumlah)} bon tercatat, ${angka(statBon.lunas)} lunas`}
-                />
-                <Stat
-                  label="Sisa bon"
-                  value={rupiah(statBon.sisa)}
-                  tone="sky"
-                  sub={`${angka(statBon.aktif + statBon.lewat)} bon belum lunas`}
-                />
-                <Stat
-                  label="Bon aktif"
-                  value={angka(statBon.aktif)}
-                  tone="amber"
-                  sub="Belum lewat jatuh tempo"
-                />
-                <Stat
-                  label="Lewat tempo"
-                  value={angka(statBon.lewat)}
-                  tone={statBon.lewat > 0 ? 'coral' : 'lime'}
-                  sub="Perlu ditagih segera"
-                />
-              </div>
+              <Ringkas
+                data={[
+                  { label: 'Sisa bon', nilai: rupiah(statBon.sisa) },
+                  { label: 'Belum lunas', nilai: angka(statBon.aktif + statBon.lewat) },
+                  { label: 'Lewat tempo', nilai: angka(statBon.lewat), awas: statBon.lewat > 0 },
+                ]}
+              />
 
-              <section className="card mt-5 p-4">
+              <section className="card p-4">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="relative w-full lg:max-w-sm">
                     <Search
@@ -568,34 +452,8 @@ export default function CashPage() {
             {pengingatSumber.error ? <Alert message={pengingatSumber.error} ok={false} /> : null}
             {umpanPengingat ? <Alert message={umpanPengingat.teks} ok={umpanPengingat.ok} /> : null}
 
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Stat
-                label="Total pengingat"
-                value={angka(statPengingat.jumlah)}
-                tone="violet"
-                sub="Semua draf dan riwayat pengingat"
-              />
-              <Stat
-                label="Draf"
-                value={angka(statPengingat.draf)}
-                tone={statPengingat.draf > 0 ? 'amber' : 'lime'}
-                sub="Menunggu persetujuan admin"
-              />
-              <Stat
-                label="Disetujui"
-                value={angka(statPengingat.disetujui)}
-                tone="sky"
-                sub="Antre dikirim ke pelanggan"
-              />
-              <Stat
-                label="Terkirim"
-                value={angka(statPengingat.terkirim)}
-                tone="lime"
-                sub="Sudah terkirim lewat WhatsApp"
-              />
-            </div>
 
-            <section className="card mt-5 p-4">
+            <section className="card p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div
                   className="flex flex-wrap items-center gap-1.5"
@@ -611,6 +469,9 @@ export default function CashPage() {
                       aria-pressed={filterPengingat === opsi.nilai}
                     >
                       {opsi.label}
+                      <span className="tnum opacity-70">
+                        {opsi.nilai === 'semua' ? pengingat.length : pengingat.filter((p) => p.status === opsi.nilai).length}
+                      </span>
                     </button>
                   ))}
                 </div>

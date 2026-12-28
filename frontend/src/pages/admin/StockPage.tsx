@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   X,
 } from '../../components/ikon'
-import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead, Ringkas, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, qtyFmt, rupiah, statusStok, tanggalJam } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
@@ -167,8 +167,6 @@ export default function StockPage() {
   const riwayat = useMemo(() => sumber.data?.riwayat ?? [], [sumber.data])
   const produkById = useMemo(() => new Map(produk.map((p) => [p.id, p])), [produk])
 
-  const aktif = produk.filter((p) => p.aktif).length
-  const kritis = produk.filter((p) => statusStok(p).kritis !== null).length
   const menipis = produk.filter((p) => statusStok(p).kritis === 'menipis').length
   const habis = produk.filter((p) => statusStok(p).kritis === 'habis').length
   const nilaiStok = produk.reduce((t, p) => t + p.jumlah_fisik * p.harga, 0)
@@ -396,25 +394,16 @@ export default function StockPage() {
         <>
           {sumber.error ? <Alert message={sumber.error} ok={false} /> : null}
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Produk dipantau" value={angka(produk.length)} sub={`${aktif} produk aktif`} />
-            <Stat label="Nilai stok" value={rupiah(nilaiStok)} tone="sky" sub="Harga jual × stok fisik" />
-            <Stat
-              label="Hampir habis"
-              value={angka(menipis)}
-              tone={menipis > 0 ? 'amber' : 'lime'}
-              sub={`${kritis} produk perlu perhatian`}
-            />
-            <Stat label="Stok habis" value={angka(habis)} tone={habis > 0 ? 'coral' : 'lime'} sub="Tersedia 0 atau kurang" />
-          </div>
+          <Ringkas
+            data={[
+              { label: 'Produk', nilai: angka(produk.length) },
+              { label: 'Nilai stok', nilai: rupiah(nilaiStok) },
+              { label: 'Hampir habis', nilai: angka(menipis), awas: menipis > 0 },
+              { label: 'Habis', nilai: angka(habis), awas: habis > 0 },
+            ]}
+          />
 
-          <section className="card mt-5 mb-5 p-4">
-            <div className="mb-3">
-              <h2 className="display text-xl font-semibold">Stok saat ini</h2>
-              <p className="mt-1 text-sm text-[var(--color-mute)]">
-                Nilai tersedia adalah stok fisik dikurangi stok yang ditahan pesanan.
-              </p>
-            </div>
+          <section className="card mb-5 p-4">
             <div className="grid gap-3 md:grid-cols-[1fr_220px]">
               <div>
                 <label className="label" htmlFor="stok-cari">

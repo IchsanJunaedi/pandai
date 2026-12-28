@@ -13,7 +13,7 @@ import {
   Search,
   X,
 } from '../../components/ikon'
-import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead, Ringkas, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, qtyFmt, rupiah, statusStok } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
@@ -173,10 +173,7 @@ export default function ProductsPage() {
 
   const total = produk.length
   const aktif = produk.filter((p) => p.aktif).length
-  const nonaktif = total - aktif
   const kritis = produk.filter((p) => statusStok(p).kritis !== null).length
-  const menipis = produk.filter((p) => statusStok(p).kritis === 'menipis').length
-  const habis = produk.filter((p) => statusStok(p).kritis === 'habis').length
   const nilaiStok = produk.reduce((t, p) => t + p.jumlah_fisik * p.harga, 0)
 
   const hasil = useMemo(() => {
@@ -333,23 +330,16 @@ export default function ProductsPage() {
         <>
           {sumber.error ? <Alert message={sumber.error} ok={false} /> : null}
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat
-              label="Total barang"
-              value={angka(total)}
-              sub={`${kategoriList.length} kategori, ${merekList.length} merek`}
-            />
-            <Stat label="Produk aktif" value={angka(aktif)} tone="lime" sub={`${nonaktif} produk nonaktif`} />
-            <Stat
-              label="Stok menipis"
-              value={angka(kritis)}
-              tone={kritis > 0 ? 'coral' : 'lime'}
-              sub={`${habis} habis, ${menipis} hampir habis`}
-            />
-            <Stat label="Nilai stok" value={rupiah(nilaiStok)} tone="sky" sub="Harga jual × stok fisik" />
-          </div>
+          <Ringkas
+            data={[
+              { label: 'Barang', nilai: angka(total) },
+              { label: 'Aktif', nilai: angka(aktif) },
+              { label: 'Stok menipis', nilai: angka(kritis), awas: kritis > 0 },
+              { label: 'Nilai stok', nilai: rupiah(nilaiStok) },
+            ]}
+          />
 
-          <section className="card mt-5 mb-5 p-4">
+          <section className="card mb-5 p-4">
             <div>
               <label className="label" htmlFor="produk-cari">
                 Cari barang

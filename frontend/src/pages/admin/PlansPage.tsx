@@ -17,7 +17,7 @@ import {
   UserRound,
   X,
 } from '../../components/ikon'
-import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead, cn } from '../../components/ui'
 import { api, getAllPages } from '../../lib/api'
 import { useAsyncData } from '../../lib/hooks'
 import {
@@ -480,34 +480,8 @@ export default function PlansPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat
-          label="Total rencana"
-          value={data === null ? '—' : angka(ringkas.total)}
-          tone="violet"
-          sub="Seluruh rencana kerja AI"
-        />
-        <Stat
-          label="Aktif"
-          value={data === null ? '—' : angka(ringkas.aktif)}
-          tone="sky"
-          sub="Sedang berjalan"
-        />
-        <Stat
-          label="Selesai"
-          value={data === null ? '—' : angka(ringkas.selesai)}
-          tone="lime"
-          sub="Sudah tuntas"
-        />
-        <Stat
-          label="Dihentikan"
-          value={data === null ? '—' : angka(ringkas.dihentikan)}
-          tone="coral"
-          sub="Tidak dilanjutkan"
-        />
-      </div>
 
-      <section className="card mt-5 mb-5 p-4" aria-label="Filter rencana">
+      <section className="card mb-5 p-4" aria-label="Filter rencana">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="label" id="label-status-rencana">
@@ -578,7 +552,12 @@ export default function PlansPage() {
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
+      <div
+        className={cn(
+          'grid gap-5',
+          ringkas.total > 0 && 'lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]',
+        )}
+      >
         <div className="min-w-0">
           {daftar.error ? (
             <Alert message={`Gagal memuat daftar rencana: ${daftar.error}`} ok={false} />
@@ -738,7 +717,7 @@ export default function PlansPage() {
           )}
         </div>
 
-        {lebar ? (
+        {lebar && ringkas.total > 0 ? (
           <aside className="min-w-0">
             {selectedId === null ? (
               <div className="card-solid sticky top-24 flex flex-col items-center justify-center p-8 text-center">

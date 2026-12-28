@@ -26,7 +26,7 @@ import {
   X,
 } from '../../components/ikon'
 import type { TipeIkon } from '../../components/ikon'
-import { Alert, Badge, Empty, Modal, PageHead, Stat, cn } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead, Ringkas, cn } from '../../components/ui'
 import { FileImage, useFileUrl } from '../../components/FileImage'
 import { api, buildQuery, getAllPages, pesanError } from '../../lib/api'
 import { angka, inisial, labelKey, rupiah, tanggalJam, waLink, waTampil } from '../../lib/format'
@@ -789,26 +789,13 @@ export default function ChatAdminPage() {
 
       {notice ? <Alert message={notice.teks} ok={notice.ok} /> : null}
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <Stat
-          label="Total pelanggan"
-          value={customerSumber.data === null ? '—' : angka(statistik.total)}
-          tone="lime"
-          sub="Pelanggan terdaftar di toko"
-        />
-        <Stat
-          label="Total tunggakan"
-          value={customerSumber.data === null ? '—' : rupiah(statistik.totalTunggakan)}
-          tone="coral"
-          sub="Sisa bon seluruh pelanggan"
-        />
-        <Stat
-          label="Pelanggan menunggak"
-          value={customerSumber.data === null ? '—' : angka(statistik.menunggak)}
-          tone="amber"
-          sub="Memiliki sisa tunggakan bon"
-        />
-      </div>
+      <Ringkas
+        data={[
+          { label: 'Pelanggan', nilai: customerSumber.data === null ? '—' : angka(statistik.total) },
+          { label: 'Menunggak', nilai: customerSumber.data === null ? '—' : angka(statistik.menunggak), awas: statistik.menunggak > 0 },
+          { label: 'Total tunggakan', nilai: customerSumber.data === null ? '—' : rupiah(statistik.totalTunggakan) },
+        ]}
+      />
 
       <div className="card-solid overflow-hidden">
         <div className="grid lg:h-[calc(100dvh-22rem)] lg:min-h-[620px] lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] 2xl:grid-cols-[minmax(280px,320px)_minmax(0,1fr)_280px]">

@@ -148,6 +148,23 @@ export function Stat({ label, value, sub, tone = 'lime' }: { label: string; valu
   )
 }
 
+/** Angka ringkas satu halaman dalam satu kartu. Warna hanya untuk yang perlu ditindak. */
+export function Ringkas({ data, className }: { data: { label: string; nilai: ReactNode; awas?: boolean }[]; className?: string }) {
+  return (
+    <dl
+      className={cn('card card-nada mb-5 grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-4 sm:flex sm:flex-wrap sm:gap-x-10', className)}
+      style={{ '--nada': 'var(--color-lime)' } as CSSProperties}
+    >
+      {data.map((d) => (
+        <div key={d.label} className="min-w-0">
+          <dt className="text-xs text-[var(--color-mute)]">{d.label}</dt>
+          <dd className={cn('tnum mt-1 text-lg font-semibold', d.awas && 'text-[var(--color-amber)]')}>{d.nilai}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 export function ProductVisual({ kategori, size = 'md' }: { kategori: string; size?: 'sm' | 'md' | 'lg' }) {
   const palette = ['var(--color-lime)', 'var(--color-sky)', 'var(--color-amber)', 'var(--color-violet)', 'var(--color-coral)']
   const index = [...kategori].reduce((t, c) => t + c.charCodeAt(0), 0) % palette.length

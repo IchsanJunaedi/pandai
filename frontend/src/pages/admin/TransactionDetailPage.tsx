@@ -24,7 +24,7 @@ import {
   X,
 } from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
-import { Alert, Badge, Empty, Modal, PageHead, Stat } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead } from '../../components/ui'
 import { api, pesanError } from '../../lib/api'
 import {
   DELIVERY_STATUS,
@@ -110,6 +110,7 @@ const LABEL_AKSI: Record<string, string> = {
   pembayaran_lunas: 'Pembayaran ditandai lunas',
   tolak_pembayaran: 'Bukti bayar ditolak',
   refund_pembayaran: 'Refund pembayaran',
+  siapkan: 'Siapkan & jadwalkan kirim',
   siapkan_order: 'Siapkan & jadwalkan kirim',
   serahkan_order: 'Barang diserahkan di toko',
   berangkat: 'Supir berangkat mengantar',
@@ -144,6 +145,7 @@ const LABEL_FIELD: Record<string, string> = {
   delivery_id: 'ID Pengiriman',
   terima_selisih: 'Terima selisih',
   kesalahan_toko: 'Kesalahan toko',
+  perlu_cek_mutasi: 'Perlu cek mutasi',
   sudah_cek_mutasi: 'Sudah cek mutasi',
   hitung_fisik_sesuai: 'Hitung fisik sesuai',
 }
@@ -188,7 +190,7 @@ function formatNilaiField(key: string, val: unknown): string {
     }
     if (key === 'metode_bayar' && val in METODE) return METODE[val as keyof typeof METODE]
     if (key === 'pengambilan' && val in PENGAMBILAN) return PENGAMBILAN[val as keyof typeof PENGAMBILAN]
-    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(val)) return tanggalJam(val)
+    if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(val)) return tanggalJam(val.replace(' ', 'T'))
     return val
   }
   if (Array.isArray(val)) {
@@ -201,46 +203,23 @@ function formatNilaiField(key: string, val: unknown): string {
   return String(val)
 }
 
-function AuditPanel({ label, value }: { label: string; value: unknown }) {
-  const kosong =
-    value === null ||
-    value === undefined ||
-    (typeof value === 'object' && !Array.isArray(value) && Object.keys(value as Record<string, unknown>).length === 0)
-
-  if (kosong) {
-    return (
-      <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3.5 py-2.5">
-        <div className="text-[10.5px] font-semibold text-[var(--color-dim)]">{label}</div>
-        <div className="mt-1 text-xs text-[var(--color-dim)]">Belum ada data</div>
-      </div>
-    )
-  }
-
-  if (typeof value === 'object' && !Array.isArray(value)) {
-    const entries = Object.entries(value as Record<string, unknown>)
-    return (
-      <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3.5 py-2.5">
-        <div className="mb-2 text-[10.5px] font-semibold text-[var(--color-dim)]">{label}</div>
-        <dl className="space-y-1.5 text-xs">
-          {entries.map(([k, v]) => (
-            <div key={k} className="flex items-baseline justify-between gap-3">
-              <dt className="shrink-0 text-[var(--color-mute)]">{LABEL_FIELD[k] ?? k.replace(/_/g, ' ')}</dt>
-              <dd className="tnum min-w-0 text-right font-medium text-[var(--color-ink)] break-words">
-                {formatNilaiField(k, v)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    )
-  }
-
-  return (
-    <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3.5 py-2.5">
-      <div className="mb-1 text-[10.5px] font-semibold text-[var(--color-dim)]">{label}</div>
-      <div className="text-xs font-medium text-[var(--color-ink)]">{formatNilaiField('', value)}</div>
-    </div>
-  )
+/** Satu baris per hal yang berubah. Jam kejadian dan nilai kosong tidak diulang. */
+function daftarPerubahan(sebelum: unknown, sesudah: unknown): { label: string; nilai: string }[] {
+  const objek = (v: unknown): Record<string, unknown> =>
+    v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
+  const kosong = (v: unknown) => v === null || v === undefined || v === '' || v === false
+  const lama = objek(sebelum)
+  const baru = objek(sesudah)
+  return [...new Set([...Object.keys(lama), ...Object.keys(baru)])]
+    .filter((k) => !k.endsWith('_pada') && !(kosong(lama[k]) && kosong(baru[k])))
+    .map((k) => {
+      const dari = formatNilaiField(k, lama[k])
+      const jadi = formatNilaiField(k, baru[k])
+      return {
+        label: LABEL_FIELD[k] ?? k.replace(/_/g, ' '),
+        nilai: k in lama && k in baru && dari !== jadi ? `${dari} → ${jadi}` : k in baru ? jadi : dari,
+      }
+    })
 }
 
 function bisaTandaiLunas(detail: OrderDetail): boolean {
@@ -1105,45 +1084,14 @@ export default function TransactionDetailPage() {
       {notice ? <Alert message={notice.teks} ok={notice.ok} /> : null}
       {detailSumber.error ? <Alert message={detailSumber.error} ok={false} /> : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat
-          label="Total order"
-          value={rupiah(data.total)}
-          sub={`Barang ${rupiah(subtotal(data.items))} + ongkir ${rupiah(data.ongkir)}`}
-          tone="lime"
-        />
-        <Stat
-          label="Tagihan pembayaran"
-          value={payment ? rupiah(payment.nominal) : '-'}
-          sub={payment ? PAYMENT_STATUS[payment.status].label : 'Belum ada tagihan transfer'}
-          tone="sky"
-        />
-        <Stat
-          label="Status pesanan"
-          value={<OrderStatusBadge order={data} />}
-          sub={`${METODE[data.metode_bayar]}, ${PENGAMBILAN[data.pengambilan]}`}
-          tone="violet"
-        />
-        <Stat
-          label="Batas waktu"
-          value={data.batas_waktu ? (batas && batas.detik <= 0 ? 'Kedaluwarsa' : batas?.teks ?? '-') : '-'}
-          sub={data.batas_waktu ? tanggalJam(data.batas_waktu) : 'Tidak ada batas waktu'}
-          tone={batas && batas.detik <= 0 ? 'coral' : 'amber'}
-        />
-      </div>
 
-      <div className="mt-5">
+      <div>
         <OrderProgress order={data} pengiriman={data.pengiriman} pembayaran={payment} />
       </div>
 
       <section className="card mt-5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="eyebrow">Tindakan admin</div>
-            <p className="mt-1 text-sm text-[var(--color-mute)]">
-              Aksi yang tersedia mengikuti status pesanan saat ini.
-            </p>
-          </div>
+          <h2 className="display text-xl font-semibold">Tindakan</h2>
           <div className="flex flex-wrap gap-2">
             {bisaSetujui ? (
               <button type="button" className="btn btn-primary" onClick={prosesSetujui} disabled={memproses}>
@@ -1234,313 +1182,259 @@ export default function TransactionDetailPage() {
         ) : null}
       </section>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-5">
-          <section className="card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="display text-xl font-semibold">Rincian barang</h2>
-              <Badge tone="neutral">{data.items.length} jenis</Badge>
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="card flex min-w-0 flex-col p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="display text-xl font-semibold">Rincian barang</h2>
+            <Badge tone="neutral">{data.items.length} jenis</Badge>
+          </div>
+          <div className="mt-4 mb-4">
+            <ItemRows items={data.items} />
+          </div>
+          <div className="mt-auto ml-auto w-full max-w-sm space-y-1.5 border-t border-[var(--color-line)] pt-3 text-sm">
+            <div className="flex justify-between gap-3">
+              <span className="text-[var(--color-mute)]">Subtotal barang</span>
+              <span className="tnum">{rupiah(subtotal(data.items))}</span>
             </div>
-            <div className="mt-4">
-              <ItemRows items={data.items} />
+            <div className="flex justify-between gap-3">
+              <span className="text-[var(--color-mute)]">Ongkir</span>
+              <span className="tnum">{rupiah(data.ongkir)}</span>
             </div>
-            <div className="mt-4 ml-auto max-w-sm space-y-1.5 border-t border-[var(--color-line)] pt-3 text-sm">
+            {data.kode_unik !== null ? (
               <div className="flex justify-between gap-3">
-                <span className="text-[var(--color-mute)]">Subtotal barang</span>
-                <span className="tnum">{rupiah(subtotal(data.items))}</span>
+                <span className="text-[var(--color-mute)]">Kode unik</span>
+                <span className="tnum">{rupiah(data.kode_unik)}</span>
               </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-[var(--color-mute)]">Ongkir</span>
-                <span className="tnum">{rupiah(data.ongkir)}</span>
-              </div>
-              {data.kode_unik !== null ? (
-                <div className="flex justify-between gap-3">
-                  <span className="text-[var(--color-mute)]">Kode unik</span>
-                  <span className="tnum">{qtyFmt(data.kode_unik)}</span>
-                </div>
-              ) : null}
-              <div className="flex justify-between gap-3 border-t border-[var(--color-line)] pt-2 text-base font-semibold">
-                <span>Total order</span>
-                <span className="tnum">{rupiah(data.total)}</span>
-              </div>
+            ) : null}
+            <div className="flex justify-between gap-3 border-t border-[var(--color-line)] pt-2 text-base font-semibold">
+              <span>{data.kode_unik !== null ? 'Total bayar' : 'Total'}</span>
+              <span className="tnum">{rupiah(data.total + (data.kode_unik ?? 0))}</span>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <section className="card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="display text-xl font-semibold">Pembayaran</h2>
-              <PaymentBadge payment={payment} />
+        <section className="card p-5">
+          <h2 className="display text-xl font-semibold">Pelanggan</h2>
+          <div className="mt-3 flex items-start gap-3">
+            <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-[var(--color-line2)] bg-[var(--color-panel2)] text-sm font-semibold">
+              {data.customer?.nama ? inisial(data.customer.nama) : <UserIcon size={18} aria-hidden="true" />}
             </div>
-            {payment ? (
-              <>
-                <dl className="mt-4 grid gap-4 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <Bidang label="Nominal tagihan">{rupiah(payment.nominal)}</Bidang>
-                  <Bidang label="Nominal masuk">
-                    {payment.nominal_masuk !== null ? rupiah(payment.nominal_masuk) : '-'}
-                  </Bidang>
-                  <Bidang label="Status">
-                    <PaymentBadge payment={payment} />
-                  </Bidang>
-                  <Bidang label="Referensi mutasi">{payment.ref_mutasi || '-'}</Bidang>
-                  <Bidang label="Link kedaluwarsa">
-                    {payment.link_kedaluwarsa ? tanggalJam(payment.link_kedaluwarsa) : '-'}
-                  </Bidang>
-                  <Bidang label="Percobaan link">{payment.link_percobaan}</Bidang>
-                  <Bidang label="Diverifikasi oleh">
-                    {payment.diverifikasi_oleh !== null ? `Pengguna #${payment.diverifikasi_oleh}` : '-'}
-                  </Bidang>
-                  <Bidang label="Lunas pada">
-                    {payment.lunas_pada ? tanggalJam(payment.lunas_pada) : '-'}
-                  </Bidang>
-                  <Bidang label="Refund pada">
-                    {payment.refund_pada ? tanggalJam(payment.refund_pada) : '-'}
-                  </Bidang>
+            <div className="min-w-0">
+              <div className="display text-lg font-semibold">{nama}</div>
+              <div className="mt-1 text-xs text-[var(--color-mute)]">
+                {data.customer?.id ? `Pelanggan #${data.customer.id}` : 'Tanpa data pelanggan'}
+              </div>
+            </div>
+          </div>
+          <dl className="mt-4 grid gap-3">
+            <Bidang label="WhatsApp">
+              {wa ? (
+                <a
+                  href={waLink(wa)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[var(--color-sky)] hover:underline"
+                >
+                  <MessageCircle size={14} aria-hidden="true" /> {waTampil(wa)}
+                </a>
+              ) : (
+                '-'
+              )}
+            </Bidang>
+            <Bidang label="Alamat pesanan">
+              <span className="inline-flex items-start gap-1.5">
+                <MapPin size={14} className="mt-0.5 shrink-0 text-[var(--color-mute)]" aria-hidden="true" />
+                <span>{data.alamat || '-'}</span>
+              </span>
+            </Bidang>
+          </dl>
+        </section>
+
+        <section className="card min-w-0 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="display text-xl font-semibold">Pembayaran</h2>
+            <PaymentBadge payment={payment} />
+          </div>
+          {payment ? (
+            <>
+              <div className="mt-4 grid gap-5 sm:grid-cols-[minmax(0,1fr)_240px]">
+                <dl className="grid content-start gap-4 sm:grid-cols-2">
+                  <Bidang label="Tagihan">{rupiah(payment.nominal)}</Bidang>
+                  {payment.nominal_masuk !== null ? (
+                    <Bidang label="Uang masuk">{rupiah(payment.nominal_masuk)}</Bidang>
+                  ) : null}
+                  {payment.ref_mutasi ? <Bidang label="Referensi mutasi">{payment.ref_mutasi}</Bidang> : null}
+                  {payment.lunas_pada ? <Bidang label="Lunas">{tanggalJam(payment.lunas_pada)}</Bidang> : null}
+                  {payment.refund_pada ? <Bidang label="Refund">{tanggalJam(payment.refund_pada)}</Bidang> : null}
+                  {!payment.lunas_pada && payment.link_kedaluwarsa ? (
+                    <Bidang label="Link bayar berlaku sampai">{tanggalJam(payment.link_kedaluwarsa)}</Bidang>
+                  ) : null}
+                  {data.perlu_cek_mutasi ? (
+                    <Bidang label="Mutasi">
+                      <Badge tone="amber">Perlu dicek</Badge>
+                    </Bidang>
+                  ) : null}
+                  {payment.catatan ? (
+                    <div className="sm:col-span-2">
+                      <Bidang label="Catatan">{payment.catatan}</Bidang>
+                    </div>
+                  ) : null}
                 </dl>
-                <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_280px]">
-                  <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4">
-                    <div className="text-xs text-[var(--color-mute)]">Catatan pembayaran</div>
-                    <div className="mt-1 text-sm break-words">{payment.catatan || '-'}</div>
+                {payment.bukti_path ? (
+                  <FileImage
+                    path={payment.bukti_path}
+                    alt={`Bukti pembayaran order #${data.id}`}
+                    className="h-48 w-full rounded-xl border border-[var(--color-line)] object-cover"
+                  />
+                ) : (
+                  <div className="grid h-48 place-items-center rounded-xl border border-dashed border-[var(--color-line2)] px-3 text-center text-xs text-[var(--color-mute)]">
+                    Belum ada bukti pembayaran.
                   </div>
-                  <div>
-                    {payment.bukti_path ? (
-                      <FileImage
-                        path={payment.bukti_path}
-                        alt={`Bukti pembayaran order #${data.id}`}
-                        className="h-48 w-full rounded-xl border border-[var(--color-line)] object-cover"
-                      />
-                    ) : (
-                      <div className="grid h-40 place-items-center rounded-xl border border-dashed border-[var(--color-line2)] px-3 text-center text-xs text-[var(--color-mute)]">
-                        Belum ada bukti pembayaran.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="mt-3 text-sm text-[var(--color-mute)]">
+              Order ini belum memiliki tagihan pembayaran transfer.
+            </p>
+          )}
+        </section>
+
+        <section className="card p-5">
+          <h2 className="display text-xl font-semibold">Waktu</h2>
+          <dl className="mt-4 grid grid-cols-2 gap-4">
+            <Bidang label="Metode bayar">{METODE[data.metode_bayar]}</Bidang>
+            <Bidang label="Pengambilan">{PENGAMBILAN[data.pengambilan]}</Bidang>
+            <Bidang label="Dibuat">{tanggalJam(data.created_at)}</Bidang>
+            {data.disetujui_pada ? <Bidang label="Disetujui">{tanggalJam(data.disetujui_pada)}</Bidang> : null}
+            {data.siap_pada ? <Bidang label="Siap">{tanggalJam(data.siap_pada)}</Bidang> : null}
+            {data.selesai_pada ? <Bidang label="Selesai">{tanggalJam(data.selesai_pada)}</Bidang> : null}
+            {data.batas_waktu ? (
+              <Bidang label="Batas waktu">
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <Clock size={14} aria-hidden="true" />
+                  <span>{tanggalJam(data.batas_waktu)}</span>
+                  <span className={batas && batas.detik <= 0 ? 'text-[var(--color-coral)]' : 'text-[var(--color-amber)]'}>
+                    {batas && batas.detik <= 0 ? 'kedaluwarsa' : batas?.teks}
+                  </span>
+                </span>
+              </Bidang>
+            ) : null}
+            {data.alasan_batal ? <Bidang label="Alasan batal">{data.alasan_batal}</Bidang> : null}
+          </dl>
+        </section>
+      </div>
+
+      <div className="mt-5 space-y-5">
+        {data.bon !== null || data.metode_bayar === 'bon' ? (
+          <section className="card p-5">
+            <h2 className="display text-xl font-semibold">Ringkasan bon</h2>
+            {data.bon ? (
+              <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+                <Bidang label="Limit bon">{rupiah(data.bon.limit_bon)}</Bidang>
+                <Bidang label="Tunggakan">{rupiah(data.bon.tunggakan)}</Bidang>
+                <Bidang label="Lewat jatuh tempo">{rupiah(data.bon.lewat_jatuh_tempo)}</Bidang>
+              </dl>
             ) : (
               <p className="mt-3 text-sm text-[var(--color-mute)]">
-                Order ini belum memiliki tagihan pembayaran transfer.
+                Ringkasan bon pelanggan belum tersedia.
               </p>
             )}
           </section>
+        ) : null}
 
-          <section className="card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="display text-xl font-semibold">Pengiriman</h2>
-              <Badge tone="neutral">{data.pengiriman.length} catatan</Badge>
-            </div>
-            {data.pengiriman.length === 0 ? (
-              <p className="mt-3 text-sm text-[var(--color-mute)]">Belum ada catatan pengiriman.</p>
-            ) : (
-              <div className="mt-4 space-y-4">
-                {data.pengiriman.map((delivery) => {
-                  const supirNama = petaSupir.get(delivery.supir_id)
-                  const eta = formatEta(delivery)
-                  return (
-                    <article
-                      key={delivery.id}
-                      className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold">Pengiriman #{delivery.id}</span>
-                          <DeliveryBadge delivery={delivery} />
-                          {delivery.replacement_id ? (
-                            <Badge tone="violet">Pengganti #{delivery.replacement_id}</Badge>
-                          ) : null}
-                        </div>
-                        <span className="text-xs text-[var(--color-mute)]">
-                          Jadwal {tanggalJam(delivery.jadwal)}
-                        </span>
+        <section className="card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="display text-xl font-semibold">Pengiriman</h2>
+            <Badge tone="neutral">{data.pengiriman.length} catatan</Badge>
+          </div>
+          {data.pengiriman.length === 0 ? (
+            <p className="mt-3 text-sm text-[var(--color-mute)]">Belum ada catatan pengiriman.</p>
+          ) : (
+            <div className="mt-4 space-y-4">
+              {data.pengiriman.map((delivery) => {
+                const supirNama = petaSupir.get(delivery.supir_id)
+                const eta = formatEta(delivery)
+                return (
+                  <article
+                    key={delivery.id}
+                    className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold">Pengiriman #{delivery.id}</span>
+                        <DeliveryBadge delivery={delivery} />
+                        {delivery.replacement_id ? (
+                          <Badge tone="violet">Pengganti #{delivery.replacement_id}</Badge>
+                        ) : null}
                       </div>
-                      <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        <Bidang label="Supir">
-                          {supirNama ? `${supirNama}, ID ${delivery.supir_id}` : `ID ${delivery.supir_id}`}
-                        </Bidang>
-                        <Bidang label="ETA">{eta ?? '-'}</Bidang>
-                        <Bidang label="Status">
-                          <DeliveryBadge delivery={delivery} />
-                        </Bidang>
-                        {delivery.tiba_dari ? (
-                          <Bidang label="Perkiraan tiba dari">{tanggalJam(delivery.tiba_dari)}</Bidang>
-                        ) : null}
-                        {delivery.tiba_sampai ? (
-                          <Bidang label="Perkiraan tiba sampai">{tanggalJam(delivery.tiba_sampai)}</Bidang>
-                        ) : null}
-                      </dl>
-                      {delivery.catatan_gagal ? (
-                        <div className="mt-4">
-                          <Alert message={`Catatan gagal kirim: ${delivery.catatan_gagal}`} ok={false} />
-                        </div>
-                      ) : null}
+                    </div>
+                    {delivery.catatan_gagal ? (
                       <div className="mt-4">
-                        {delivery.foto_path ? (
-                          <FileImage
-                            path={delivery.foto_path}
-                            alt={`Bukti kirim pengiriman #${delivery.id}`}
-                            className="h-56 w-full rounded-xl border border-[var(--color-line)] object-cover"
-                          />
-                        ) : (
-                          <div className="grid h-32 place-items-center rounded-xl border border-dashed border-[var(--color-line2)] px-3 text-center text-xs text-[var(--color-mute)]">
-                            Tidak ada foto pengiriman.
-                          </div>
-                        )}
+                        <Alert message={`Catatan gagal kirim: ${delivery.catatan_gagal}`} ok={false} />
                       </div>
-                    </article>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-
-          <section className="card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="display flex items-center gap-2 text-xl font-semibold">
-                <History size={18} aria-hidden="true" /> Riwayat
-              </h2>
-              <Badge tone="neutral">{data.riwayat.length} catatan</Badge>
+                    ) : null}
+                    <div className="mt-4 grid gap-5 sm:grid-cols-[minmax(0,1fr)_240px]">
+                      <dl className="grid content-start gap-4 sm:grid-cols-2">
+                        <Bidang label="Supir">{supirNama ?? `Supir #${delivery.supir_id}`}</Bidang>
+                        <Bidang label="Jadwal">{tanggalJam(delivery.jadwal)}</Bidang>
+                        {eta ? <Bidang label="Perkiraan tiba">{eta}</Bidang> : null}
+                      </dl>
+                      {delivery.foto_path ? (
+                        <FileImage
+                          path={delivery.foto_path}
+                          alt={`Bukti kirim pengiriman #${delivery.id}`}
+                          className="h-48 w-full rounded-xl border border-[var(--color-line)] object-cover"
+                        />
+                      ) : (
+                        <div className="grid h-48 place-items-center rounded-xl border border-dashed border-[var(--color-line2)] px-3 text-center text-xs text-[var(--color-mute)]">
+                          Belum ada foto pengiriman.
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                )
+              })}
             </div>
-            {data.riwayat.length === 0 ? (
-              <p className="mt-3 text-sm text-[var(--color-mute)]">Belum ada riwayat perubahan.</p>
-            ) : (
-              <ol className="mt-4 space-y-5">
-                {data.riwayat.map((item, index) => (
-                  <li
-                    key={`${item.created_at}-${item.aksi}-${index}`}
-                    className="relative border-l border-[var(--color-line2)] pl-4"
-                  >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <div className="font-medium text-[var(--color-ink)]">{formatAksi(item.aksi)}</div>
-                      <div className="text-xs text-[var(--color-mute)]">
-                        {tanggalJam(item.created_at)}, {formatAktor(item.aktor)}
+          )}
+        </section>
+
+        <section className="card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="display flex items-center gap-2 text-xl font-semibold">
+              <History size={18} aria-hidden="true" /> Riwayat
+            </h2>
+            <Badge tone="neutral">{data.riwayat.length} catatan</Badge>
+          </div>
+          {data.riwayat.length === 0 ? (
+            <p className="mt-3 text-sm text-[var(--color-mute)]">Belum ada riwayat perubahan.</p>
+          ) : (
+            <ol className="mt-4 space-y-5">
+              {data.riwayat.map((item, index) => (
+                <li
+                  key={`${item.created_at}-${item.aksi}-${index}`}
+                  className="relative border-l border-[var(--color-line2)] pl-4"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="font-medium text-[var(--color-ink)]">{formatAksi(item.aksi)}</div>
+                    <div className="text-xs text-[var(--color-mute)]">
+                      {tanggalJam(item.created_at)},{' '}
+                      {petaSupir.get(Number(item.aktor.replace('user:', ''))) ?? formatAktor(item.aktor)}
+                    </div>
+                  </div>
+                  <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                    {daftarPerubahan(item.sebelum, item.sesudah).map((ubah) => (
+                      <div key={ubah.label} className="flex min-w-0 gap-1.5">
+                        <dt className="shrink-0 text-[var(--color-mute)]">{ubah.label}</dt>
+                        <dd className="tnum min-w-0 break-words">{ubah.nilai}</dd>
                       </div>
-                    </div>
-                    <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
-                      <AuditPanel label="Sebelum" value={item.sebelum} />
-                      <AuditPanel label="Sesudah" value={item.sesudah} />
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        </div>
-
-        <aside className="space-y-5">
-          <section className="card p-5">
-            <div className="eyebrow">Pelanggan</div>
-            <div className="mt-3 flex items-start gap-3">
-              <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-[var(--color-line2)] bg-[var(--color-panel2)] text-sm font-semibold">
-                {data.customer?.nama ? inisial(data.customer.nama) : <UserIcon size={18} aria-hidden="true" />}
-              </div>
-              <div className="min-w-0">
-                <div className="display text-lg font-semibold">{nama}</div>
-                <div className="mt-1 text-xs text-[var(--color-mute)]">
-                  {data.customer?.id ? `Pelanggan #${data.customer.id}` : 'Tanpa data pelanggan'}
-                </div>
-              </div>
-            </div>
-            <dl className="mt-4 grid gap-3">
-              <Bidang label="WhatsApp">
-                {wa ? (
-                  <a
-                    href={waLink(wa)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[var(--color-sky)] hover:underline"
-                  >
-                    <MessageCircle size={14} aria-hidden="true" /> {waTampil(wa)}
-                  </a>
-                ) : (
-                  '-'
-                )}
-              </Bidang>
-              <Bidang label="Alamat pesanan">
-                <span className="inline-flex items-start gap-1.5">
-                  <MapPin size={14} className="mt-0.5 shrink-0 text-[var(--color-mute)]" aria-hidden="true" />
-                  <span>{data.alamat || '-'}</span>
-                </span>
-              </Bidang>
-              <Bidang label="Sumber">
-                <Badge tone={data.sumber === 'kasir' ? 'lime' : 'sky'}>
-                  {data.sumber === 'kasir' ? 'Kasir' : 'WhatsApp'}
-                </Badge>
-              </Bidang>
-            </dl>
-          </section>
-
-          <section className="card p-5">
-            <div className="eyebrow">Waktu & status</div>
-            <dl className="mt-4 grid gap-3">
-              <Bidang label="Status pesanan">
-                <OrderStatusBadge order={data} />
-              </Bidang>
-              <Bidang label="Metode bayar">{METODE[data.metode_bayar]}</Bidang>
-              <Bidang label="Pengambilan">{PENGAMBILAN[data.pengambilan]}</Bidang>
-              <Bidang label="Dibuat">{tanggalJam(data.created_at)}</Bidang>
-              <Bidang label="Disetujui">
-                {data.disetujui_pada ? tanggalJam(data.disetujui_pada) : '-'}
-              </Bidang>
-              <Bidang label="Siap">
-                {data.siap_pada ? tanggalJam(data.siap_pada) : '-'}
-              </Bidang>
-              <Bidang label="Selesai">
-                {data.selesai_pada ? tanggalJam(data.selesai_pada) : '-'}
-              </Bidang>
-              <Bidang label="Batas waktu">
-                {data.batas_waktu ? (
-                  <span className="inline-flex flex-wrap items-center gap-2">
-                    <Clock size={14} aria-hidden="true" />
-                    <span>{tanggalJam(data.batas_waktu)}</span>
-                    <span className={batas && batas.detik <= 0 ? 'text-[var(--color-coral)]' : 'text-[var(--color-amber)]'}>
-                      {batas && batas.detik <= 0 ? 'kedaluwarsa' : batas?.teks}
-                    </span>
-                  </span>
-                ) : (
-                  '-'
-                )}
-              </Bidang>
-              {data.alasan_batal ? <Bidang label="Alasan batal">{data.alasan_batal}</Bidang> : null}
-            </dl>
-          </section>
-
-          {data.bon !== null || data.metode_bayar === 'bon' ? (
-            <section className="card p-5">
-              <div className="eyebrow">Ringkasan bon</div>
-              {data.bon ? (
-                <dl className="mt-4 grid gap-3">
-                  <Bidang label="Limit bon">{rupiah(data.bon.limit_bon)}</Bidang>
-                  <Bidang label="Tunggakan">{rupiah(data.bon.tunggakan)}</Bidang>
-                  <Bidang label="Lewat jatuh tempo">{rupiah(data.bon.lewat_jatuh_tempo)}</Bidang>
-                </dl>
-              ) : (
-                <p className="mt-3 text-sm text-[var(--color-mute)]">
-                  Ringkasan bon pelanggan belum tersedia.
-                </p>
-              )}
-            </section>
-          ) : null}
-
-          <section className="card p-5">
-            <div className="eyebrow">Informasi</div>
-            <dl className="mt-4 grid gap-3">
-              <Bidang label="ID order">
-                <span className="tnum">#{data.id}</span>
-              </Bidang>
-              <Bidang label="Kode unik">
-                <span className="tnum">{data.kode_unik !== null ? qtyFmt(data.kode_unik) : '-'}</span>
-              </Bidang>
-              <Bidang label="Perlu cek mutasi">
-                {data.perlu_cek_mutasi ? (
-                  <Badge tone="amber">
-                    <AlertTriangle size={11} aria-hidden="true" /> Ya
-                  </Badge>
-                ) : (
-                  'Tidak'
-                )}
-              </Bidang>
-            </dl>
-          </section>
-        </aside>
+                    ))}
+                  </dl>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
       </div>
 
       <Modal

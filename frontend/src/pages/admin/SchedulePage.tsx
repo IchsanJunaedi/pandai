@@ -3,20 +3,12 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
-  ArrowUpRight,
   CalendarClock,
-  CalendarDays,
-  Clock,
   Loader2,
   MapPin,
-  Package,
   RefreshCw,
   RotateCcw,
   Search,
-  Timer,
-  Truck,
-  UserRound,
-  Users,
   X,
 } from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
@@ -31,8 +23,8 @@ import {
   jam,
   keIsoLokal,
   qtyFmt,
-  tanggalJam,
   tanggalLengkap,
+  waTampil,
 } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
@@ -43,10 +35,9 @@ import type {
   OrderDetail,
   OrderItem,
   Penggantian,
-  Tone,
   User,
 } from '../../lib/types'
-import { DeliveryBadge, OrderStatusBadge } from './shared'
+import { DeliveryBadge } from './shared'
 import { Pilih } from '../../components/Pilih'
 
 type FilterTanggal = 'semua' | 'hari_ini' | 'besok' | 'tanggal'
@@ -92,17 +83,11 @@ const DAFTAR_STATUS: DeliveryStatus[] = [
 ]
 
 const OPSI_TANGGAL: { key: FilterTanggal; label: string }[] = [
-  { key: 'semua', label: 'Semua' },
+  { key: 'semua', label: 'Semua tanggal' },
   { key: 'hari_ini', label: 'Hari ini' },
   { key: 'besok', label: 'Besok' },
-  { key: 'tanggal', label: 'Custom' },
+  { key: 'tanggal', label: 'Pilih tanggal' },
 ]
-
-const STATUS_PENGGANTIAN: Record<Penggantian['status'], { label: string; tone: Tone }> = {
-  diproses: { label: 'Diproses', tone: 'sky' },
-  selesai: { label: 'Selesai', tone: 'lime' },
-  batal: { label: 'Batal', tone: 'coral' },
-}
 
 function deliveryTerakhir(daftar: Delivery[]): Delivery | null {
   if (daftar.length === 0) return null
@@ -113,7 +98,7 @@ function namaPelanggan(detail: OrderDetail | undefined): string | null {
   const customer = detail?.customer
   if (!customer) return null
   const nama = customer.nama?.trim()
-  return nama || customer.nomor_wa || `Pelanggan #${customer.id}`
+  return nama || (customer.nomor_wa ? waTampil(customer.nomor_wa) : '') || `Pelanggan #${customer.id}`
 }
 
 function formatEta(delivery: Delivery): string | null {
@@ -230,7 +215,7 @@ function KartuJadwal({
   const gagal = delivery?.status === 'gagal'
   const supirNama = delivery ? (namaSupir.get(delivery.supir_id) ?? `Supir #${delivery.supir_id}`) : null
   const eta = delivery ? formatEta(delivery) : null
-  const metaGanti = item.status_penggantian ? STATUS_PENGGANTIAN[item.status_penggantian] : null
+  const batal = item.status_penggantian === 'batal'
   const tautanSumber =
     item.sumber === 'penggantian'
       ? `/admin/penggantian?order_id=${item.order_id}`
@@ -241,163 +226,64 @@ function KartuJadwal({
       : `Order #${item.order_id}`
 
   return (
-    <article className="card flex flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge tone={item.sumber === 'penggantian' ? 'violet' : 'sky'}>
-              {item.sumber === 'penggantian' ? 'Penggantian' : 'Order'}
-            </Badge>
-            <Link
-              to={tautanSumber}
-              className="mono inline-flex items-center gap-1 text-sm font-semibold transition-colors hover:text-[var(--color-lime)]"
-            >
-              {labelSumber} <ArrowUpRight size={13} />
-            </Link>
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {delivery ? (
-              <DeliveryBadge delivery={delivery} />
-            ) : (
-              <Badge tone="amber">Belum dijadwalkan</Badge>
-            )}
-            {item.status_order ? <OrderStatusBadge order={{ status: item.status_order }} /> : null}
-            {metaGanti ? <Badge tone={metaGanti.tone}>{metaGanti.label}</Badge> : null}
-          </div>
+    <article className="card grid gap-x-6 gap-y-4 p-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_160px]">
+      <div className="min-w-0 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={tautanSumber} className="text-base font-semibold hover:text-[var(--color-lime)]">
+            {labelSumber}
+          </Link>
+          {delivery ? <DeliveryBadge delivery={delivery} /> : <Badge tone="amber">Belum dijadwalkan</Badge>}
+          {batal ? <Badge tone="coral">Penggantian batal</Badge> : null}
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--color-mute)]">
-          <Clock size={13} className="text-[var(--color-lime)]" aria-hidden="true" />
-          {item.jadwal ? tanggalJam(item.jadwal) : 'Belum ada jadwal'}
-        </span>
-      </div>
-
-      <div className="space-y-2.5 text-sm">
-        <div className="flex items-start gap-2">
-          <UserRound size={15} className="mt-0.5 shrink-0 text-[var(--color-dim)]" />
-          <div className="min-w-0">
-            <div className="font-medium">{item.nama_customer || 'Tanpa nama pelanggan'}</div>
-            <div className="mt-0.5 flex items-start gap-1.5 text-xs leading-relaxed text-[var(--color-mute)]">
-              <MapPin size={12} className="mt-0.5 shrink-0" />
-              <span className="break-words">{item.alamat || 'Alamat belum diisi'}</span>
-            </div>
-          </div>
-        </div>
-
+        <div className="mt-2 font-medium">{item.nama_customer || 'Tanpa nama pelanggan'}</div>
+        <p className="mt-0.5 leading-relaxed break-words text-[var(--color-mute)]">
+          {item.alamat || 'Alamat belum diisi'}
+        </p>
         {item.sumber === 'penggantian' && item.alasan ? (
-          <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2 text-xs leading-relaxed text-[var(--color-mute)]">
-            <span className="font-medium text-[var(--color-ink)]">Alasan penggantian:</span> {item.alasan}
-          </div>
+          <p className="mt-2 break-words text-[var(--color-mute)]">Alasan: {item.alasan}</p>
         ) : null}
-
-        <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[var(--color-mute)]">
-            <Package size={14} className="text-[var(--color-lime)]" aria-hidden="true" /> {item.items.length}{' '}
-            jenis barang
-          </div>
-          {item.items.length === 0 ? (
-            <div className="text-xs text-[var(--color-dim)]">Tidak ada daftar barang.</div>
-          ) : (
-            <ul className="scroll-thin max-h-36 space-y-1 overflow-y-auto pr-1 text-xs">
-              {item.items.map((barang, index) => (
-                <li
-                  key={`${barang.product_id}-${index}`}
-                  className="flex items-start justify-between gap-3"
-                >
-                  <span className="min-w-0 break-words text-[var(--color-ink)]">
-                    {barang.nama}
-                    {barang.merek ? (
-                      <span className="text-[var(--color-mute)]">, {barang.merek}</span>
-                    ) : null}
-                  </span>
-                  <span className="tnum shrink-0 text-[var(--color-mute)]">
-                    {qtyFmt(barang.jumlah)} {barang.satuan}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="grid gap-2 text-xs sm:grid-cols-2">
-          <div className="flex items-start gap-2 rounded-xl border border-[var(--color-line)] px-3 py-2">
-            <Truck
-              size={14}
-              className={cn(
-                'mt-0.5 shrink-0',
-                supirNama ? 'text-[var(--color-positive)]' : 'text-[var(--color-amber)]',
-              )}
-            />
-            <div className="min-w-0">
-              <div className="text-[10px] font-semibold text-[var(--color-dim)]">
-                Supir
-              </div>
-              <div
-                className={cn(
-                  'mt-0.5 font-medium',
-                  supirNama ? 'text-[var(--color-ink)]' : 'text-[var(--color-amber)]',
-                )}
-              >
-                {supirNama ?? 'Belum ditugaskan'}
-              </div>
-            </div>
-          </div>
-          <div className="flex items-start gap-2 rounded-xl border border-[var(--color-line)] px-3 py-2">
-            <Timer size={14} className="mt-0.5 shrink-0 text-[var(--color-dim)]" />
-            <div className="min-w-0">
-              <div className="text-[10px] font-semibold text-[var(--color-dim)]">
-                ETA
-              </div>
-              <div className="tnum mt-0.5 font-medium text-[var(--color-ink)]">
-                {eta ?? '—'}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {delivery?.catatan_gagal ? (
-          <div className="flex items-start gap-2 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] px-3 py-2 text-xs leading-relaxed text-[var(--color-coral)]">
-            <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-            <span>
-              <span className="font-semibold">Catatan gagal:</span> {delivery.catatan_gagal}
-            </span>
-          </div>
-        ) : gagal ? (
-          <div className="flex items-start gap-2 rounded-xl border border-[rgba(255,123,123,.24)] bg-[rgba(255,123,123,.08)] px-3 py-2 text-xs leading-relaxed text-[var(--color-coral)]">
-            <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-            <span>Gagal kirim tanpa catatan.</span>
-          </div>
-        ) : null}
-
-        {delivery?.foto_path ? (
-          <div>
-            <div className="mb-1.5 text-[10px] font-semibold text-[var(--color-dim)]">
-              Foto bukti kirim
-            </div>
-            <FileImage
-              path={delivery.foto_path}
-              alt={
-                item.sumber === 'penggantian'
-                  ? `Foto bukti kirim penggantian #${item.replacement_id}`
-                  : `Foto bukti kirim order #${item.order_id}`
-              }
-              className="max-h-72 w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] object-contain"
-            />
-          </div>
+        {gagal ? (
+          <p className="mt-2 break-words text-[var(--color-coral)]">
+            {delivery?.catatan_gagal ? `Gagal: ${delivery.catatan_gagal}` : 'Gagal kirim tanpa catatan.'}
+          </p>
         ) : null}
       </div>
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-line)] pt-3">
-        <Link to={tautanSumber} className="btn btn-ghost btn-sm -ml-2">
-          {item.sumber === 'penggantian' ? 'Lihat penggantian' : 'Lihat transaksi'}{' '}
-          <ArrowUpRight size={14} />
-        </Link>
+      <div className="min-w-0 text-sm">
+        {delivery ? (
+          <p className="font-medium">
+            {supirNama}
+            {item.jadwal ? <span className="tnum">, jam {jam(item.jadwal)}</span> : null}
+          </p>
+        ) : null}
+        {eta ? <p className="tnum mt-0.5 text-[var(--color-mute)]">Perkiraan tiba {eta}</p> : null}
+        <ul className={cn('scroll-thin max-h-36 space-y-1 overflow-y-auto', delivery && 'mt-2')}>
+          {item.items.map((barang, index) => (
+            <li key={`${barang.product_id}-${index}`} className="break-words text-[var(--color-mute)]">
+              <span className="tnum text-[var(--color-ink)]">
+                {qtyFmt(barang.jumlah)} {barang.satuan}
+              </span>{' '}
+              {barang.nama}
+              {barang.merek ? `, ${barang.merek}` : ''}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {delivery?.foto_path ? (
+          <FileImage
+            path={delivery.foto_path}
+            alt={`Foto bukti kirim ${labelSumber}`}
+            className="h-28 w-full rounded-xl border border-[var(--color-line)] object-cover"
+          />
+        ) : null}
         {item.bisaDijadwalkan ? (
           <button
             type="button"
-            className={cn('btn btn-sm', gagal ? 'btn-primary' : 'btn-outline')}
+            className={cn('btn btn-sm justify-center', gagal || !delivery ? 'btn-primary' : 'btn-outline')}
             onClick={() => onJadwal(item)}
           >
-            {gagal ? <RotateCcw size={14} /> : <CalendarDays size={14} />}
             {gagal ? 'Jadwalkan ulang' : delivery ? 'Ubah jadwal' : 'Atur jadwal'}
           </button>
         ) : null}
@@ -466,21 +352,11 @@ export default function SchedulePage() {
 
   const belumDijadwalkan = useMemo(() => items.filter((item) => !item.delivery).length, [items])
 
-  const bebanSupir = useMemo(() => {
-    return opsiSupir.map((s) => {
-      const milik = items.filter((item) => item.delivery?.supir_id === s.id)
-      const dijadwalkan = milik.filter((item) => item.delivery?.status === 'dijadwalkan').length
-      const dikirim = milik.filter((item) => item.delivery?.status === 'dikirim').length
-      const buktiMasuk = milik.filter((item) => item.delivery?.status === 'bukti_masuk').length
-      const aktif = dijadwalkan + dikirim + buktiMasuk
-      const selesai = milik.filter((item) => item.delivery?.status === 'diterima').length
-      const gagal = milik.filter((item) => item.delivery?.status === 'gagal').length
-      const hariIni = milik.filter((item) =>
-        item.jadwal ? hariKey(item.jadwal) === hariIniKey : false,
-      ).length
-      return { id: s.id, nama: s.nama, aktif, dijadwalkan, dikirim, buktiMasuk, selesai, gagal, hariIni }
-    })
-  }, [opsiSupir, items, hariIniKey])
+  const aktifSupir = (id: number) =>
+    items.filter(
+      (item) =>
+        item.delivery?.supir_id === id && ['dijadwalkan', 'dikirim', 'bukti_masuk'].includes(item.delivery.status),
+    ).length
 
   const jadwalTersaring = useMemo(() => {
     const kueri = cari.trim().toLowerCase()
@@ -547,7 +423,17 @@ export default function SchedulePage() {
         })
       }
     }
-    return [...map.values()]
+    // Yang perlu dikerjakan di atas, riwayat yang sudah beres di bawah (terbaru dulu).
+    const urutan = (g: GrupJadwal) => {
+      if (g.key === 'tanpa-jadwal') return 0
+      if (g.key >= hariIniKey) return 2
+      return g.items.some((i) => i.delivery && !['diterima', 'batal'].includes(i.delivery.status)) ? 1 : 3
+    }
+    return [...map.values()].sort((a, b) => {
+      const beda = urutan(a) - urutan(b)
+      if (beda !== 0) return beda
+      return urutan(a) === 3 ? b.key.localeCompare(a.key) : a.key.localeCompare(b.key)
+    })
   }, [jadwalTersaring, hariIniKey, besokKey])
 
   const adaFilter =
@@ -711,40 +597,9 @@ export default function SchedulePage() {
         </div>
       ) : (
         <>
-
-          {bebanSupir.length > 0 ? (
-            <section className="card mb-5 p-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-dim)]">
-                <Users size={15} /> Beban aktif supir
-              </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {bebanSupir.map((s) => (
-                  <div
-                    key={s.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">{s.nama}</div>
-                      <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                        {s.hariIni} jadwal hari ini, {s.selesai} diterima
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-[var(--color-dim)]">
-                        {s.dijadwalkan} dijadwalkan, {s.dikirim} dikirim, {s.buktiMasuk} bukti masuk
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-                      {s.gagal > 0 ? <Badge tone="coral">{s.gagal} gagal</Badge> : null}
-                      <Badge tone={s.aktif > 0 ? 'sky' : 'neutral'}>{s.aktif} aktif</Badge>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
-
           <section className="card mb-5 p-4">
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_240px]">
-              <div>
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_170px_200px_200px]">
+              <div className="sm:col-span-3 lg:col-span-1">
                 <label htmlFor="jadwal-cari" className="sr-only">
                   Cari jadwal pengiriman
                 </label>
@@ -758,7 +613,7 @@ export default function SchedulePage() {
                     className="input pr-10 pl-10"
                     value={cari}
                     onChange={(e) => setCari(e.target.value)}
-                    placeholder="Cari ID order, nama pelanggan, atau alamat"
+                    placeholder="Cari order, pelanggan, atau alamat"
                   />
                   {cari ? (
                     <button
@@ -772,6 +627,32 @@ export default function SchedulePage() {
                   ) : null}
                 </div>
               </div>
+              <Pilih
+                id="jadwal-hari-filter"
+                aria-label="Filter tanggal"
+                value={filterTanggal}
+                onChange={(e) => pilihTanggal(e.target.value as FilterTanggal)}
+              >
+                {OPSI_TANGGAL.map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.label}
+                  </option>
+                ))}
+              </Pilih>
+              <Pilih
+                id="jadwal-status-filter"
+                aria-label="Filter status"
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value as FilterStatus)}
+              >
+                <option value="semua">Semua status</option>
+                <option value="belum">{`Belum dijadwalkan (${belumDijadwalkan})`}</option>
+                {DAFTAR_STATUS.map((status) => (
+                  <option key={status} value={status}>
+                    {`${DELIVERY_STATUS[status].label} (${jumlahStatus[status]})`}
+                  </option>
+                ))}
+              </Pilih>
               <div>
                 <label htmlFor="jadwal-supir-filter" className="sr-only">
                   Filter supir
@@ -785,89 +666,32 @@ export default function SchedulePage() {
                   <option value="belum">Belum ditugaskan</option>
                   {opsiSupir.map((s) => (
                     <option key={s.id} value={String(s.id)}>
-                      {s.nama}
+                      {`${s.nama} (${aktifSupir(s.id)} aktif)`}
                     </option>
                   ))}
                 </Pilih>
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="eyebrow mr-1">Tanggal</span>
-              {OPSI_TANGGAL.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  className={cn('chip text-[11.5px]', filterTanggal === item.key && 'chip-on')}
-                  aria-pressed={filterTanggal === item.key}
-                  onClick={() => pilihTanggal(item.key)}
-                >
-                  {item.label}
-                </button>
-              ))}
-              {filterTanggal === 'tanggal' ? (
-                <div className="w-40">
-                  <label htmlFor="jadwal-tanggal-filter" className="sr-only">
-                    Pilih tanggal
-                  </label>
+            {adaFilter ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[var(--color-mute)]">
+                {filterTanggal === 'tanggal' ? (
                   <input
-                    id="jadwal-tanggal-filter"
                     type="date"
-                    className="input"
+                    aria-label="Tanggal pengiriman"
+                    className="input !w-44"
                     value={tanggalCustom}
-                    onChange={(e) => {
-                      setTanggalCustom(e.target.value)
-                      setFilterTanggal('tanggal')
-                    }}
+                    onChange={(e) => setTanggalCustom(e.target.value)}
                   />
-                </div>
-              ) : null}
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="eyebrow mr-1">Status</span>
-              <button
-                type="button"
-                className={cn('chip text-[11.5px]', filterStatus === 'semua' && 'chip-on')}
-                aria-pressed={filterStatus === 'semua'}
-                onClick={() => setFilterStatus('semua')}
-              >
-                Semua
-                <span className="tnum opacity-70">{items.length}</span>
-              </button>
-              {DAFTAR_STATUS.map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  className={cn('chip text-[11.5px]', filterStatus === status && 'chip-on')}
-                  aria-pressed={filterStatus === status}
-                  onClick={() => setFilterStatus(status)}
-                >
-                  {DELIVERY_STATUS[status].label}
-                  <span className="tnum opacity-70">{jumlahStatus[status]}</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                className={cn('chip text-[11.5px]', filterStatus === 'belum' && 'chip-on')}
-                aria-pressed={filterStatus === 'belum'}
-                onClick={() => setFilterStatus('belum')}
-              >
-                Belum dijadwalkan
-                <span className="tnum opacity-70">{belumDijadwalkan}</span>
-              </button>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-line)] pt-3 text-xs text-[var(--color-mute)]">
-              <span className="inline-flex items-start gap-1.5">
-                Menampilkan {angka(jadwalTersaring.length)} dari {angka(items.length)} pengiriman.
-              </span>
-              {adaFilter ? (
+                ) : null}
+                <span>
+                  {angka(jadwalTersaring.length)} dari {angka(items.length)} pengiriman
+                </span>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilter}>
                   <RotateCcw size={13} /> Reset filter
                 </button>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
           </section>
 
           {grup.length === 0 ? (
@@ -895,13 +719,9 @@ export default function SchedulePage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="display text-xl font-semibold">{g.label}</h2>
                       {g.relatif ? <Badge tone="lime">{g.relatif}</Badge> : null}
-                      {g.key === 'tanpa-jadwal' ? <Badge tone="amber">Perlu dijadwalkan</Badge> : null}
                     </div>
-                    <span className="text-xs text-[var(--color-mute)]">
-                      {g.items.length} pengiriman
-                    </span>
                   </div>
-                  <div className="grid gap-4 xl:grid-cols-2">
+                  <div className="space-y-3">
                     {g.items.map((item) => (
                       <KartuJadwal
                         key={item.key}

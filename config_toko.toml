@@ -14,6 +14,12 @@ jeda_pengingat_hari = 7   # jarak minimum antar pengingat untuk bon yang sama
 masa_draf_hari = 3        # draf yang tidak dibalas SETUJU selama ini tidak berlaku lagi
 jeda_restok_hari = 7      # barang yang saran restoknya baru diputuskan tidak disarankan lagi selama ini
 
+# Pelindung saldo AI dari orang iseng, di luar batas 10 pesan per menit per nomor. Sesudah batasnya tercapai, customer diberi
+# tahu sekali bahwa chatnya dilanjutkan admin, dan admin dikabari sekali. Besoknya AI menjawab lagi.
+[batas_ai]
+per_nomor_sehari = 60      # pesan teks dari satu nomor; sesudahnya chat dilanjutkan admin
+seluruh_toko_sehari = 1000 # semua nomor, supaya banyak nomor sekaligus pun tidak menghabiskan saldo
+
 [restok]
 data_hari = 30        # penjualan yang dilihat
 minimal_hari = 7      # sebelum toko punya penjualan selama ini, saran hanya memakai batas minimal
@@ -89,4 +95,44 @@ cadangan = 0.10
 bahan = [
   { nama = "keramik 40x40", koefisien = 1.0, satuan = "dus" },
   { nama = "semen", koefisien = 0.2, satuan = "sak 50 kg" },
+]
+
+[kebutuhan.keramik_dinding]
+keterangan = "Keramik dinding, 1 dus isi 1 m2, belum termasuk semen atau perekatnya"
+input = ["luas_m2"]
+cadangan = 0.10
+bahan = [ { nama = "keramik dinding", koefisien = 1.0, satuan = "dus" } ]
+
+# SNI 7394:2008 butir 6.7, beton K-225 per m3: semen 371 kg, pasir 698 kg, kerikil 1.047 kg. Berat isi dari SNI yang sama:
+# pasir 1.400 kg/m3, kerikil 1.350 kg/m3. Angka di bawah untuk 1 m2 setebal 1 cm, jadi dibagi 100.
+[kebutuhan.cor_beton]
+keterangan = "Cor beton campuran K-225, belum termasuk besi dan papan cetakan"
+input = ["luas_m2", "tebal_cm"]
+cadangan = 0.05
+bahan = [
+  { nama = "semen", koefisien = 0.0742, satuan = "sak 50 kg" },
+  { nama = "pasir cor", koefisien = 0.004986, satuan = "m3" },
+  { nama = "batu split", koefisien = 0.007756, satuan = "m3" },
+]
+
+# Perwal Yogyakarta 121/2016, pasangan dinding batako 10 cm per m2: batako 12,5 buah, semen 12,13 kg. Pasirnya tertulis
+# 0,388 m3, yang mustahil untuk tembok setebal 10 cm, jadi dipakai 0,0388.
+[kebutuhan.dinding_batako]
+keterangan = "Pasangan dinding batako 40x20x10"
+input = ["luas_m2"]
+cadangan = 0.05
+bahan = [
+  { nama = "batako 40x20x10", koefisien = 12.5, satuan = "buah" },
+  { nama = "semen", koefisien = 0.2426, satuan = "sak 50 kg" },
+  { nama = "pasir pasang", koefisien = 0.0388, satuan = "m3" },
+]
+
+# Jumlah paving dari ukurannya: 1 / (0,21 x 0,105). Pasir alas 0,05 m3 per m2 dari Perwal Yogyakarta 121/2016.
+[kebutuhan.paving]
+keterangan = "Paving bata 21x10,5 cm di atas pasir alas 5 cm"
+input = ["luas_m2"]
+cadangan = 0.05
+bahan = [
+  { nama = "paving 21x10,5x6", koefisien = 45.35, satuan = "buah" },
+  { nama = "pasir urug", koefisien = 0.05, satuan = "m3" },
 ]

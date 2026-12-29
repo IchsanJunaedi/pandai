@@ -57,8 +57,8 @@ def bayar(conn, user_id: int, debt_id: int, jumlah: int, kunci: str | None = Non
     baru = _kurangi_sisa(conn, debt_id, jumlah)
     catat(conn, f"user:{user_id}", "bayar_bon", "debts", debt_id, {"sisa": d["sisa"]}, {"sisa": baru["sisa"]})
     notifikasi.ke_customer(conn, d["customer_id"], "bon_dibayar",
-                           f"Pembayaran bon {rupiah(jumlah)} untuk order #{d['order_id']} sudah kami catat. "
-                           f"Sisa: {rupiah(baru['sisa'])}.", ("debt", debt_id))
+                           f"Pembayaran bon {rupiah(jumlah)} untuk pesanan #{d['order_id']} sudah dicatat. "
+                           + (f"Sisa bonnya {rupiah(baru['sisa'])}." if baru["sisa"] else "Bonnya lunas, terima kasih Kak."), ("debt", debt_id))
     return baru
 
 
@@ -85,14 +85,14 @@ def koreksi(conn, user_id: int, debt_id: int, jumlah: int, alasan: str, kesalaha
     catat(conn, f"user:{user_id}", "koreksi_bon", "debts", debt_id, {"sisa": d["sisa"]},
           {"sisa": baru["sisa"], "jumlah": jumlah, "alasan": alasan})
     notifikasi.ke_customer(conn, d["customer_id"], "bon_dikoreksi",
-                           f"Bon order #{d['order_id']} dikurangi {rupiah(jumlah)}. Alasan: {alasan}\n"
-                           f"Sisa: {rupiah(baru['sisa'])}.", ("debt", debt_id))
+                           f"Bon pesanan #{d['order_id']} dikurangi {rupiah(jumlah)}. Alasannya: {alasan}\n"
+                           f"Sisa bonnya {rupiah(baru['sisa'])}.", ("debt", debt_id))
     return baru
 
 
 def _isi_pengingat(d: dict) -> str:
-    return (f"Halo, kami mengingatkan bon order #{d['order_id']} dengan sisa {rupiah(d['sisa'])}, "
-            f"jatuh tempo {d['jatuh_tempo']:%d-%m-%Y}. Abaikan pesan ini kalau sudah membayar. Terima kasih.")
+    return (f"Halo Kak, bon pesanan #{d['order_id']} masih sisa {rupiah(d['sisa'])}, jatuh tempo {d['jatuh_tempo']:%d-%m-%Y}. "
+            "Kalau sudah dibayar, abaikan saja pesan ini. Terima kasih.")
 
 
 def buat_draf_pengingat(conn) -> int:

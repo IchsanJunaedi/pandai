@@ -104,7 +104,7 @@ Salin `.env.example` menjadi `.env`, lalu isi. **Jangan commit file `.env`.** Un
 | `PUBLIC_BASE_URL` | Alamat publik server (https) untuk link upload bukti bayar. Kosong = tagihan tanpa link |
 | `LOG_PAYLOAD_WEBHOOK` | `true` sementara saja, untuk melihat payload Fonnte asli di log |
 | `INFO_REKENING`, `QRIS_URL` | Tampil di tagihan customer, tidak pernah dikirim ke LLM |
-| `FRONTEND_ORIGIN` | Origin untuk CORS, pisahkan dengan koma |
+| `FRONTEND_ORIGIN` | Origin untuk CORS, pisahkan dengan koma. Alamat `https://` pertama juga dipakai untuk tautan dashboard di WhatsApp admin |
 | `ADMIN_PASSWORD`, `SUPIR_PASSWORD` | Password awal, dipakai seed |
 | `SHEETS_WEBHOOK_URL`, `SHEETS_WEBHOOK_SECRET` | Opsional, lihat bagian Google Sheets |
 | `OSRM_URL` | Opsional, layanan rute untuk perkiraan jam tiba. Tanpa API key. Kosong = dihitung dari garis lurus |
@@ -154,11 +154,11 @@ Ringkasan dari uji dengan model asli:
 >
 > **Customer:** oke ganti bata ringan aja
 >
-> **PANDAI:** Sudah diganti dan draf ordernya siap. Kalau sudah sesuai, balas SETUJU.
+> **PANDAI:** Sudah diganti ke bata ringan, Kak. Kalau sudah cocok, balas SETUJU #1.
 >
 > **Customer:** SETUJU
 >
-> **PANDAI:** Order #1 sudah diteruskan ke admin. Statusnya menunggu persetujuan admin.
+> **PANDAI:** Pesanan #1 sudah masuk ke admin. Nanti dikabari setelah dicek.
 
 Di balik layar, versi pertama rencana tercatat `gagal` di langkah budget, lalu versi kedua `selesai`. Lihat dengan
 `GET /api/rencana/{id}`.
@@ -394,7 +394,7 @@ WhatsApp toko tidak ikut, karena tidak lewat sistem ini.
 
 Saat supir menekan berangkat, customer mendapat pesan seperti ini, sekali saja:
 
-> Order #12 sedang di jalan. Perkiraan tiba sekitar 10.30-11.00 WIB, tergantung lalu lintas.
+> Pesanan #12 sedang di jalan. Kira-kira sampai pukul 10.30-11.00 WIB, tergantung lalu lintas.
 
 - Dihitung dari titik toko ke desa atau kecamatan di alamat customer. Ini bukan pelacakan posisi supir.
 - Mencakup 183 kecamatan di Jabodetabek, tanpa Kepulauan Seribu, beserta hampir semua desanya. Desa yang titiknya

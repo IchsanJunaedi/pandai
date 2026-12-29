@@ -61,7 +61,7 @@ def test_rentang_jam(monkeypatch, menit, rentang):
                                                          "pengali_lambat": 2.0, "minimal_menit": 15, "rentang_menit": 20})
     monkeypatch.setattr(e, "_rute", lambda a, b: (10, menit))
     tiba = e.hitung("Cibinong", TOKO, KINI)
-    assert e.kalimat(tiba) == f" Perkiraan tiba sekitar {rentang[0]}-{rentang[1]} WIB, tergantung lalu lintas."
+    assert e.kalimat(tiba) == f" Kira-kira sampai pukul {rentang[0]}-{rentang[1]} WIB, tergantung lalu lintas."
 
 
 def test_beda_kecamatan_beda_jam():
@@ -135,14 +135,14 @@ def test_pesan_saat_supir_berangkat(api, db):
     assert api.post(f"/api/supir/tugas/{d1}/berangkat", headers=h).status_code == 200
     assert api.post(f"/api/supir/tugas/{d2}/berangkat", headers=h).status_code == 200
     satu, dua = pesan(db)
-    assert satu.startswith(f"Order #{o1} sedang di jalan. Perkiraan tiba sekitar ") and satu.endswith(" WIB, tergantung lalu lintas.")
-    assert dua == f"Order #{o2} sedang di jalan."                                    # masih membawa kiriman lain
+    assert satu.startswith(f"Pesanan #{o1} sedang di jalan. Kira-kira sampai pukul ") and satu.endswith(" WIB, tergantung lalu lintas.")
+    assert dua == f"Pesanan #{o2} sedang di jalan."                                    # masih membawa kiriman lain
 
 
 def test_alamat_tidak_dikenal_pesannya_seperti_semula(api, db):
     oid, did = siap_kirim(db, "Jl. Melati 5")
     assert api.post(f"/api/supir/tugas/{did}/berangkat", headers=api.masuk("supir1")).status_code == 200
-    assert pesan(db) == [f"Order #{oid} sedang di jalan."]
+    assert pesan(db) == [f"Pesanan #{oid} sedang di jalan."]
 
 
 def test_supir_lain_tetap_ditolak(api, db):

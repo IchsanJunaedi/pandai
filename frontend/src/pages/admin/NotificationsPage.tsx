@@ -39,8 +39,8 @@ type TabNotif = 'semua' | 'belum_dibalas' | 'gagal'
 const PER_HALAMAN = 50
 
 const TAB: { key: TabNotif; label: string; Icon: TipeIkon }[] = [
-  { key: 'semua', label: 'Semua', Icon: Bell },
   { key: 'belum_dibalas', label: 'Perlu dibalas', Icon: Reply },
+  { key: 'semua', label: 'Semua', Icon: Bell },
   { key: 'gagal', label: 'Gagal', Icon: AlertTriangle },
 ]
 
@@ -182,7 +182,7 @@ function PaginationNotif({
 
 export default function NotificationsPage() {
   const { ringkasan, refreshRingkasan } = usePandai()
-  const [tab, setTab] = useState<TabNotif>('semua')
+  const [tab, setTab] = useState<TabNotif>('belum_dibalas')
   const [jenis, setJenis] = useState('')
   const [halaman, setHalaman] = useState(1)
   const [notice, setNotice] = useState<{ teks: string; ok: boolean } | null>(null)
@@ -211,7 +211,7 @@ export default function NotificationsPage() {
   const halamanDiLuarJangkauan = Boolean(
     data && data.data.length === 0 && data.total > 0 && halaman > totalHalaman,
   )
-  const adaFilter = tab !== 'semua' || jenis !== ''
+  const adaFilter = tab !== 'belum_dibalas' || jenis !== ''
 
   function muatUlang() {
     sumber.reload()
@@ -229,7 +229,7 @@ export default function NotificationsPage() {
   }
 
   function resetFilter() {
-    setTab('semua')
+    setTab('belum_dibalas')
     setJenis('')
     setHalaman(1)
   }
@@ -408,11 +408,11 @@ export default function NotificationsPage() {
         />
       ) : daftar.length === 0 ? (
         <Empty
-          title={adaFilter ? 'Tidak ada notifikasi yang cocok' : 'Belum ada notifikasi'}
+          title={adaFilter ? 'Tidak ada notifikasi yang cocok' : 'Semua sudah dibalas'}
           desc={
             adaFilter
               ? 'Coba ubah tab status, jenis notifikasi, atau kata kunci jenis lainnya.'
-              : 'Pesan WhatsApp otomatis, tagihan, pengingat, dan pertanyaan customer akan muncul di sini.'
+              : 'Pertanyaan pelanggan yang perlu dijawab admin akan muncul di sini.'
           }
           action={
             adaFilter ? (

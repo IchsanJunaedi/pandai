@@ -22,6 +22,7 @@ import {
   nomorWa,
   rupiah,
   tanggalJam,
+  waTampil,
 } from '../../lib/format'
 import { useAsyncData } from '../../lib/hooks'
 import type { CustomerDetail, MetodeBayar, Order, OrderDetail, OrderStatus, Pengambilan } from '../../lib/types'
@@ -53,7 +54,7 @@ const METODE_URUTAN = Object.keys(METODE) as MetodeBayar[]
 const PENGAMBILAN_URUTAN = Object.keys(PENGAMBILAN) as Pengambilan[]
 
 function namaPembeli(order: Order, customer?: CustomerDetail): string {
-  return customer?.nama?.trim() || (order.customer_id ? `Pelanggan #${order.customer_id}` : 'Pembeli kasir')
+  return customer?.nama?.trim() || (customer?.nomor_wa ? waTampil(customer.nomor_wa) : '') || (order.customer_id ? `Pelanggan #${order.customer_id}` : 'Pembeli kasir')
 }
 
 function tanggalSekarang(): Date {

@@ -3,6 +3,7 @@
 Nama tempat dicocokkan dengan wilayah.json di server ini. Yang dikirim ke layanan rute hanya titik toko dan titik desa atau
 kecamatannya, tidak pernah alamat, nama, atau nomor customer. Lebih baik tanpa jam daripada jam yang salah, jadi alamat yang
 tidak dikenal atau meragukan menghasilkan None."""
+import difflib
 import json
 import logging
 import math
@@ -100,6 +101,34 @@ def cari_tempat(alamat: str) -> tuple[Titik, str] | None:
     return None
 
 
+def daftar_desa(wilayah_antar: str) -> str:
+    """Nama desa di kecamatan yang disebut di isian wilayah pengantaran, untuk instruksi AI."""
+    daftar, kec, _ = _wilayah()
+    tempat, _ = _nama_tempat(wilayah_antar)
+    pilih = sorted(i for nama in tempat if len(calon := kec.get(nama, ())) == 1 for i in calon)
+    def desa(i):  # warga menyebut "Cibeber" saja untuk Cibeber I dan Cibeber II
+        return ", ".join(dict.fromkeys(re.sub(r" [IV]+$", "", nama) for nama in daftar[i]["nama_desa"].values()))
+    return "; ".join(f"Kecamatan {daftar[i]['kecamatan']}: {desa(i)}" for i in pilih)
+
+
+def desa_meragukan(alamat: str) -> str | None:
+    """Keterangan kalau "Desa X, Kecamatan Y" menyebut desa yang tidak ada di kecamatan itu, supaya bisa ditanyakan ke customer.
+    None kalau cocok, atau kalau kecamatannya sendiri tidak dikenal."""
+    daftar, kec, desa = _wilayah()
+    sebut = re.search(r"\b(?:ds|desa|kel|kelurahan)\b\.?\s+([a-z' ]+?)\s*(?=,|\.|\d|$|\b(?:kec|kecamatan|kab|kabupaten|rt|rw)\b)", alamat, re.I)
+    di = re.search(r"\b(?:kec|kecamatan)\b\.?\s+([a-z' ]+?)\s*(?=,|\.|\d|$|\b(?:kab|kabupaten|kota|desa|ds|kel|kelurahan|rt|rw)\b)", alamat, re.I)
+    if not (sebut and di and len(calon := kec.get(_rapat(di[1]), ())) == 1):
+        return None
+    k, nama = daftar[next(iter(calon))], _rapat(sebut[1])
+    if any(re.fullmatch(rf"{nama}[iv]*", d) for d in k["desa"]):  # "Cibeber" cukup untuk Cibeber I dan Cibeber II
+        return None
+    if lain := [daftar[i]["kecamatan"] for i in desa.get(nama, ()) if daftar[i]["wilayah"] == k["wilayah"]]:
+        return f"Desa {sebut[1]} tidak ada di Kecamatan {k['kecamatan']}, adanya di Kecamatan {', '.join(lain)}."
+    mirip = [k["nama_desa"][d] for d in difflib.get_close_matches(nama, k["desa"], 3, 0.7)]
+    return (f"Desa {sebut[1]} tidak ada di daftar desa Kecamatan {k['kecamatan']}."
+            + (f" Yang mirip: {', '.join(mirip)}." if mirip else ""))
+
+
 def cari_titik(alamat: str) -> Titik | None:
     r = cari_tempat(alamat)
     return r and r[0]
@@ -160,4 +189,4 @@ def kalimat(tiba: tuple[datetime, datetime] | None) -> str:
     if not tiba:
         return ""
     dari, sampai = (t.astimezone(ZONA).strftime("%H.%M") for t in tiba)
-    return f" Perkiraan tiba sekitar {dari}-{sampai} WIB, tergantung lalu lintas."
+    return f" Kira-kira sampai pukul {dari}-{sampai} WIB, tergantung lalu lintas."

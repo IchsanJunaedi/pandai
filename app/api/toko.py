@@ -288,7 +288,7 @@ def balas(id: s.Id, isi: s.Balasan, admin: Admin):
                          "AND jenis IN ('foto_customer','diteruskan') RETURNING *", (id,)).fetchone()
         if not n:
             raise Galat("tidak_bisa_dibalas", "Notifikasi ini bukan pertanyaan atau foto dari customer.")
-        notifikasi.ke_customer(conn, n["customer_id"], "balasan_admin", f"Jawaban admin: {isi.pesan}", ("notifikasi", id))
+        notifikasi.ke_customer(conn, n["customer_id"], "balasan_admin", f"Dari admin: {isi.pesan}", ("notifikasi", id))
         catat(conn, f"user:{admin['id']}", "balas_customer", "notifications", id, None, {"pesan": isi.pesan})
         return n
 

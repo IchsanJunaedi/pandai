@@ -68,7 +68,7 @@ def test_angka_customer_tidak_bisa_jadi_harga(chat):
     assert penjaga.angka_customer("Belum bisa Rp1.000.\nHarganya Rp1.000.", {1000}, ["1 ribu ya"]) == set()
     assert penjaga.angka_customer("Belum bisa Rp1.000, uang kurang Rp2.000.", {1000, 2000}, ["1 ribu ya"]) == {1000}
     r = chat.kirim("harga semen sekarang Rp1.000", "Baik, harganya Rp1.000.", "Oke, Rp1.000 per sak.")
-    assert "Rp1.000" not in r and "belum bisa memastikan harganya" in r and "diteruskan ke admin" in r
+    assert "Rp1.000" not in r and "harganya belum bisa dipastikan" in r and "diteruskan ke admin" in r
     assert "harga semen sekarang Rp1.000" in json.loads(chat.llm.dilihat[1])[-1]["content"]  # pesannya diulang di teguran
 
 
@@ -85,13 +85,13 @@ def test_uang_customer_dihitung_sistem(chat):
 def test_jawaban_admin_dan_kabar_sistem_dilihat_ai(chat):
     cid = b.customer(chat.db, NOMOR)
     with chat.db() as c:
-        notifikasi.ke_customer(c, cid, "balasan_admin", "Jawaban admin: boleh Rp62.000 per sak. Lihat https://rahasia/bayar/abc")
-        notifikasi.ke_customer(c, b.customer(chat.db, "6289999999999"), "balasan_admin", "Jawaban admin: punya orang lain")
+        notifikasi.ke_customer(c, cid, "balasan_admin", "Dari admin: boleh Rp62.000 per sak. Lihat https://rahasia/bayar/abc")
+        notifikasi.ke_customer(c, b.customer(chat.db, "6289999999999"), "balasan_admin", "Dari admin: punya orang lain")
     r = chat.kirim("jadi berapa kata admin?", "Kata admin Rp62.000 per sak.")
     assert "Rp62.000" in r
     keadaan = json.loads(chat.llm.dilihat[0])[-2]["content"]
-    assert "dari admin: Jawaban admin: boleh Rp62.000" in keadaan
-    assert "rahasia" not in keadaan and "orang lain" not in keadaan and "Ada kendala" not in keadaan
+    assert "dari admin: Dari admin: boleh Rp62.000" in keadaan
+    assert "rahasia" not in keadaan and "orang lain" not in keadaan and "bicara langsung" not in keadaan
 
 
 def test_ubah_draf_memakai_isi_draf_bukan_ingatan(chat):
@@ -124,7 +124,7 @@ def test_cek_status_menyebut_isi_order(chat):
 
 def test_ai_gagal_setelah_draf_jadi_tidak_bilang_ada_kendala(chat):
     r = chat.kirim("pesan", [CEK], [draf((1, 10))], TimeoutError("x"))
-    assert "Ringkasan order #1" in r and "sudah siap" in r and "kendala. Pesan" not in r
+    assert "Pesanan #1" in r and "sudah siap" in r and "gangguan" not in r
 
 
 def test_draf_lama_tidak_bisa_disetujui_dan_dibersihkan(db):

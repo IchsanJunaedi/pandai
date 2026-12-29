@@ -47,7 +47,7 @@ def periksa_persetujuan() -> None:
                 (timedelta(hours=w["ingatkan_sebelum_jam"]),), ingatkan)
 
     def batal(conn, o):
-        batalkan(conn, o, "sistem", f"Belum ada persetujuan toko dalam {w['batas_jam']} jam. Silakan pesan lagi.")
+        batalkan(conn, o, "sistem", f"Belum sempat diproses toko dalam {w['batas_jam']} jam. Kalau masih perlu, silakan pesan lagi.")
         notifikasi.ke_admin(conn, "order_kedaluwarsa", f"Order #{o['id']} batal otomatis karena tidak diputuskan.",
                             o["customer_id"], ("order", o["id"]))
     _tiap_order("status='menunggu_admin' AND batas_waktu <= now()", (), batal)
@@ -82,7 +82,7 @@ def periksa_pengambilan() -> None:
     def ingatkan(conn, o):
         conn.execute("UPDATE orders SET pengingat_dikirim=true WHERE id=%s", (o["id"],))
         notifikasi.ke_customer(conn, o["customer_id"], "belum_diambil",
-                               f"Order #{o['id']} sudah siap dan menunggu diambil di toko.", ("order", o["id"]))
+                               f"Pesanan #{o['id']} sudah siap dan belum diambil. Ditunggu di toko ya, Kak.", ("order", o["id"]))
         saran = "Sudah lunas, hubungi customer." if o["metode_bayar"] == "transfer" else "Belum dibayar, boleh dibatalkan."
         notifikasi.ke_admin(conn, "belum_diambil", f"Order #{o['id']} belum diambil. {saran}", o["customer_id"], ("order", o["id"]))
     _tiap_order("status='disiapkan' AND pengambilan='ambil' AND NOT pengingat_dikirim AND siap_pada <= now() - %s",
@@ -94,7 +94,7 @@ def bersihkan_draf() -> None:
     hari = aturan_toko()["waktu"]["masa_draf_hari"]
 
     def hapus(conn, o):
-        alasan = f"Tidak dikonfirmasi dalam {hari} hari."
+        alasan = f"Belum disetujui dalam {hari} hari."
         if o["dikonfirmasi_pada"]:  # pernah dipesan lalu disesuaikan admin, jadi customer perlu tahu
             batalkan(conn, o, "sistem", f"{alasan} Silakan pesan lagi kalau masih perlu.")
         else:

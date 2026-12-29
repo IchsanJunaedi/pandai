@@ -176,7 +176,7 @@ def batal_oleh_customer(conn, customer_id: int, order_id: int, terapkan: bool) -
         raise Galat("batal_perlu_admin", f"Order #{order_id} tidak bisa dibatalkan langsung oleh customer.")
     if not terapkan:
         return o
-    baru = batalkan(conn, o, f"customer:{customer_id}", "Dibatalkan oleh customer")
+    baru = batalkan(conn, o, f"customer:{customer_id}", "Dibatalkan oleh customer", kabari=False)  # sudah dijawab di chat
     if o["status"] != "draf":  # draf belum pernah sampai ke admin
         cek = f" Kalau uang {rupiah(p['nominal'])} terlanjur masuk, aktifkan lagi atau refund." if p else ""
         notifikasi.ke_admin(conn, "order_batal", f"Order #{order_id} dibatalkan customer.{cek}", customer_id,
@@ -213,8 +213,8 @@ def setujui(conn, admin_id: int, order_id: int, ongkir: int | None = None) -> di
         pesan = nota.tagihan(o, nominal, link.buat(conn, order_id))
     else:
         o = pindah(conn, o, "disiapkan", aktor, disetujui_pada=kini)
-        pesan = f"Order #{o['id']} disetujui dan sedang disiapkan. Total {rupiah(o['total'])}, " \
-                f"{nota.METODE[o['metode_bayar']].lower()}."
+        pesan = f"Pesanan #{o['id']} sudah disetujui dan sedang disiapkan. Total {rupiah(o['total'])}, " \
+                f"{'bayar di toko' if o['metode_bayar'] == 'toko' else 'dicatat sebagai bon'}."
     catat(conn, aktor, "setujui_order", "orders", order_id, None, {"total": o["total"], "metode_bayar": o["metode_bayar"]}
           | ({"ongkir": o["ongkir"]} if o["pengambilan"] == "antar" else {}))
     notifikasi.ke_customer(conn, o["customer_id"], "order_disetujui", pesan, ("order", order_id))
@@ -225,7 +225,7 @@ def _minta_setuju_ongkir(conn, admin_id: int, o: dict) -> dict:
     o = pindah(conn, o, "draf", f"user:{admin_id}")
     catat(conn, f"user:{admin_id}", "isi_ongkir", "orders", o["id"], None, {"ongkir": o["ongkir"], "total": o["total"]})
     notifikasi.ke_customer(conn, o["customer_id"], "order_diubah",
-                           f"Ongkir pesanan Anda sudah dihitung admin.\n\n{nota.ringkasan(conn, o)}", ("order", o["id"]))
+                           f"Ongkirnya sudah dihitung admin, Kak.\n\n{nota.ringkasan(conn, o)}", ("order", o["id"]))
     _tandai_ringkasan(conn, o["id"])
     return o
 
@@ -279,21 +279,22 @@ def ubah(conn, admin_id: int, order_id: int, items=None, ongkir=None, metode=Non
     catat(conn, f"user:{admin_id}", "ubah_order", "orders", order_id,
           {"total": o["total"], "ongkir": o["ongkir"]}, {"total": baru["total"], "ongkir": ongkir, "catatan": catatan}
           | ({"harga_khusus": khusus} if khusus else {}))
-    awal = "Admin menyesuaikan pesanan Anda." + (f" Catatan: {catatan}" if catatan else "")
+    awal = "Pesanan Kakak disesuaikan admin." + (f" Catatan: {catatan}" if catatan else "")
     notifikasi.ke_customer(conn, o["customer_id"], "order_diubah",
                            f"{awal}\n\n{nota.ringkasan(conn, baru)}", ("order", order_id))
     _tandai_ringkasan(conn, order_id)
     return baru
 
 
-def batalkan(conn, o: dict, aktor: str, alasan: str, jenis="order_batal") -> dict:
+def batalkan(conn, o: dict, aktor: str, alasan: str, jenis="order_batal", kabari=True) -> dict:
     """Pembatalan bersama. Pengiriman yang belum berangkat ikut dibatalkan."""
     for d in conn.execute("UPDATE deliveries SET status='batal' WHERE order_id=%s AND status='dijadwalkan' "
                           "RETURNING *", (o["id"],)).fetchall():
         notifikasi.ke_supir(conn, d["supir_id"], "tugas_batal", f"Tugas kirim order #{o['id']} dibatalkan.")
     baru = pindah(conn, o, "batal", aktor, alasan_batal=alasan, perlu_cek_mutasi=False)
-    notifikasi.ke_customer(conn, o["customer_id"], jenis,
-                           f"Order #{o['id']} dibatalkan. Alasan: {alasan}", ("order", o["id"]))
+    if kabari:
+        notifikasi.ke_customer(conn, o["customer_id"], jenis,
+                               f"Pesanan #{o['id']} dibatalkan. Alasannya: {alasan}", ("order", o["id"]))
     return baru
 
 
@@ -321,7 +322,7 @@ def serahkan(conn, admin_id: int, order_id: int, uang_diterima: int | None) -> d
     catat(conn, f"user:{admin_id}", "serahkan_order", "orders", order_id, None,
           {"total": o["total"], "uang_diterima": uang_diterima, "kembalian": kembalian})
     notifikasi.ke_customer(conn, o["customer_id"], "order_selesai",
-                           f"Order #{order_id} sudah diserahkan. Terima kasih! Balas NOTA {order_id} kalau perlu nota.",
+                           f"Pesanan #{order_id} sudah diambil. Terima kasih, Kak. Kalau perlu nota, balas NOTA {order_id}.",
                            ("order", order_id))
     return {**o, "kembalian": kembalian}
 

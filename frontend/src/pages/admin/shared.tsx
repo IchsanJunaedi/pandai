@@ -11,6 +11,7 @@ import {
   rupiah,
   statusStok,
   tanggalJam,
+  waTampil,
 } from '../../lib/format'
 import type {
   AuditLog,
@@ -178,7 +179,7 @@ export function OrderCustomer({
   order: Pick<Order, 'id' | 'customer_id' | 'sumber' | 'status' | 'metode_bayar' | 'pengambilan'>
   customer?: Pick<Customer, 'nama' | 'nomor_wa'> | null
 }) {
-  const nama = customer?.nama?.trim() || (order.customer_id ? `Pelanggan #${order.customer_id}` : 'Pembeli kasir')
+  const nama = customer?.nama?.trim() || (customer?.nomor_wa ? waTampil(customer.nomor_wa) : '') || (order.customer_id ? `Pelanggan #${order.customer_id}` : 'Pembeli kasir')
   return (
     <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
       <div className="min-w-0">

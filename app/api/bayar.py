@@ -26,14 +26,14 @@ HEADER = {
 GAYA = (
     "*{box-sizing:border-box}"
     "body{font:15px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;margin:0;min-height:100dvh;"
-    "background:radial-gradient(circle at 80% 0%,rgba(124,140,255,.16),transparent 42%),"
+    "background:radial-gradient(circle at 80% 0%,rgba(95,184,138,.16),transparent 42%),"
     "radial-gradient(circle at 10% 100%,rgba(79,209,161,.1),transparent 40%),rgb(11,13,18);color:rgb(238,241,246);"
     "display:flex;align-items:center;justify-content:center;padding:1.25rem}"
     "main{width:100%;max-width:27rem}"
     ".card{background:rgb(19,23,34);border:1px solid rgb(37,43,59);border-radius:1.25rem;padding:1.5rem;"
     "box-shadow:0 24px 60px -30px rgba(0,0,0,.85)}"
     ".brand{display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem}"
-    ".logo{width:2.5rem;height:2.5rem;border-radius:.75rem;background:rgb(124,140,255);color:rgb(9,10,12);"
+    ".logo{width:2.5rem;height:2.5rem;border-radius:.75rem;background:rgb(95,184,138);color:rgb(9,10,12);"
     "display:grid;place-items:center;flex-shrink:0}"
     ".brand-meta{min-width:0}"
     "h1{font-size:1.05rem;font-weight:700;margin:0;letter-spacing:-.02em;color:rgb(247,248,251)}"
@@ -41,8 +41,8 @@ GAYA = (
     ".amt-box{background:rgb(25,31,46);border:1px solid rgb(42,50,70);border-radius:1rem;padding:1.1rem 1.15rem;margin-bottom:1.25rem}"
     ".row{display:flex;align-items:center;justify-content:space-between;gap:.5rem}"
     ".tag{display:inline-flex;align-items:center;gap:.35rem;font-size:.75rem;font-weight:600;"
-    "padding:.25rem .65rem;border-radius:999px;background:rgba(124,140,255,.15);color:rgb(183,193,255);"
-    "border:1px solid rgba(124,140,255,.28)}"
+    "padding:.25rem .65rem;border-radius:999px;background:rgba(95,184,138,.15);color:rgb(183,193,255);"
+    "border:1px solid rgba(95,184,138,.28)}"
     ".lbl{font-size:.78rem;color:rgb(148,160,184);margin:.65rem 0 .2rem}"
     ".n{font-size:2rem;font-weight:800;letter-spacing:-.03em;margin:0;color:rgb(255,255,255);font-variant-numeric:tabular-nums}"
     ".hint-amt{font-size:.76rem;color:rgb(148,160,184);margin:.45rem 0 0}"
@@ -56,15 +56,15 @@ GAYA = (
     ".ok p{font-size:.85rem;margin:0;color:rgb(184,215,202)}"
     "label.fl{display:block;font-size:.82rem;font-weight:600;color:rgb(214,220,232);margin-bottom:.5rem}"
     ".drop{background:rgb(15,19,29);border:1.5px dashed rgb(52,61,84);border-radius:.95rem;padding:1rem;transition:border-color .15s}"
-    ".drop:focus-within{border-color:rgb(124,140,255)}"
+    ".drop:focus-within{border-color:rgb(95,184,138)}"
     "input[type=file]{width:100%;color:rgb(203,213,225);font-size:.88rem;cursor:pointer}"
     "input[type=file]::file-selector-button{background:rgb(35,43,62);color:rgb(238,241,246);border:1px solid rgb(57,68,94);"
     "border-radius:.6rem;padding:.55rem .9rem;margin-right:.75rem;font-weight:600;font-size:.84rem;cursor:pointer}"
     "input[type=file]::file-selector-button:hover{background:rgb(45,55,80)}"
     "button{width:100%;margin-top:1rem;padding:.9rem 1rem;border:0;border-radius:.85rem;"
-    "background:rgb(124,140,255);color:rgb(9,10,12);font-size:.96rem;font-weight:700;cursor:pointer;"
-    "box-shadow:0 12px 28px -14px rgba(124,140,255,.85)}"
-    "button:hover{background:rgb(143,157,255)}"
+    "background:rgb(95,184,138);color:rgb(9,10,12);font-size:.96rem;font-weight:700;cursor:pointer;"
+    "box-shadow:0 12px 28px -14px rgba(95,184,138,.85)}"
+    "button:hover{background:rgb(115,200,156)}"
     "button:active{transform:translateY(1px)}"
     ".meta{display:block;margin-top:1rem;font-size:.78rem;line-height:1.5;color:rgb(137,148,171);text-align:center}"
     ".foot{margin-top:1rem;text-align:center;font-size:.74rem;color:rgb(100,112,138)}"
@@ -89,8 +89,8 @@ def _halaman(isi: str, kode: int = 200) -> HTMLResponse:
         f'<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Bukti bayar - {toko}</title>'
         f'<meta name="viewport" content="width=device-width,initial-scale=1"><style>{GAYA}</style></head>'
         f'<body><main><div class="card"><div class="brand"><div class="logo">{_IKON_TOKO}</div>'
-        f'<div class="brand-meta"><h1>{toko}</h1><div class="sub">Unggah bukti pembayaran</div></div></div>'
-        f'{isi}</div><div class="foot">Tautan khusus pembayaran · PANDAI</div></main></body></html>',
+        f'<div class="brand-meta"><h1>{toko}</h1><div class="sub">Kirim bukti transfer</div></div></div>'
+        f'{isi}</div><div class="foot">Halaman ini khusus untuk pesanan Kakak</div></main></body></html>',
         kode, HEADER,
     )
 
@@ -102,18 +102,18 @@ def _galat(e: Galat) -> HTMLResponse:
 def _formulir(r: dict, e: Galat | None = None) -> HTMLResponse:
     kepala = (
         '<div class="amt-box">'
-        f'<div class="row"><span class="tag">Order #{r["order_id"]}</span></div>'
-        '<div class="lbl">Nominal yang harus ditransfer</div>'
+        f'<div class="row"><span class="tag">Pesanan #{r["order_id"]}</span></div>'
+        '<div class="lbl">Yang harus ditransfer</div>'
         f'<p class="n">{rupiah(r["nominal"])}</p>'
-        '<p class="hint-amt">Transfer sesuai nominal tepat hingga 3 digit terakhir agar mudah diverifikasi.</p>'
+        '<p class="hint-amt">Transfer pas sampai angka terakhir ya, supaya gampang dicek.</p>'
         '</div>'
     )
     if r["status"] == "cek_bayar":
         return _halaman(
             kepala
             + f'<div class="ok"><div class="ok-ico">{_IKON_CEK}</div><div>'
-            '<h2>Bukti pembayaran diterima</h2>'
-            '<p>Bukti sudah kami terima dan sedang dicek admin. Hasilnya kami kabari lewat WhatsApp.</p>'
+            '<h2>Buktinya sudah masuk</h2>'
+            '<p>Sekarang sedang dicek admin. Hasilnya dikabari lewat WhatsApp.</p>'
             '</div></div>'
         )
     pesan = f'<p class="g" role="alert">{escape(e.pesan)}</p>' if e else ""
@@ -124,10 +124,10 @@ def _formulir(r: dict, e: Galat | None = None) -> HTMLResponse:
         '<div class="drop">'
         '<input id="foto" type="file" name="foto" accept="image/jpeg,image/png" required>'
         '</div>'
-        '<button type="submit">Kirim bukti pembayaran</button>'
+        '<button type="submit">Kirim bukti</button>'
         '</form>'
-        f'<small class="meta">Format JPG atau PNG, maksimal {MAKS_UNGGAH // 1024 ** 2} MB.<br>'
-        'Pesanan diproses setelah admin mencocokkan pembayaran di rekening.</small>',
+        f'<small class="meta">Foto JPG atau PNG, paling besar {MAKS_UNGGAH // 1024 ** 2} MB.<br>'
+        'Barang disiapkan setelah admin mengecek uangnya masuk.</small>',
         e.status if e else 200,
     )
 

@@ -123,8 +123,8 @@ function namaPelanggan(order: Order, detail?: OrderDetail, peta?: Map<number, Cu
   const namaDetail = detail?.customer?.nama?.trim()
   if (namaDetail) return namaDetail
   if (order.customer_id !== null) {
-    const namaPeta = peta?.get(order.customer_id)?.nama?.trim()
-    if (namaPeta) return namaPeta
+    const c = peta?.get(order.customer_id)
+    if (c) return c.nama?.trim() || waTampil(c.nomor_wa)
     return `Pelanggan #${order.customer_id}`
   }
   return order.sumber === 'kasir' ? 'Pembeli kasir' : 'Pelanggan WhatsApp'

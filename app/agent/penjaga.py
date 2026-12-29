@@ -1,42 +1,94 @@
 """Pemeriksaan oleh kode atas hal yang tidak boleh dipercayakan ke LLM."""
 import json
 import re
+import unicodedata
 from decimal import Decimal
 
-_INTI = {"ya", "iya", "yes", "ok", "oke", "okay", "okey", "setuju", "sip", "siap", "lanjut", "lanjutkan", "deal",
-         "betul", "benar", "konfirmasi", "gas", "acc"}
-_PELENGKAP = {"saya", "aku", "sudah", "udah", "kak", "pak", "bu", "bang", "mas", "mbak", "min", "admin", "order",
-              "pesanan", "ordernya", "pesanannya", "nomor", "no", "ini", "itu", "dong", "aja", "saja", "deh", "banget",
-              "terima", "kasih", "makasih", "tolong", "diproses", "proses"}
+
+def _rapat(kata: str) -> str:
+    """Huruf berulang dirapatkan: "okeee" dan "siaap" sama dengan "oke" dan "siap"."""
+    return re.sub(r"(.)\1+", r"\1", kata)
+
+
+def _himpunan(teks: str) -> set[str]:
+    return {_rapat(k) for k in teks.split()}
+
+
+# Termasuk singkatan, bahasa Sunda, dan Jawa, karena begitu cara pelanggan menjawab. Kata yang bisa berarti lain ("btl":
+# betul atau batal) sengaja tidak ada.
+_INTI = _himpunan("ya iya iyah iye y yo yoi yup yap yes ok okeh oke okay okey oklah okelah setuju sip siap lanjut lanjutkan lanjutin deal "
+                  "betul bener benar bnr cocok konfirmasi gas gaskeun acc "
+                  "muhun mhn sumuhun enya heeh heueuh hooh leres mangga sok lanjutkeun teraskeun nggih njih inggih monggo")
+_PELENGKAP = _himpunan(
+    "terima terimakasih kasih makasih makasi mksh trims thanks thx tq nuhun nhn haturnuhun hatur htr suwun "
+    "saya aku sudah udah sdh udh kak kakak pak bapak bu ibu bang abang mas mbak min admin order orderan pesanan ordernya pesanannya "
+    "nomor nomer no ini itu dong aja saja deh lah banget tolong diproses proses jadi nih kok sama "
+    "kang akang teh teteh aa neng mang abdi atuh mah nya wae we ieu eta tos pesenan pesananna orderna pisan")
+
+
+def _mirip_setuju(kata: str) -> bool:
+    """Salah ketik dari "setuju" atau "satuju": stuju, styju, setujuh, stju. "setau" (setahu) dan "tujuh" bukan."""
+    if re.fullmatch(r"(?:s[aeiuy]*|e)t[aeiuy]*j[aeiuy]*h?", kata):
+        return True
+    a, b = kata, "setuju"
+    while a and b and a[0] == b[0]:
+        a, b = a[1:], b[1:]
+    while a and b and a[-1] == b[-1]:
+        a, b = a[:-1], b[:-1]
+    return len(a) <= 1 and len(b) <= 1
+
+
+def _pecah(pesan: str) -> tuple[set[str], set[str]]:
+    """Kata (sudah dirapikan) dan angka di pesan."""
+    polos = "".join(c for c in unicodedata.normalize("NFKD", pesan.lower()) if not unicodedata.combining(c))
+    kata = re.findall(r"[a-z]+|\d+", polos)
+    huruf = {_rapat(k) for k in kata if not k.isdigit()}
+    return {"setuju" if _mirip_setuju(k) else k for k in huruf}, {k for k in kata if k.isdigit()}
+
+
+def _seluruhnya(pesan: str, inti: set[str], tambahan: set[str], order_id: int | None, banyak: bool) -> bool:
+    huruf, nomor = _pecah(pesan)
+    if "?" in pesan or (order_id is not None and nomor - {str(order_id)}) or (banyak and not nomor):
+        return False
+    return bool(huruf & inti) and huruf <= inti | tambahan
 
 
 def menyetujui(pesan: str, order_id: int, banyak_draf: bool) -> bool:
     """True hanya kalau SELURUH pesan berupa persetujuan. 'ya tapi ganti 5 sak' atau 'jangan' = False."""
-    if "?" in pesan:
-        return False
-    kata = re.findall(r"[a-z]+|\d+", pesan.lower())
-    angka = {k for k in kata if k.isdigit()}
-    if angka - {str(order_id)} or (banyak_draf and not angka):
-        return False
-    huruf = {k for k in kata if not k.isdigit()}
-    return bool(huruf & _INTI) and huruf <= _INTI | _PELENGKAP
+    return _seluruhnya(pesan, _INTI, _PELENGKAP, order_id, banyak_draf)
 
 
-_BATAL = {"batal", "batalkan", "batalin", "dibatalkan", "cancel"}
-_IYA = {"ya", "iya", "yes", "ok", "oke", "okay", "okey", "setuju", "betul", "benar", "yakin"}
+_BATAL = _himpunan("batal batalkan batalin dibatalkan batalkn btalkan batl cancel batalkeun dibatalkeun")
+_IYA = _INTI | {"yakin"}
 
 
 def membatalkan(pesan: str, order_id: int, banyak: bool) -> bool:
     """True hanya kalau SELURUH pesan berupa pembatalan dan kata batalnya ditulis. 'ya' saja tidak cukup,
     karena bisa berarti menyetujui order."""
-    if "?" in pesan:
-        return False
-    kata = re.findall(r"[a-z]+|\d+", pesan.lower())
-    angka = {k for k in kata if k.isdigit()}
-    if angka - {str(order_id)} or (banyak and not angka):
-        return False
-    huruf = {k for k in kata if not k.isdigit()}
-    return bool(huruf & _BATAL) and huruf <= _BATAL | _IYA | _PELENGKAP
+    return _seluruhnya(pesan, _BATAL, _IYA | _PELENGKAP, order_id, banyak)
+
+
+def keputusan(pesan: str) -> bool:
+    """Persetujuan atau pembatalan, untuk order mana pun. Pesan seperti ini tidak digabung dengan pesan lain."""
+    return _seluruhnya(pesan, _INTI | _BATAL, _PELENGKAP | {"yakin"}, None, False)
+
+
+_MENERUSKAN = re.compile(r"\b(?:saya|kami|sudah|udah|telah|langsung)\b[^.!?\n]{0,40}\b(?:di)?(?:teruskan|tanyakan|sampaikan)\b", re.I)
+_BERSYARAT = re.compile(r"\b(?:mau|kalau|kalo|jika|bila|bisa|boleh|setelah|sesudah|begitu|perlu|apakah|supaya|biar|sebelum)\b|\b(?:belum|tidak)\s+(?:saya\s+)?(?:di)?teruskan", re.I)
+
+
+def mengaku_meneruskan(balasan: str) -> tuple[str, bool] | None:
+    """Kalimat yang menyatakan pertanyaan customer diteruskan ke admin, dan apakah bentuknya lampau ("sudah saya teruskan").
+    Tawaran dan kalimat bersyarat tidak dihitung."""
+    for kalimat in re.split(r"\n+|(?<=[.!?])\s+", balasan):
+        if "admin" in kalimat.lower() and "?" not in kalimat and not _BERSYARAT.search(kalimat) and _MENERUSKAN.search(kalimat):
+            return kalimat.strip(" -"), re.search(r"\b(?:sudah|udah|telah)\b", kalimat, re.I) is not None
+    return None
+
+
+def harga_kosong(balasan: str) -> bool:
+    """"Rp" tanpa angka, misalnya "Rp - cek dulu"."""
+    return re.search(r"\bRp\b\.?(?!\s*\d)", balasan) is not None
 
 
 _UANG = re.compile(r"(rp\.?\s*)?(\d+(?:[.,]\d+)*)(?:\s*(ribu|rb|(?<=\d)k|juta|jt|rupiah)\b)?", re.I)

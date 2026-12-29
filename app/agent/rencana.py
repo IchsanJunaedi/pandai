@@ -238,7 +238,7 @@ def _opsi_bata_lain(conn, r: dict) -> list[dict]:
 
 
 def catatan(dinding: bool = True) -> str:
-    teks = "Catatan: jumlah bahan ini baru ESTIMASI (perkiraan), bukan angka pasti. Kebutuhan di lapangan bisa berbeda."
+    teks = "Jumlah bahan ini baru ESTIMASI, kebutuhan di lapangan bisa berbeda."
     return teks + (f" Belum termasuk {aturan_toko()['rencana']['belum_termasuk']}." if dinding else "")
 
 

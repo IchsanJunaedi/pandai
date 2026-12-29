@@ -33,10 +33,17 @@ def ubah(conn, admin_id: int, isi: dict) -> dict:
 
 def untuk_ai(conn) -> str:
     """Potongan instruksi AI. Yang kosong disebut juga, supaya AI bilang belum tahu dan tidak menebak."""
+    from app.delivery import estimasi  # estimasi juga memakai modul ini
     isi = baca(conn)
     ada = [f"\n  {sebutan}: {isi[k]}" for k, sebutan in ISIAN.items() if isi[k]]
     kosong = [sebutan for k, sebutan in ISIAN.items() if not isi[k]]
-    teks = "\n- Info toko dari admin, boleh langsung dipakai menjawab:" + "".join(ada) if ada else ""
+    b = conn.execute("SELECT string_agg(DISTINCT kategori, ', ') AS jenis, string_agg(DISTINCT merek, ', ') AS merek "
+                     "FROM products WHERE aktif").fetchone()
+    barang = (f"\n- Jenis barang yang dijual toko: {b['jenis']}.\n- Merek yang dijual toko: {b['merek']}. Merek lain tidak ada."
+              if b["jenis"] else "")
+    teks = barang + ("\n- Info toko dari admin, boleh langsung dipakai menjawab:" + "".join(ada) if ada else "")
+    if isi["wilayah_antar"] and (desa := estimasi.daftar_desa(isi["wilayah_antar"])):
+        teks += f"\n- Daftar desa di wilayah antar. {desa}."
     if kosong:
         teks += (f"\n- Info toko yang BELUM diisi admin: {', '.join(kosong)}. Kalau ditanya, katakan belum tahu dan tawarkan "
                  "meneruskan ke admin. Jangan menebak.")

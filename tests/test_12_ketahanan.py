@@ -217,7 +217,7 @@ def test_balasan_untuk_pesan_sebelumnya_ikut_terbaca(chat, monkeypatch):
 def test_ai_gagal_setelah_order_masuk(chat):
     chat.kirim("pesan", [DRAF], "Silakan dicek.")
     teks = chat.kirim("setuju", [("konfirmasi_order", {"order_id": 1})], RuntimeError("AI mati"))
-    assert "Order #1 sudah masuk" in teks and b.status(chat.db, 1) == "menunggu_admin"
+    assert "Pesanan #1 sudah masuk" in teks and b.status(chat.db, 1) == "menunggu_admin"
     assert "sudah masuk" not in chat.kirim("halo", RuntimeError("AI mati"))
 
 

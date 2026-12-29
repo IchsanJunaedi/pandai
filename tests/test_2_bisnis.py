@@ -148,7 +148,7 @@ def test_tolak_melepas_stok_dan_mengabari(db):
     with db() as c:
         order.tolak(c, b.ADMIN, oid, "di luar jangkauan")
         n = c.execute("SELECT isi FROM notifications WHERE jenis='order_ditolak'").fetchone()
-    assert "di luar jangkauan" in n["isi"] and "Hubungi admin: 6281200000000" in n["isi"]
+    assert "di luar jangkauan" in n["isi"] and "admin? WA +62 812-0000-0000" in n["isi"]
     assert b.stok(db) == (200, 0)
 
 

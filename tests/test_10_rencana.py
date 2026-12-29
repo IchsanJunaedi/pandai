@@ -68,7 +68,7 @@ def test_lewat_budget_lalu_disusun_ulang_sampai_draf(chat):  # noqa: F811
     assert not baris(chat.db, "SELECT 1 FROM orders")
 
     r = chat.kirim("ya ganti bata ringan aja", [ubah(*PENUH[1:], jenis_bata="bata_ringan")], jalan("hitung_bahan"), "Siap, drafnya jadi.")
-    assert "Ringkasan order #1" in r and "Ongkir: dihitung admin" in r and "SETUJU #1" in r and "ESTIMASI" in r
+    assert "Pesanan #1" in r and "Ongkir: dihitung admin" in r and "SETUJU #1" in r and "ESTIMASI" in r
     assert total_dengan_tarif(chat.db) == 2_000_125
     assert status(chat.db, 1) == [(1, "lengkapi_data", "selesai"), (1, "hitung_bahan", "diubah"), (1, "cek_stok", "diubah"),
                                   (1, "sesuaikan_budget", "gagal"), (1, "buat_draf", "diubah")]
@@ -219,7 +219,7 @@ def test_tool_rencana_hanya_dikirim_kalau_soal_tembok(chat, monkeypatch):  # noq
     chat.kirim("ada semen apa aja?", "Ada dua.")
     chat.kirim("batalin dong", "Yang mana?")
     chat.kirim("mau bikin tmbok", "Luasnya?")
-    assert dilihat == [False, False, True] and len(asli(False)) == 9 and len(asli(True)) == 12
+    assert dilihat == [False, False, True] and len(asli(False)) == 10 and len(asli(True)) == 13
 
 
 def test_keadaan_rencana_diingat_di_pesan_berikutnya(chat):  # noqa: F811
@@ -249,13 +249,13 @@ def test_api_rencana(chat):  # noqa: F811
 def test_catatan_perkiraan_selalu_ditempel_sekali(chat):  # noqa: F811
     """Berlaku juga untuk hitungan biasa, walaupun AI menyebut angkanya pasti."""
     r = chat.kirim("bahan tembok bata merah 20 m2", [buat(TANPA_BUDGET, pengambilan=None)], jalan(), "Butuhnya pasti segini.")
-    assert r.count("bukan angka pasti") == 1 and r.count("kolom praktis") == 1
+    assert r.count("baru ESTIMASI") == 1 and r.count("kolom praktis") == 1
     r = chat.kirim("dinding bata ringan 10 m2 butuh berapa?", [("hitung_kebutuhan", {"jenis": "dinding_bata_ringan", "luas_m2": 10})],
                    "Sekitar 88 bata.")
-    assert r.count("bukan angka pasti") == 1 and "kolom praktis" in r
+    assert r.count("baru ESTIMASI") == 1 and "kolom praktis" in r
     r = chat.kirim("plester 10 m2?", [("hitung_kebutuhan", {"jenis": "plester", "luas_m2": 10})], "2 sak semen.")
-    assert r.count("bukan angka pasti") == 1 and "kolom praktis" not in r
-    assert "bukan angka pasti" not in chat.kirim("makasih", "Sama-sama.")
+    assert r.count("baru ESTIMASI") == 1 and "kolom praktis" not in r
+    assert "baru ESTIMASI" not in chat.kirim("makasih", "Sama-sama.")
 
 
 def test_langkah_lanjut_otomatis(chat):  # noqa: F811

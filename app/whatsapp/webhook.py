@@ -72,7 +72,8 @@ def baca(data: dict) -> masuk.PesanMasuk | None:
     inboxid = str(data.get("inboxid") or "")
     if inboxid in ("", "0"):
         inboxid = _sidik(nomor, isi, url, data.get("timestamp"))
-    return masuk.PesanMasuk(nomor, isi, jenis, url, inboxid)
+    nama = data.get("name")
+    return masuk.PesanMasuk(nomor, isi, jenis, url, inboxid, nama if isinstance(nama, str) else None)
 
 
 def _catat_payload(data: dict) -> None:

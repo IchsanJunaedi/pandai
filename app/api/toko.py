@@ -10,6 +10,7 @@ from app.auth.akses import Admin
 from app.config import aturan_toko
 from app.db import transaksi
 from app.debts import service as bon
+from app.delivery import estimasi
 from app.galat import Galat, tidak_ada
 from app.inventory import service as gudang
 from app.orders import service as order
@@ -130,18 +131,23 @@ def ubah_ongkir(isi: s.TarifOngkirBaru, admin: Admin):
         return order.ubah_tarif_ongkir(conn, admin["id"], isi.dasar, isi.per_kg)
 
 
+def _dengan_lokasi(info: dict) -> dict:
+    tempat = estimasi.cari_tempat(info["alamat"] or "")
+    return {**info, "lokasi_terbaca": tempat and tempat[1]}
+
+
 @router.get("/info-toko", tags=["Info toko"], response_model=s.InfoToko)
 def lihat_info_toko(_: Admin):
     """Isian yang null belum diisi; kalau customer menanyakannya, AI bilang belum tahu dan menawarkan ke admin."""
     with transaksi() as conn:
-        return info_toko.baca(conn)
+        return _dengan_lokasi(info_toko.baca(conn))
 
 
 @router.put("/info-toko", tags=["Info toko"], response_model=s.InfoToko)
 def ubah_info_toko(isi: s.InfoTokoBaru, admin: Admin):
     """Kirim formulir LENGKAP: isian yang tidak dikirim menjadi kosong. Langsung dipakai AI di balasan berikutnya."""
     with transaksi() as conn:
-        return info_toko.ubah(conn, admin["id"], {k: v or None for k, v in isi.model_dump().items()})
+        return _dengan_lokasi(info_toko.ubah(conn, admin["id"], {k: v or None for k, v in isi.model_dump().items()}))
 
 
 @router.post("/stok/masuk", tags=["Produk dan stok"], response_model=s.Stok)

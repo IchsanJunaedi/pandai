@@ -27,16 +27,13 @@ import { FileImage } from '../../components/FileImage'
 import { Alert, Badge, Empty, Modal, PageHead } from '../../components/ui'
 import { api, pesanError } from '../../lib/api'
 import {
-  DELIVERY_STATUS,
   METODE,
-  ORDER_STATUS,
-  PAYMENT_STATUS,
   PENGAMBILAN,
   datetimeLocalValue,
   inisial,
   jam,
   keIsoLokal,
-  qtyFmt,
+  teksPerjalanan,
   rupiah,
   salin,
   sisaWaktu,
@@ -57,6 +54,7 @@ import type {
   Pengambilan,
   User,
 } from '../../lib/types'
+import { daftarPerubahan } from './perubahan'
 import { DeliveryBadge, ItemRows, OrderProgress, OrderStatusBadge, PaymentBadge } from './shared'
 import { Pilih } from '../../components/Pilih'
 
@@ -126,49 +124,6 @@ const LABEL_AKSI: Record<string, string> = {
   gagal_kirim: 'Pengantaran dilaporkan gagal',
 }
 
-const LABEL_FIELD: Record<string, string> = {
-  status: 'Status',
-  total: 'Total',
-  ongkir: 'Ongkir',
-  kode_unik: 'Kode unik',
-  nominal: 'Nominal tagihan',
-  nominal_masuk: 'Nominal masuk',
-  uang_diterima: 'Uang diterima',
-  kembalian: 'Kembalian',
-  dikonfirmasi_pada: 'Dikonfirmasi',
-  disetujui_pada: 'Disetujui',
-  siap_pada: 'Siap pada',
-  selesai_pada: 'Selesai pada',
-  batas_waktu: 'Batas waktu',
-  jadwal: 'Jadwal kirim',
-  metode_bayar: 'Metode bayar',
-  pengambilan: 'Pengambilan',
-  alamat: 'Alamat',
-  alasan: 'Alasan',
-  alasan_batal: 'Alasan batal',
-  catatan: 'Catatan',
-  ref_mutasi: 'Ref. mutasi',
-  supir_id: 'ID Supir',
-  delivery_id: 'ID Pengiriman',
-  terima_selisih: 'Terima selisih',
-  kesalahan_toko: 'Kesalahan toko',
-  perlu_cek_mutasi: 'Perlu cek mutasi',
-  sudah_cek_mutasi: 'Sudah cek mutasi',
-  hitung_fisik_sesuai: 'Hitung fisik sesuai',
-}
-
-const FIELD_RUPIAH = new Set([
-  'total',
-  'ongkir',
-  'nominal',
-  'nominal_masuk',
-  'uang_diterima',
-  'kembalian',
-  'selisih',
-  'harga',
-  'harga_satuan',
-])
-
 function formatAksi(aksi: string): string {
   if (LABEL_AKSI[aksi]) return LABEL_AKSI[aksi]
   const teks = aksi.replace(/_/g, ' ')
@@ -180,53 +135,6 @@ function formatAktor(aktor: string): string {
   if (aktor.startsWith('user:')) return `Admin #${aktor.slice(5)}`
   if (aktor === 'sistem' || aktor === 'system') return 'Sistem otomatis'
   return aktor
-}
-
-function formatNilaiField(key: string, val: unknown): string {
-  if (val === null || val === undefined || val === '') return '-'
-  if (typeof val === 'boolean') return val ? 'Ya' : 'Tidak'
-  if (typeof val === 'number') {
-    if (FIELD_RUPIAH.has(key)) return rupiah(val)
-    return qtyFmt(val)
-  }
-  if (typeof val === 'string') {
-    if (key === 'status') {
-      if (val in ORDER_STATUS) return ORDER_STATUS[val as keyof typeof ORDER_STATUS].label
-      if (val in PAYMENT_STATUS) return PAYMENT_STATUS[val as keyof typeof PAYMENT_STATUS].label
-      if (val in DELIVERY_STATUS) return DELIVERY_STATUS[val as keyof typeof DELIVERY_STATUS].label
-    }
-    if (key === 'metode_bayar' && val in METODE) return METODE[val as keyof typeof METODE]
-    if (key === 'pengambilan' && val in PENGAMBILAN) return PENGAMBILAN[val as keyof typeof PENGAMBILAN]
-    if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(val)) return tanggalJam(val.replace(' ', 'T'))
-    return val
-  }
-  if (Array.isArray(val)) {
-    return `${val.length} item`
-  }
-  if (typeof val === 'object') {
-    const entries = Object.entries(val as Record<string, unknown>)
-    return entries.map(([k, v]) => `${LABEL_FIELD[k] ?? k.replace(/_/g, ' ')}: ${formatNilaiField(k, v)}`).join(', ')
-  }
-  return String(val)
-}
-
-/** Satu baris per hal yang berubah. Jam kejadian dan nilai kosong tidak diulang. */
-function daftarPerubahan(sebelum: unknown, sesudah: unknown): { label: string; nilai: string }[] {
-  const objek = (v: unknown): Record<string, unknown> =>
-    v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
-  const kosong = (v: unknown) => v === null || v === undefined || v === '' || v === false
-  const lama = objek(sebelum)
-  const baru = objek(sesudah)
-  return [...new Set([...Object.keys(lama), ...Object.keys(baru)])]
-    .filter((k) => !k.endsWith('_pada') && !(kosong(lama[k]) && kosong(baru[k])))
-    .map((k) => {
-      const dari = formatNilaiField(k, lama[k])
-      const jadi = formatNilaiField(k, baru[k])
-      return {
-        label: LABEL_FIELD[k] ?? k.replace(/_/g, ' '),
-        nilai: k in lama && k in baru && dari !== jadi ? `${dari} → ${jadi}` : k in baru ? jadi : dari,
-      }
-    })
 }
 
 function bisaTandaiLunas(detail: OrderDetail): boolean {
@@ -694,7 +602,7 @@ export default function TransactionDetailPage() {
       return
     }
     if (batalPerluCek && !batalCek) {
-      setBatalError('Centang konfirmasi sudah mengecek mutasi rekening.')
+      setBatalError('Centang dulu bahwa rekening sudah dicek.')
       return
     }
     setBatalError('')
@@ -736,7 +644,7 @@ export default function TransactionDetailPage() {
     }
     const ref = lunasRef.trim()
     if (!ref) {
-      setLunasError('Referensi mutasi wajib diisi.')
+      setLunasError('Nomor referensi transfer wajib diisi.')
       return
     }
     const beda = lunasNominalAngka !== payment.nominal
@@ -857,7 +765,7 @@ export default function TransactionDetailPage() {
         return
       }
       if (!refundRef.trim()) {
-        setRefundError('Referensi mutasi wajib diisi.')
+        setRefundError('Nomor referensi transfer wajib diisi.')
         return
       }
     }
@@ -1262,6 +1170,18 @@ export default function TransactionDetailPage() {
                 <span>{data.alamat || '-'}</span>
               </span>
             </Bidang>
+            {data.pengambilan === 'antar' && data.status !== 'selesai' && data.status !== 'batal' ? (
+              <Bidang label="Jarak dari toko">
+                {data.perjalanan ? (
+                  <>
+                    {teksPerjalanan(data.perjalanan)}
+                    <div className="mt-0.5 text-xs text-[var(--color-mute)]">{data.perjalanan.tujuan}</div>
+                  </>
+                ) : (
+                  <span className="text-[var(--color-amber)]">Belum terbaca, cek alamatnya</span>
+                )}
+              </Bidang>
+            ) : null}
           </dl>
         </section>
 
@@ -1278,7 +1198,7 @@ export default function TransactionDetailPage() {
                   {payment.nominal_masuk !== null ? (
                     <Bidang label="Uang masuk">{rupiah(payment.nominal_masuk)}</Bidang>
                   ) : null}
-                  {payment.ref_mutasi ? <Bidang label="Referensi mutasi">{payment.ref_mutasi}</Bidang> : null}
+                  {payment.ref_mutasi ? <Bidang label="Nomor referensi">{payment.ref_mutasi}</Bidang> : null}
                   {payment.lunas_pada ? <Bidang label="Lunas">{tanggalJam(payment.lunas_pada)}</Bidang> : null}
                   {payment.refund_pada ? <Bidang label="Refund">{tanggalJam(payment.refund_pada)}</Bidang> : null}
                   {!payment.lunas_pada && payment.link_kedaluwarsa ? (
@@ -1603,8 +1523,10 @@ export default function TransactionDetailPage() {
               />
               {ubahPengambilan === 'ambil' ? (
                 <p className="mt-1 text-xs text-[var(--color-mute)]">
-                  Ongkir diabaikan dan disimpan 0 untuk ambil sendiri.
+                  Ambil sendiri, tanpa ongkir.
                 </p>
+              ) : data.perjalanan ? (
+                <p className="mt-1 text-xs text-[var(--color-mute)]">Jaraknya {teksPerjalanan(data.perjalanan)}.</p>
               ) : null}
             </div>
             <div>
@@ -1681,7 +1603,7 @@ export default function TransactionDetailPage() {
                 checked={batalCek}
                 onChange={(e) => setBatalCek(e.target.checked)}
               />
-              <span>Saya sudah mengecek mutasi rekening dan memastikan dana belum masuk.</span>
+              <span>Saya sudah cek rekening dan uangnya memang belum masuk.</span>
             </label>
           ) : null}
           <label className="label" htmlFor="detail-batal-alasan">
@@ -1746,14 +1668,14 @@ export default function TransactionDetailPage() {
               required
             />
             <label className="label mt-3" htmlFor="detail-lunas-ref">
-              Referensi mutasi
+              Nomor referensi transfer
             </label>
             <input
               id="detail-lunas-ref"
               className="input"
               value={lunasRef}
               onChange={(e) => setLunasRef(e.target.value)}
-              placeholder="Nomor referensi di mutasi rekening"
+              placeholder="Lihat di m-banking atau buku rekening"
               required
             />
             {lunasBeda ? (
@@ -1781,7 +1703,7 @@ export default function TransactionDetailPage() {
               required={lunasBeda}
             />
             <p className="mt-2 text-xs text-[var(--color-mute)]">
-              Cocokkan dengan mutasi rekening sebelum menandai lunas. Satu referensi hanya untuk satu order.
+              Pastikan uangnya sudah masuk rekening sebelum menandai lunas.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" className="btn btn-ghost" onClick={tutupLunas} disabled={memproses}>
@@ -1892,7 +1814,7 @@ export default function TransactionDetailPage() {
               <>
                 <div className="flex items-start gap-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-sm text-[var(--color-sky)]">
                   <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>Order batal. Isi nominal dan referensi mutasi uang yang telat masuk.</span>
+                  <span>Order batal. Isi jumlah dan nomor referensi uang yang telat masuk.</span>
                 </div>
                 <label className="label mt-3" htmlFor="detail-refund-nominal">
                   Nominal masuk
@@ -1908,14 +1830,14 @@ export default function TransactionDetailPage() {
                   required
                 />
                 <label className="label mt-3" htmlFor="detail-refund-ref">
-                  Referensi mutasi
+                  Nomor referensi transfer
                 </label>
                 <input
                   id="detail-refund-ref"
                   className="input"
                   value={refundRef}
                   onChange={(e) => setRefundRef(e.target.value)}
-                  placeholder="Nomor referensi di mutasi rekening"
+                  placeholder="Lihat di m-banking atau buku rekening"
                   required
                 />
               </>
@@ -2037,7 +1959,7 @@ export default function TransactionDetailPage() {
             </span>
           </label>
           <p className="mt-2 text-xs text-[var(--color-mute)]">
-            Centang wajib. Jika barang belum sesuai, lakukan opname stok terlebih dahulu.
+            Centang wajib. Jika barang belum sesuai, hitung ulang stoknya dulu.
           </p>
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" className="btn btn-ghost" onClick={tutupSiapkan} disabled={memproses}>

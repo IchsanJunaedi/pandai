@@ -50,7 +50,7 @@ const FIELDS_INFO: FieldInfo[] = [
   {
     key: 'alamat',
     label: 'Alamat toko',
-    bantuan: 'Alamat lengkap toko yang dapat disebutkan ke pelanggan.',
+    bantuan: 'Contoh: Jl. Raya No. 10, Desa Sibanteng, Kecamatan Leuwisadeng.',
     placeholder: 'Tulis alamat lengkap toko',
     panjang: true,
     penuh: true,
@@ -341,6 +341,19 @@ export default function StoreSettingsPage() {
                               aria-describedby={`${bantuanId} ${hitungId}`}
                             />
                           )}
+                          {field.key === 'alamat' && suntinganInfo.alamat === undefined ? (
+                            info.lokasi_terbaca ? (
+                              <p className="mt-1.5 text-xs text-[var(--color-positive)]">
+                                Jarak kirim dihitung dari {info.lokasi_terbaca}.
+                              </p>
+                            ) : (
+                              <p className="mt-1.5 text-xs text-[var(--color-amber)]">
+                                {info.alamat
+                                  ? 'Desa atau kecamatannya belum terbaca. Tulis lengkap seperti contoh, supaya jarak kirimnya tepat.'
+                                  : 'Belum diisi. Untuk sementara jarak kirim dihitung dari pusat Kecamatan Leuwisadeng.'}
+                              </p>
+                            )
+                          ) : null}
                           <div className="mt-1.5 flex items-start justify-between gap-3">
                             <p id={bantuanId} className="text-xs leading-relaxed text-[var(--color-mute)]">
                               {field.bantuan}

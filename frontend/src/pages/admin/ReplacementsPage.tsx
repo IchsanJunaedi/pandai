@@ -1450,7 +1450,7 @@ export default function ReplacementsPage() {
             (batalTerakhir.status === 'dikirim' || batalTerakhir.status === 'bukti_masuk') ? (
               <p className="flex items-start gap-2 rounded-xl border border-[rgba(240,179,91,.24)] bg-[rgba(240,179,91,.07)] p-3 text-xs text-[var(--color-amber)]">
                 <Info size={15} className="mt-0.5 shrink-0" />
-                Kiriman terakhir berstatus {DELIVERY_STATUS[batalTerakhir.status].label}. Backend akan menolak
+                Kiriman terakhir berstatus {DELIVERY_STATUS[batalTerakhir.status].label}. Sistem akan menolak
                 pembatalan bila kiriman masih dalam perjalanan atau menunggu bukti.
               </p>
             ) : null}

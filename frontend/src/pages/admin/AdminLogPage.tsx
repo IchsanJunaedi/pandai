@@ -7,15 +7,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Filter,
   Loader2,
   RefreshCw,
   RotateCcw,
   Search,
   ShieldCheck,
-  Timer,
   User,
-  Wrench,
 } from '../../components/ikon'
 import type { TipeIkon } from '../../components/ikon'
 import { Alert, Empty, PageHead, cn } from '../../components/ui'
@@ -24,6 +21,7 @@ import { angka, tanggalJam } from '../../lib/format'
 import { useAsyncData } from '../../lib/hooks'
 import type { LogAdmin, LogAgen, Page } from '../../lib/types'
 import { Pilih } from '../../components/Pilih'
+import { daftarPerubahan } from './perubahan'
 
 type TabLog = 'admin' | 'agen'
 
@@ -38,34 +36,29 @@ interface GrupAksi {
 }
 
 interface FilterAdmin {
-  userId: string
   aksi: string
   dari: string
   sampai: string
-  perHalaman: number
 }
 
 interface FilterAgen {
-  customerId: string
   tool: string
-  perHalaman: number
 }
 
 const TAB_LOG: { id: TabLog; label: string; Icon: TipeIkon }[] = [
-  { id: 'admin', label: 'Log Admin', Icon: ShieldCheck },
-  { id: 'agen', label: 'Log Agen', Icon: Bot },
+  { id: 'admin', label: 'Catatan admin', Icon: ShieldCheck },
+  { id: 'agen', label: 'Catatan AI', Icon: Bot },
 ]
 
-const OPSI_PER_HALAMAN = [10, 20, 50, 100]
-const PER_HALAMAN_BAWAAN = 20
+const PER_HALAMAN = 20
 const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/
 
 const GRUP_AKSI: GrupAksi[] = [
   {
-    label: 'Sesi',
+    label: 'Masuk dan keluar',
     opsi: [
-      { value: 'login', label: 'Login' },
-      { value: 'logout', label: 'Logout' },
+      { value: 'login', label: 'Masuk' },
+      { value: 'logout', label: 'Keluar' },
     ],
   },
   {
@@ -106,7 +99,7 @@ const GRUP_AKSI: GrupAksi[] = [
       { value: 'tambah_produk', label: 'Tambah produk' },
       { value: 'ubah_produk', label: 'Ubah produk' },
       { value: 'stok_masuk', label: 'Stok masuk' },
-      { value: 'opname', label: 'Opname stok' },
+      { value: 'opname', label: 'Hitung ulang stok' },
       { value: 'restok_disetujui', label: 'Setujui saran restok' },
       { value: 'restok_ditolak', label: 'Tolak saran restok' },
     ],
@@ -122,33 +115,29 @@ const GRUP_AKSI: GrupAksi[] = [
   },
 ]
 
-const TOOL_AGEN = [
-  'cari_produk',
-  'cek_stok_harga',
-  'bandingkan_produk',
-  'hitung_kebutuhan',
-  'buat_draf_order',
-  'konfirmasi_order',
-  'batalkan_order',
-  'cek_status_order',
-  'teruskan_ke_admin',
-  'buat_rencana',
-  'jalankan_langkah',
-  'ubah_rencana',
-]
+const TOOL_AGEN: Record<string, string> = {
+  cari_produk: 'Mencari barang',
+  cek_stok_harga: 'Mengecek stok dan harga',
+  bandingkan_produk: 'Membandingkan barang',
+  hitung_kebutuhan: 'Menghitung kebutuhan bahan',
+  buat_draf_order: 'Membuat draf pesanan',
+  konfirmasi_order: 'Meneruskan pesanan yang disetujui pelanggan',
+  batalkan_order: 'Membatalkan pesanan',
+  cek_status_order: 'Mengecek status pesanan',
+  teruskan_ke_admin: 'Meneruskan pertanyaan ke admin',
+  buat_rencana: 'Menyusun rencana kerja',
+  jalankan_langkah: 'Menjalankan rencana kerja',
+  ubah_rencana: 'Mengubah rencana kerja',
+}
 
 const FILTER_ADMIN_AWAL: FilterAdmin = {
-  userId: '',
   aksi: '',
   dari: '',
   sampai: '',
-  perHalaman: PER_HALAMAN_BAWAAN,
 }
 
 const FILTER_AGEN_AWAL: FilterAgen = {
-  customerId: '',
   tool: '',
-  perHalaman: PER_HALAMAN_BAWAAN,
 }
 
 function jsonRapi(value: unknown): string {
@@ -203,6 +192,21 @@ function ExpandableSection({
       </summary>
       <div className="border-t border-[var(--color-line)] p-3.5">{children}</div>
     </details>
+  )
+}
+
+function RincianPerubahan({ sebelum, sesudah }: { sebelum: unknown; sesudah: unknown }) {
+  const baris = daftarPerubahan(sebelum, sesudah)
+  if (baris.length === 0) return null
+  return (
+    <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      {baris.map((b) => (
+        <div key={b.label} className="flex min-w-0 gap-1.5">
+          <dt className="shrink-0 text-[var(--color-mute)]">{b.label}</dt>
+          <dd className="min-w-0 break-words">{b.nilai}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -263,44 +267,6 @@ function Pagination({
   )
 }
 
-function PanelHeader({
-  Ikon,
-  judul,
-  deskripsi,
-  loading,
-  onRefresh,
-}: {
-  Ikon: TipeIkon
-  judul: string
-  deskripsi: string
-  loading: boolean
-  onRefresh: () => void
-}) {
-  return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="grid size-7 shrink-0 place-items-center text-[var(--color-lime)]">
-          <Ikon size={19} aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <h2 className="display text-2xl font-semibold">{judul}</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--color-mute)]">{deskripsi}</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        className="btn btn-outline btn-sm"
-        onClick={onRefresh}
-        disabled={loading}
-        aria-label={`Muat ulang ${judul}`}
-      >
-        <RefreshCw size={14} className={cn(loading && 'animate-spin')} aria-hidden="true" />
-        {loading ? 'Memuat…' : 'Muat ulang'}
-      </button>
-    </div>
-  )
-}
-
 function LoadingCard({ pesan }: { pesan: string }) {
   return (
     <div
@@ -344,8 +310,7 @@ function AdminLogPanel() {
   const sumber = useAsyncData<Page<LogAdmin>>(() => {
     const query = buildQuery({
       halaman,
-      per_halaman: terapan.perHalaman,
-      user_id: terapan.userId ? Number(terapan.userId) : undefined,
+      per_halaman: PER_HALAMAN,
       aksi: terapan.aksi || undefined,
       dari: terapan.dari || undefined,
       sampai: terapan.sampai || undefined,
@@ -356,22 +321,18 @@ function AdminLogPanel() {
   const data = sumber.data
   const totalHalaman = data ? Math.max(1, Math.ceil(data.total / Math.max(1, data.per_halaman))) : 1
   const halamanTampil = data?.halaman ?? halaman
-  const perHalamanTampil = data?.per_halaman ?? terapan.perHalaman
+  const perHalamanTampil = data?.per_halaman ?? PER_HALAMAN
   const halamanDiLuarJangkauan = Boolean(data && data.data.length === 0 && data.total > 0 && halaman > totalHalaman)
 
-  const adaFilterTerapan = Boolean(terapan.userId || terapan.aksi || terapan.dari || terapan.sampai)
+  const adaFilterTerapan = Boolean(terapan.aksi || terapan.dari || terapan.sampai)
   const terapanDefault =
-    terapan.userId === '' &&
     terapan.aksi === '' &&
     terapan.dari === '' &&
-    terapan.sampai === '' &&
-    terapan.perHalaman === PER_HALAMAN_BAWAAN
+    terapan.sampai === ''
   const formBerubah =
-    draft.userId !== terapan.userId ||
     draft.aksi !== terapan.aksi ||
     draft.dari !== terapan.dari ||
-    draft.sampai !== terapan.sampai ||
-    draft.perHalaman !== terapan.perHalaman
+    draft.sampai !== terapan.sampai
   const bisaReset = formBerubah || !terapanDefault || halaman !== 1 || pesanFilter !== ''
 
   function ubahDraft(patch: Partial<FilterAdmin>) {
@@ -381,16 +342,8 @@ function AdminLogPanel() {
 
   function terapkan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const userId = draft.userId.trim()
-    if (userId) {
-      const angkaUserId = Number(userId)
-      if (!/^\d+$/.test(userId) || !Number.isSafeInteger(angkaUserId) || angkaUserId < 1) {
-        setPesanFilter('ID pengguna harus berupa bilangan bulat positif.')
-        return
-      }
-    }
     if ((draft.dari && !POLA_TANGGAL.test(draft.dari)) || (draft.sampai && !POLA_TANGGAL.test(draft.sampai))) {
-      setPesanFilter('Format tanggal tidak valid. Gunakan pemilih tanggal YYYY-MM-DD.')
+      setPesanFilter('Tanggalnya belum benar.')
       return
     }
     if (draft.dari && draft.sampai && draft.dari > draft.sampai) {
@@ -400,11 +353,9 @@ function AdminLogPanel() {
     setPesanFilter('')
     setHalaman(1)
     setTerapan({
-      userId: userId ? String(Number(userId)) : '',
       aksi: draft.aksi,
       dari: draft.dari,
       sampai: draft.sampai,
-      perHalaman: draft.perHalaman,
     })
   }
 
@@ -417,14 +368,6 @@ function AdminLogPanel() {
 
   return (
     <>
-      <PanelHeader
-        Ikon={ShieldCheck}
-        judul="Log Admin"
-        deskripsi="Jejak tindakan admin, lengkap dengan objek yang diubah serta nilai sebelum dan sesudahnya. Terbaru lebih dulu."
-        loading={sumber.loading}
-        onRefresh={sumber.reload}
-      />
-
       {pesanFilter ? (
         <div role="alert">
           <Alert message={pesanFilter} ok={false} />
@@ -433,29 +376,17 @@ function AdminLogPanel() {
 
       <section className="card mb-5 p-4 md:p-5">
         <form onSubmit={terapkan} noValidate>
-          <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--color-ink)]">
-              <span className="grid size-7 place-items-center rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-lime)]">
-                <Filter size={14} aria-hidden="true" />
-              </span>
-              Filter log admin
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-mute)]">
-              Pilih aksi, rentang tanggal lokal, atau ID pengguna. Tanggal dari dan sampai sama-sama ikut dihitung.
-            </p>
-          </div>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div className="min-w-0 sm:col-span-2 xl:col-span-2">
               <label className="label" htmlFor="admin-filter-aksi">
-                Aksi
+                Tindakan
               </label>
               <Pilih
                 id="admin-filter-aksi"
                 value={draft.aksi}
                 onChange={(e) => ubahDraft({ aksi: e.target.value })}
               >
-                <option value="">Semua aksi</option>
+                <option value="">Semua tindakan</option>
                 {GRUP_AKSI.map((grup) => (
                   <optgroup key={grup.label} label={grup.label}>
                     {grup.opsi.map((opsi) => (
@@ -496,47 +427,14 @@ function AdminLogPanel() {
               />
             </div>
 
-            <div className="min-w-0">
-              <label className="label" htmlFor="admin-filter-user">
-                ID pengguna (opsional)
-              </label>
-              <input
-                id="admin-filter-user"
-                type="number"
-                min={1}
-                step={1}
-                inputMode="numeric"
-                className="input tnum"
-                placeholder="Semua admin"
-                value={draft.userId}
-                onChange={(e) => ubahDraft({ userId: e.target.value })}
-              />
-            </div>
-
-            <div className="min-w-0">
-              <label className="label" htmlFor="admin-filter-per">
-                Baris per halaman
-              </label>
-              <Pilih
-                id="admin-filter-per"
-                value={draft.perHalaman}
-                onChange={(e) => ubahDraft({ perHalaman: Number(e.target.value) })}
-              >
-                {OPSI_PER_HALAMAN.map((jumlah) => (
-                  <option key={jumlah} value={jumlah}>
-                    {jumlah} baris
-                  </option>
-                ))}
-              </Pilih>
-            </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-line)] pt-4">
             <button type="button" className="btn btn-ghost" onClick={reset} disabled={!bisaReset}>
-              <RotateCcw size={15} aria-hidden="true" /> Reset filter
+              <RotateCcw size={15} aria-hidden="true" /> Hapus filter
             </button>
             <button type="submit" className="btn btn-primary">
-              <Search size={15} aria-hidden="true" /> Terapkan filter
+              <Search size={15} aria-hidden="true" /> Cari
             </button>
           </div>
         </form>
@@ -563,7 +461,7 @@ function AdminLogPanel() {
       ) : null}
 
       {sumber.loading && !data ? (
-        <LoadingCard pesan="Memuat log admin…" />
+        <LoadingCard pesan="Memuat catatan…" />
       ) : !data ? (
         sumber.error ? (
           <ErrorCard pesan={sumber.error} onRetry={sumber.reload} loading={sumber.loading} />
@@ -581,16 +479,16 @@ function AdminLogPanel() {
           />
         ) : (
           <Empty
-            title={adaFilterTerapan ? 'Tidak ada log admin yang cocok' : 'Belum ada log admin'}
+            title={adaFilterTerapan ? 'Tidak ada catatan yang cocok' : 'Belum ada catatan'}
             desc={
               adaFilterTerapan
-                ? 'Tidak ada catatan yang cocok dengan filter aktif. Longgarkan pilihan aksi, tanggal, atau ID pengguna.'
+                ? 'Tidak ada catatan yang cocok dengan filter aktif. Coba tanggal atau tindakan lain.'
                 : 'Tindakan admin akan muncul di sini setelah ada aktivitas yang tercatat.'
             }
             action={
               adaFilterTerapan ? (
                 <button type="button" className="btn btn-outline btn-sm" onClick={reset}>
-                  <RotateCcw size={14} aria-hidden="true" /> Reset filter
+                  <RotateCcw size={14} aria-hidden="true" /> Hapus filter
                 </button>
               ) : undefined
             }
@@ -610,12 +508,8 @@ function AdminLogPanel() {
                     <span className="inline-flex min-w-0 items-center gap-1.5">
                       <User size={13} className="shrink-0 text-[var(--color-dim)]" aria-hidden="true" />
                       <span className="truncate font-medium text-[var(--color-ink)]">{log.admin}</span>
-                      <span className="tnum shrink-0 text-[var(--color-dim)]">#{log.user_id}</span>
                     </span>
                   </div>
-                  <span className="mono inline-flex max-w-full items-center rounded-lg border border-[var(--color-line)] bg-[var(--surface-soft)] px-2 py-1 text-[11px] leading-none text-[var(--color-mute)]">
-                    <span className="break-all">{log.aksi}</span>
-                  </span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
@@ -629,24 +523,7 @@ function AdminLogPanel() {
                   ) : null}
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--color-mute)]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="text-[var(--color-dim)]">Entitas</span>
-                    <span className="mono rounded-md border border-[var(--color-line)] bg-[var(--surface-soft)] px-1.5 py-0.5 text-[11px] text-[var(--color-ink)]">
-                      {log.entitas}
-                    </span>
-                    <span className="tnum text-[var(--color-dim)]">#{log.entitas_id}</span>
-                  </span>
-                </div>
-
-                <div className="mt-4">
-                  <ExpandableSection judul="Rincian perubahan" ringkasan="sebelum & sesudah">
-                    <div className="grid gap-3 lg:grid-cols-2">
-                      <JsonBlock value={log.sebelum} label="Sebelum" />
-                      <JsonBlock value={log.sesudah} label="Sesudah" />
-                    </div>
-                  </ExpandableSection>
-                </div>
+                <RincianPerubahan sebelum={log.sebelum} sesudah={log.sesudah} />
               </article>
             ))}
           </div>
@@ -675,8 +552,7 @@ function AgentLogPanel() {
   const sumber = useAsyncData<Page<LogAgen>>(() => {
     const query = buildQuery({
       halaman,
-      per_halaman: terapan.perHalaman,
-      customer_id: terapan.customerId ? Number(terapan.customerId) : undefined,
+      per_halaman: PER_HALAMAN,
       tool: terapan.tool || undefined,
     })
     return api.get<Page<LogAgen>>(`/log-agen${query}`)
@@ -685,18 +561,14 @@ function AgentLogPanel() {
   const data = sumber.data
   const totalHalaman = data ? Math.max(1, Math.ceil(data.total / Math.max(1, data.per_halaman))) : 1
   const halamanTampil = data?.halaman ?? halaman
-  const perHalamanTampil = data?.per_halaman ?? terapan.perHalaman
+  const perHalamanTampil = data?.per_halaman ?? PER_HALAMAN
   const halamanDiLuarJangkauan = Boolean(data && data.data.length === 0 && data.total > 0 && halaman > totalHalaman)
 
-  const adaFilterTerapan = Boolean(terapan.customerId || terapan.tool)
+  const adaFilterTerapan = Boolean(terapan.tool)
   const terapanDefault =
-    terapan.customerId === '' &&
-    terapan.tool === '' &&
-    terapan.perHalaman === PER_HALAMAN_BAWAAN
+    terapan.tool === ''
   const formBerubah =
-    draft.customerId !== terapan.customerId ||
-    draft.tool !== terapan.tool ||
-    draft.perHalaman !== terapan.perHalaman
+    draft.tool !== terapan.tool
   const bisaReset = formBerubah || !terapanDefault || halaman !== 1 || pesanFilter !== ''
 
   function ubahDraft(patch: Partial<FilterAgen>) {
@@ -706,25 +578,11 @@ function AgentLogPanel() {
 
   function terapkan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const customerId = draft.customerId.trim()
-    if (customerId) {
-      const angkaCustomer = Number(customerId)
-      if (!/^\d+$/.test(customerId) || !Number.isSafeInteger(angkaCustomer) || angkaCustomer < 1) {
-        setPesanFilter('ID pelanggan harus berupa bilangan bulat positif.')
-        return
-      }
-    }
     const tool = draft.tool.trim()
-    if (tool.length > 100) {
-      setPesanFilter('Nama tool maksimal 100 karakter.')
-      return
-    }
     setPesanFilter('')
     setHalaman(1)
     setTerapan({
-      customerId: customerId ? String(Number(customerId)) : '',
       tool,
-      perHalaman: draft.perHalaman,
     })
   }
 
@@ -737,14 +595,6 @@ function AgentLogPanel() {
 
   return (
     <>
-      <PanelHeader
-        Ikon={Bot}
-        judul="Log Agen"
-        deskripsi="Riwayat pemanggilan tool oleh Mandor AI, lengkap dengan argumen, hasil, dan durasinya. Terbaru lebih dulu."
-        loading={sumber.loading}
-        onRefresh={sumber.reload}
-      />
-
       {pesanFilter ? (
         <div role="alert">
           <Alert message={pesanFilter} ok={false} />
@@ -753,74 +603,29 @@ function AgentLogPanel() {
 
       <section className="card mb-5 p-4 md:p-5">
         <form onSubmit={terapkan} noValidate>
-          <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--color-ink)]">
-              <span className="grid size-7 place-items-center rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] text-[var(--color-lime)]">
-                <Filter size={14} aria-hidden="true" />
-              </span>
-              Filter log agen
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-mute)]">
-              Saring berdasarkan ID pelanggan atau nama tool. Kosongkan filter untuk melihat semua pemanggilan.
-            </p>
-          </div>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="min-w-0">
-              <label className="label" htmlFor="agen-filter-customer">
-                ID pelanggan (opsional)
-              </label>
-              <input
-                id="agen-filter-customer"
-                type="number"
-                min={1}
-                step={1}
-                inputMode="numeric"
-                className="input tnum"
-                placeholder="Semua pelanggan"
-                value={draft.customerId}
-                onChange={(e) => ubahDraft({ customerId: e.target.value })}
-              />
-            </div>
-
+          <div className="max-w-md">
             <div className="min-w-0 sm:col-span-1 xl:col-span-2">
               <label className="label" htmlFor="agen-filter-tool">
                 Tindakan AI
               </label>
               <Pilih id="agen-filter-tool" value={draft.tool} onChange={(e) => ubahDraft({ tool: e.target.value })}>
                 <option value="">Semua tindakan</option>
-                {TOOL_AGEN.map((tool) => (
+                {Object.entries(TOOL_AGEN).map(([tool, label]) => (
                   <option key={tool} value={tool}>
-                    {tool.replaceAll('_', ' ')}
+                    {label}
                   </option>
                 ))}
               </Pilih>
             </div>
 
-            <div className="min-w-0">
-              <label className="label" htmlFor="agen-filter-per">
-                Baris per halaman
-              </label>
-              <Pilih
-                id="agen-filter-per"
-                value={draft.perHalaman}
-                onChange={(e) => ubahDraft({ perHalaman: Number(e.target.value) })}
-              >
-                {OPSI_PER_HALAMAN.map((jumlah) => (
-                  <option key={jumlah} value={jumlah}>
-                    {jumlah} baris
-                  </option>
-                ))}
-              </Pilih>
-            </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-line)] pt-4">
             <button type="button" className="btn btn-ghost" onClick={reset} disabled={!bisaReset}>
-              <RotateCcw size={15} aria-hidden="true" /> Reset filter
+              <RotateCcw size={15} aria-hidden="true" /> Hapus filter
             </button>
             <button type="submit" className="btn btn-primary">
-              <Search size={15} aria-hidden="true" /> Terapkan filter
+              <Search size={15} aria-hidden="true" /> Cari
             </button>
           </div>
         </form>
@@ -847,7 +652,7 @@ function AgentLogPanel() {
       ) : null}
 
       {sumber.loading && !data ? (
-        <LoadingCard pesan="Memuat log agen…" />
+        <LoadingCard pesan="Memuat catatan…" />
       ) : !data ? (
         sumber.error ? (
           <ErrorCard pesan={sumber.error} onRetry={sumber.reload} loading={sumber.loading} />
@@ -865,16 +670,16 @@ function AgentLogPanel() {
           />
         ) : (
           <Empty
-            title={adaFilterTerapan ? 'Tidak ada log agen yang cocok' : 'Belum ada log agen'}
+            title={adaFilterTerapan ? 'Tidak ada catatan yang cocok' : 'Belum ada catatan'}
             desc={
               adaFilterTerapan
-                ? 'Tidak ada catatan yang cocok dengan filter aktif. Longgarkan ID pelanggan atau nama tool.'
-                : 'Pemanggilan tool oleh Mandor AI akan muncul di sini setelah agen menjalankan tugasnya.'
+                ? 'Tidak ada catatan yang cocok dengan filter aktif. Coba tindakan lain.'
+                : 'Yang dikerjakan AI untuk pelanggan akan muncul di sini.'
             }
             action={
               adaFilterTerapan ? (
                 <button type="button" className="btn btn-outline btn-sm" onClick={reset}>
-                  <RotateCcw size={14} aria-hidden="true" /> Reset filter
+                  <RotateCcw size={14} aria-hidden="true" /> Hapus filter
                 </button>
               ) : undefined
             }
@@ -900,27 +705,17 @@ function AgentLogPanel() {
                       )}
                     </span>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--surface-soft)] px-2.5 py-1 text-[11.5px] text-[var(--color-mute)]">
-                    <Timer size={12} className="text-[var(--color-dim)]" aria-hidden="true" />
-                    <span className="tnum">{angka(log.durasi)} ms</span>
-                  </span>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[rgba(112,196,255,.24)] bg-[rgba(112,196,255,.08)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--color-sky)]">
-                    <Wrench size={12} className="shrink-0" aria-hidden="true" />
-                    <span className="mono break-all">{log.tool}</span>
-                  </span>
-                </div>
-
-                <div className="mt-4 grid gap-3 lg:grid-cols-2">
-                  <ExpandableSection judul="Argumen" ringkasan="JSON">
-                    <JsonBlock value={log.argumen} label="Argumen" />
-                  </ExpandableSection>
-                  <ExpandableSection judul="Hasil" ringkasan="JSON">
-                    <JsonBlock value={log.hasil} label="Hasil" />
-                  </ExpandableSection>
-                </div>
+                <p className="mt-3 mb-4 text-base leading-snug font-medium text-[var(--color-ink)]">
+                  {TOOL_AGEN[log.tool] ?? log.tool.replaceAll('_', ' ')}
+                </p>
+                <ExpandableSection judul="Detail teknis" ringkasan={`${angka(log.durasi / 1000)} detik`}>
+                  <div className="grid gap-3 lg:grid-cols-2">
+                    <JsonBlock value={log.argumen} label="Yang diminta AI" />
+                    <JsonBlock value={log.hasil} label="Jawaban sistem" />
+                  </div>
+                </ExpandableSection>
               </article>
             ))}
           </div>
@@ -959,7 +754,7 @@ export default function AdminLogPage() {
   return (
     <>
       <PageHead
-        title="Log & aktivitas"
+        title="Riwayat aktivitas"
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-2" role="tablist" aria-label="Jenis log aktivitas">

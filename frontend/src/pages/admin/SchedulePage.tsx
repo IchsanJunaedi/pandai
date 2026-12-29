@@ -698,7 +698,7 @@ export default function SchedulePage() {
             items.length === 0 ? (
               <Empty
                 title="Belum ada jadwal pengiriman"
-                desc="Order berstatus disiapkan yang diantar atau penggantian barang akan muncul di sini setelah dibuat."
+                desc="Pesanan yang akan diantar muncul di sini setelah barangnya disiapkan."
               />
             ) : (
               <Empty

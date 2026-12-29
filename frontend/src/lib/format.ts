@@ -5,6 +5,7 @@ import type {
   OrderStatus,
   PaymentInfo,
   PaymentStatus,
+  Perjalanan,
   Product,
   Tone,
 } from './types'
@@ -292,4 +293,13 @@ export async function kompresGambar(file: File, maksSisi = 1600): Promise<File> 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82))
   if (!blob) return file
   return new File([blob], `${file.name.replace(/\.[^.]+$/, '') || 'foto'}.jpg`, { type: 'image/jpeg' })
+}
+
+/** "sekitar 12 km, 30-50 menit", atau "2-3 jam" untuk yang jauh. */
+export function teksPerjalanan(p: Perjalanan): string {
+  const lama =
+    p.menit_sampai < 120
+      ? `${p.menit_dari}-${p.menit_sampai} menit`
+      : `${angka(Math.round(p.menit_dari / 30) / 2)}-${angka(Math.round(p.menit_sampai / 30) / 2)} jam`
+  return `sekitar ${p.km} km, ${lama}`
 }

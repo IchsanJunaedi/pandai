@@ -142,7 +142,7 @@ def test_tarif_ongkir_menolak_isian_salah(api, db):
 def test_info_toko_diisi_admin_dan_dipakai_ai(api, chat, db):
     h = api.masuk("admin")
     kosong = api.get("/api/info-toko", headers=h).json()
-    assert set(kosong) == {*info_toko.ISIAN, "diubah_pada"} and not any(kosong.values())
+    assert set(kosong) == {*info_toko.ISIAN, "diubah_pada", "lokasi_terbaca"} and not any(kosong.values())
     chat.kirim("alamatnya dimana?", "Belum tahu, mau saya tanyakan ke admin?")
     assert "BELUM diisi admin: alamat toko" in chat.llm.dilihat[0] and "Info toko dari admin" not in chat.llm.dilihat[0]
 

@@ -392,15 +392,17 @@ Saat supir menekan berangkat, customer mendapat pesan seperti ini, sekali saja:
 > Order #12 sedang di jalan. Perkiraan tiba sekitar 10.30-11.00 WIB, tergantung lalu lintas.
 
 - Dihitung dari titik toko ke desa atau kecamatan di alamat customer. Ini bukan pelacakan posisi supir.
-- Mencakup 183 kecamatan di Jabodetabek, tanpa Kepulauan Seribu. Titik desa belum ada untuk sebagian besar Kabupaten
-  Tangerang, jadi di sana dihitung per kecamatan.
+- Mencakup 183 kecamatan di Jabodetabek, tanpa Kepulauan Seribu, beserta hampir semua desanya. Desa yang titiknya
+  tidak ditemukan dihitung dari kecamatannya.
 - **Tanpa jam** kalau tempatnya tidak dikenal, di luar Jabodetabek, atau namanya ada di beberapa tempat, misalnya hanya
   "Cipayung" (ada di Depok dan Jakarta Timur). Juga kalau supir masih membawa kiriman lain.
 - Kalau customer bertanya "sampai mana", AI menyebut perkiraan yang sama. Dashboard bisa membacanya di `tiba_dari` dan
   `tiba_sampai` pada data pengiriman.
 - Alamat customer tidak pernah dikirim ke luar. Layanan rute hanya menerima titik toko dan titik desa atau kecamatannya.
-- Titik toko dan pengalinya ada di `[estimasi_tiba]` di `config_toko.toml`. **Titik yang sekarang hanya contoh.** Cocokkan
-  pengalinya dengan beberapa kiriman sungguhan, karena waktu tempuh dari layanan rute adalah mobil tanpa macet.
+- Titik toko dibaca dari alamat toko yang diisi admin di Pengaturan toko; tulis desa dan kecamatannya. Selama kosong, dipakai
+  pusat Kecamatan Leuwisadeng dari `[estimasi_tiba]` di `config_toko.toml`, tempat pengalinya juga berada.
+  Cocokkan pengalinya dengan beberapa kiriman sungguhan, karena waktu dari layanan rute adalah mobil tanpa macet.
+- Jarak dan lama jalannya juga terlihat admin sebelum menyetujui order antar (`perjalanan` di `GET /orders/{id}`).
 
 ### Log aktivitas admin
 

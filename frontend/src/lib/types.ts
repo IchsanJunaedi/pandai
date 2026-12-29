@@ -117,6 +117,15 @@ export interface OrderDetail extends Order {
   pembayaran: PaymentInfo | null
   pengiriman: Delivery[]
   riwayat: AuditLog[]
+  perjalanan: Perjalanan | null
+}
+
+/** Perkiraan dari toko ke desa atau kecamatan tujuan. */
+export interface Perjalanan {
+  tujuan: string
+  km: number
+  menit_dari: number
+  menit_sampai: number
 }
 
 export interface RingkasanBon {
@@ -330,9 +339,10 @@ export interface InfoToko {
   pesan_barang: string | null
   isi_angkutan: string | null
   diubah_pada: string | null
+  lokasi_terbaca: string | null
 }
 
-export type InfoTokoKey = Exclude<keyof InfoToko, 'diubah_pada'>
+export type InfoTokoKey = Exclude<keyof InfoToko, 'diubah_pada' | 'lokasi_terbaca'>
 
 export interface RekapPenjualan {
   jumlah_order: number

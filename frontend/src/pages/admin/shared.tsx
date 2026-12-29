@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Check, X } from '../../components/ikon'
-import { Badge } from '../../components/ui'
+import { Badge, cn } from '../../components/ui'
 import {
   DELIVERY_STATUS,
   METODE,
@@ -47,7 +47,7 @@ export function StockBadge({ product }: { product: Product }) {
 export function ItemRows({ items, compact = false }: { items: OrderItem[]; compact?: boolean }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[440px] text-sm">
+      <table className={cn('w-full text-sm', !compact && 'sm:min-w-[440px]')}>
         <thead>
           <tr className="text-left text-xs text-[var(--color-dim)]">
             <th className="pb-2 font-medium">Produk</th>
@@ -89,7 +89,7 @@ export function OrderCustomer({
 }) {
   const nama = customer?.nama?.trim() || (order.customer_id ? `Pelanggan #${order.customer_id}` : 'Pembeli kasir')
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
       <div className="min-w-0">
         <Link to={`/admin/transaksi/${order.id}`} className="font-semibold hover:text-[var(--color-lime)]">
           {nama}
@@ -99,7 +99,7 @@ export function OrderCustomer({
           {customer?.nomor_wa ? `, ${customer.nomor_wa}` : order.sumber === 'kasir' ? ', kasir' : ''}
         </div>
       </div>
-      <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+      <div className="flex flex-wrap gap-1.5 sm:shrink-0 sm:justify-end">
         <OrderStatusBadge order={order} />
         <Badge tone="neutral">{METODE[order.metode_bayar]}</Badge>
         <Badge tone="neutral">{PENGAMBILAN[order.pengambilan]}</Badge>

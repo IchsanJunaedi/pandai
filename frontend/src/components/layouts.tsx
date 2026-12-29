@@ -358,7 +358,7 @@ export function AdminLayout() {
       items: [
         { to: '/admin/pengaturan', label: 'Ongkir & info toko', icon: Settings },
         { to: '/admin/notifikasi', label: 'Notifikasi', icon: Bell, badge: notifBadge },
-        { to: '/admin/log', label: 'Log & aktivitas', icon: FileText },
+        { to: '/admin/log', label: 'Riwayat aktivitas', icon: FileText },
       ],
     },
   ]

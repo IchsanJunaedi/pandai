@@ -184,7 +184,6 @@ export default function NotificationsPage() {
   const { ringkasan, refreshRingkasan } = usePandai()
   const [tab, setTab] = useState<TabNotif>('semua')
   const [jenis, setJenis] = useState('')
-  const [jenisCustom, setJenisCustom] = useState('')
   const [halaman, setHalaman] = useState(1)
   const [notice, setNotice] = useState<{ teks: string; ok: boolean } | null>(null)
   const [balasTarget, setBalasTarget] = useState<Notification | null>(null)
@@ -226,22 +225,12 @@ export default function NotificationsPage() {
 
   function pilihJenis(nilai: string) {
     setJenis(nilai)
-    setJenisCustom('')
-    setHalaman(1)
-  }
-
-  function terapkanJenisCustom(e: FormEvent) {
-    e.preventDefault()
-    const bersih = jenisCustom.trim()
-    setJenis(bersih)
-    setJenisCustom(bersih)
     setHalaman(1)
   }
 
   function resetFilter() {
     setTab('semua')
     setJenis('')
-    setJenisCustom('')
     setHalaman(1)
   }
 
@@ -296,7 +285,7 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHead
-        title="Notifikasi & antrean pesan"
+        title="Notifikasi"
         action={
           <button
             type="button"
@@ -325,7 +314,7 @@ export default function NotificationsPage() {
             nilai: ringkasan ? angka(ringkasan.pesan_gagal_terkirim) : '—',
             awas: (ringkasan?.pesan_gagal_terkirim ?? 0) > 0,
           },
-          { label: 'Hasil filter', nilai: data ? angka(data.total) : '—' },
+          { label: 'Ditampilkan', nilai: data ? angka(data.total) : '—' },
         ]}
       />
 
@@ -346,17 +335,9 @@ export default function NotificationsPage() {
               </button>
             )
           })}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm ml-auto"
-            onClick={muatUlang}
-            disabled={sumber.loading}
-          >
-            <RefreshCw size={13} className={cn(sumber.loading && 'animate-spin')} /> Muat ulang
-          </button>
         </div>
 
-        <div className="mt-3 grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)_auto] lg:items-end">
+        <div className="mt-3 grid gap-3 sm:grid-cols-[240px_auto] sm:justify-start sm:items-end">
           <div>
             <label className="label" htmlFor="notif-jenis">
               Jenis notifikasi
@@ -377,23 +358,6 @@ export default function NotificationsPage() {
               ) : null}
             </Pilih>
           </div>
-          <form onSubmit={terapkanJenisCustom} className="flex items-end gap-2">
-            <div className="min-w-0 flex-1">
-              <label className="label" htmlFor="notif-jenis-custom">
-                Atau ketik jenis lain
-              </label>
-              <input
-                id="notif-jenis-custom"
-                className="input"
-                value={jenisCustom}
-                onChange={(e) => setJenisCustom(e.target.value)}
-                placeholder="Contoh: order_disetujui"
-              />
-            </div>
-            <button type="submit" className="btn btn-outline">
-              Terapkan
-            </button>
-          </form>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
@@ -404,10 +368,6 @@ export default function NotificationsPage() {
           </button>
         </div>
 
-        <p className="mt-3 border-t border-[var(--color-line)] pt-3 text-xs leading-relaxed text-[var(--color-mute)]">
-          Tampil {PER_HALAMAN} notifikasi per halaman. Balasan admin
-          dikirim ke WhatsApp pelanggan.
-        </p>
       </section>
 
       {sumber.loading && !data ? (
@@ -509,20 +469,10 @@ export default function NotificationsPage() {
 
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-mute)]">
                         <span>
-                          Tujuan:{' '}
+                          Kepada:{' '}
                           <span className="text-[var(--color-ink)]" title={n.tujuan}>
                             {waTampil(n.tujuan)}
                           </span>
-                        </span>
-                        <span>
-                          Customer:{' '}
-                          <span className="tnum text-[var(--color-ink)]">
-                            {n.customer_id !== null ? `#${n.customer_id}` : '—'}
-                          </span>
-                        </span>
-                        <span>
-                          Percobaan:{' '}
-                          <span className="tnum text-[var(--color-ink)]">{n.percobaan}x</span>
                         </span>
                         {n.dibalas_pada ? (
                           <span className="inline-flex items-center gap-1 text-[var(--color-positive)]">

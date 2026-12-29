@@ -10,6 +10,7 @@ from tests import bantu as b
 from tests.test_3_api import api  # noqa: F401  (fixture)
 
 KINI = datetime(2026, 1, 31, 10, 2, 30, tzinfo=ZONA)
+TOKO = (-6.5664, 106.5944)  # pusat Kecamatan Leuwisadeng
 
 
 def tempat(alamat):
@@ -58,28 +59,28 @@ def test_semua_kecamatan_jabodetabek_dikenali():
 def test_rentang_jam(monkeypatch, menit, rentang):
     monkeypatch.setitem(aturan_toko(), "estimasi_tiba", {"toko_lintang": -6.57, "toko_bujur": 106.63, "pengali_cepat": 1.3,
                                                          "pengali_lambat": 2.0, "minimal_menit": 15, "rentang_menit": 20})
-    monkeypatch.setattr(e, "_menit", lambda a, b: menit)
-    tiba = e.hitung("Cibinong", KINI)
+    monkeypatch.setattr(e, "_rute", lambda a, b: (10, menit))
+    tiba = e.hitung("Cibinong", TOKO, KINI)
     assert e.kalimat(tiba) == f" Perkiraan tiba sekitar {rentang[0]}-{rentang[1]} WIB, tergantung lalu lintas."
 
 
 def test_beda_kecamatan_beda_jam():
-    jam = [e.hitung(x, KINI) for x in ("Leuwiliang", "Dramaga, Bogor", "Cibinong", "Cikarang Barat, Bekasi")]
+    jam = [e.hitung(x, TOKO, KINI) for x in ("Leuwiliang", "Dramaga, Bogor", "Cibinong", "Cikarang Barat, Bekasi")]
     assert jam == sorted(jam) and len(set(jam)) == 4
 
 
 def test_tanpa_pengaturan_atau_alamat(monkeypatch):
-    assert e.hitung(None) is None and e.hitung("entah di mana") is None and e.kalimat(None) == ""
+    assert e.hitung(None, TOKO) is None and e.hitung("entah di mana", TOKO) is None and e.kalimat(None) == ""
     monkeypatch.delitem(aturan_toko(), "estimasi_tiba")
-    assert e.hitung("Cibinong") is None
+    assert e.titik_toko(None) is None and e.hitung("Cibinong", None) is None
 
 
 @pytest.fixture
 def rute(monkeypatch):
     """Layanan rute tiruan yang mencatat semua yang dikirim ke luar."""
-    e._menit_rute.cache_clear()
+    e._tanya_rute.cache_clear()
     monkeypatch.setattr(pengaturan(), "osrm_url", "https://rute.example")
-    catatan = {"keluar": [], "jawab": lambda: httpx.Response(200, json={"routes": [{"duration": 5400}]})}
+    catatan = {"keluar": [], "jawab": lambda: httpx.Response(200, json={"routes": [{"distance": 40000, "duration": 5400}]})}
 
     def get(url, **k):
         catatan["keluar"].append(str((url, k)))
@@ -88,15 +89,15 @@ def rute(monkeypatch):
         return r
     monkeypatch.setattr(e.httpx, "get", get)
     yield catatan
-    e._menit_rute.cache_clear()
+    e._tanya_rute.cache_clear()
 
 
 def test_yang_keluar_hanya_titik(rute):
     alamat = "Rumah Pak Budi 081234567890, Jl. Rahasia 7, desa Karehkel, Leuwiliang"
-    assert e.hitung(alamat, KINI) == e.hitung(alamat, KINI)
+    assert e.hitung(alamat, TOKO, KINI) == e.hitung(alamat, TOKO, KINI)
     assert len(rute["keluar"]) == 1                                                  # tujuan yang sama tidak ditanyakan lagi
     keluar = rute["keluar"][0].lower()
-    assert "/route/v1/driving/106.6" in keluar
+    assert "/route/v1/driving/106.59" in keluar
     assert not any(x in keluar for x in ("budi", "0812", "rahasia", "karehkel", "leuwiliang"))
 
 
@@ -108,10 +109,10 @@ def _putus():
                                    lambda: httpx.Response(200, json={"code": "NoRoute", "routes": []})])
 def test_layanan_rute_mati_tetap_ada_perkiraan(rute, rusak):
     normal, rute["jawab"] = rute["jawab"], rusak
-    lurus = e.hitung("Cibinong", KINI)
+    lurus = e.hitung("Cibinong", TOKO, KINI)
     assert lurus and len(rute["keluar"]) == 1
     rute["jawab"] = normal
-    assert e.hitung("Cibinong", KINI) != lurus and len(rute["keluar"]) == 2          # kegagalan tidak diingat
+    assert e.hitung("Cibinong", TOKO, KINI) != lurus and len(rute["keluar"]) == 2          # kegagalan tidak diingat
 
 
 def siap_kirim(db, alamat):
@@ -164,3 +165,42 @@ def test_ai_menyebut_perkiraan_yang_sama(api, db):
     assert r["tiba_dari"] < r["tiba_sampai"]
     tiba = status()["perkiraan_tiba"]
     assert tiba in pesan(db)[0] and "jadwal_kirim" not in status()                   # satu jam saja, sama dengan pesannya
+
+
+def test_titik_toko_dari_alamat_yang_diisi_admin(api, db):
+    h = api.masuk("admin")
+
+    def isi(alamat):
+        r = api.put("/api/info-toko", headers=h, json={"alamat": alamat}).json()
+        assert api.get("/api/info-toko", headers=h).json()["lokasi_terbaca"] == r["lokasi_terbaca"]
+        with db() as c:
+            return r["lokasi_terbaca"], e.titik_toko(c)
+    assert isi(None) == (None, TOKO)
+    assert isi("Jl. Raya Leuwisadeng No. 10") == (None, TOKO)                        # hanya nama jalan
+    assert isi("Jl. Raya No. 10, Desa Sibanteng, Kec. Leuwisadeng") == ("Desa Sibanteng, Kecamatan Leuwisadeng", (-6.5546, 106.6016))
+    assert isi("Jl. Raya No. 10, Kec. Cibinong")[0] == "Kecamatan Cibinong"
+
+
+def test_jarak_terlihat_sebelum_admin_menyetujui(api, db, rute):
+    h = api.masuk("admin")
+
+    def lihat(alamat, **k):
+        oid = b.terkonfirmasi(db, b.customer(db), **k)
+        with db() as c:
+            c.execute("UPDATE orders SET alamat=%s WHERE id=%s", (alamat, oid))
+        return api.get(f"/api/orders/{oid}", headers=h).json()["perjalanan"]
+    assert lihat("Jl. Melati 5, Karehkel, Leuwiliang") == {"tujuan": "Desa Karehkel, Kecamatan Leuwiliang", "km": 40,
+                                                           "menit_dari": 144, "menit_sampai": 234}
+    assert lihat("rumah cat biru") is None and lihat("Cibinong", pengambilan="ambil") is None
+
+
+@pytest.mark.parametrize("alamat, tempat", [
+    ("Desa Cikasungka, Solear, Tangerang", "Desa Cikasungka, Kecamatan Solear"),
+    ("Kampung Melayu Barat, Teluknaga", "Desa Kampung Melayu Barat, Kecamatan Teluknaga"),
+    ("Leuwisadeng", "Kecamatan Leuwisadeng")])
+def test_nama_tempat_yang_terbaca(alamat, tempat):
+    assert e.cari_tempat(alamat)[1] == tempat
+
+
+def test_semua_kecamatan_punya_desa():
+    assert not [k["kecamatan"] for k in e._wilayah()[0] if not k["desa"]]

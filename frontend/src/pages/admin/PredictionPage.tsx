@@ -306,7 +306,7 @@ export default function PredictionPage() {
             {saran.length === 0 ? (
               <Empty
                 title="Belum ada saran restok"
-                desc="Saran restok dibuat otomatis oleh penjadwal untuk produk aktif yang stok tersedianya berada di bawah stok minimum. Saran akan muncul di sini tanpa perlu dibuat manual."
+                desc="Muncul otomatis setiap pagi kalau ada barang yang hampir habis."
               />
             ) : hasil.length === 0 ? (
               <Empty

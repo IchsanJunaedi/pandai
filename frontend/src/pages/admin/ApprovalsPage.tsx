@@ -29,6 +29,7 @@ import {
   rupiah,
   sisaWaktu,
   tanggalJam,
+  teksPerjalanan,
   waLink,
   waTampil,
 } from '../../lib/format'
@@ -599,7 +600,7 @@ export default function ApprovalsPage() {
     }
     const ref = lunasRef.trim()
     if (!ref) {
-      setLunasError('Referensi mutasi wajib diisi.')
+      setLunasError('Nomor referensi transfer wajib diisi.')
       return
     }
     const beda = lunasNominalAngka !== lunasTarget.pembayaran.nominal
@@ -801,7 +802,7 @@ export default function ApprovalsPage() {
         return
       }
       if (!refundRef.trim()) {
-        setRefundError('Referensi mutasi wajib diisi.')
+        setRefundError('Nomor referensi transfer wajib diisi.')
         return
       }
     }
@@ -927,7 +928,7 @@ export default function ApprovalsPage() {
                   const nama = namaPelanggan(order, detail, petaPelanggan)
                   const wa = waPelanggan(order, detail, petaPelanggan)
                   return (
-                    <article key={order.id} className="card flex flex-col p-5">
+                    <article key={order.id} className="card flex min-w-0 flex-col p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -976,6 +977,18 @@ export default function ApprovalsPage() {
                           <dt className="text-[var(--color-mute)]">Alamat</dt>
                           <dd className="text-right">{order.alamat || '-'}</dd>
                         </div>
+                        {order.pengambilan === 'antar' ? (
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-[var(--color-mute)]">Jarak dari toko</dt>
+                            <dd className="text-right">
+                              {detail.perjalanan ? (
+                                teksPerjalanan(detail.perjalanan)
+                              ) : (
+                                <span className="text-[var(--color-amber)]">Belum terbaca, cek alamatnya</span>
+                              )}
+                            </dd>
+                          </div>
+                        ) : null}
                         <div className="flex justify-between gap-3">
                           <dt className="text-[var(--color-mute)]">Batas waktu</dt>
                           <dd className="text-right">
@@ -1087,7 +1100,7 @@ export default function ApprovalsPage() {
                   const bisaTolakBukti = order.status === 'cek_bayar' && payment !== null
                   const bisaLink = order.status === 'menunggu_bayar' && payment !== null
                   return (
-                    <article key={order.id} className="card flex flex-col p-5">
+                    <article key={order.id} className="card flex min-w-0 flex-col p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1110,7 +1123,7 @@ export default function ApprovalsPage() {
                       {order.perlu_cek_mutasi ? (
                         <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] p-3 text-sm text-[var(--color-amber)]">
                           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                          <span>Batas waktu lewat. Cocokkan mutasi rekening secara manual.</span>
+                          <span>Batas waktu lewat. Cek dulu di rekening, uangnya sudah masuk atau belum.</span>
                         </div>
                       ) : null}
 
@@ -1165,7 +1178,7 @@ export default function ApprovalsPage() {
 
                           <dl className="mt-3 grid gap-2 text-sm">
                             <div className="flex justify-between gap-3">
-                              <dt className="text-[var(--color-mute)]">Ref mutasi</dt>
+                              <dt className="text-[var(--color-mute)]">Nomor referensi</dt>
                               <dd className="text-right">{payment.ref_mutasi || '-'}</dd>
                             </div>
                             <div className="flex justify-between gap-3">
@@ -1248,7 +1261,7 @@ export default function ApprovalsPage() {
             ) : (
               <Empty
                 title="Tidak ada pembayaran menunggu verifikasi"
-                desc="Bukti transfer atau order yang perlu dicek mutasinya akan muncul di sini."
+                desc="Bukti transfer atau order yang perlu dicek di rekening akan muncul di sini."
               />
             )
           ) : null}
@@ -1278,7 +1291,7 @@ export default function ApprovalsPage() {
                   const bisaPutuskan =
                     delivery !== null && (delivery.status === 'bukti_masuk' || delivery.status === 'gagal')
                   return (
-                    <article key={order.id} className="card flex flex-col p-5">
+                    <article key={order.id} className="card flex min-w-0 flex-col p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1424,7 +1437,7 @@ export default function ApprovalsPage() {
                   const nama = namaPelanggan(order, detail, petaPelanggan)
                   const wa = waPelanggan(order, detail, petaPelanggan)
                   return (
-                    <article key={order.id} className="card flex flex-col p-5">
+                    <article key={order.id} className="card flex min-w-0 flex-col p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1462,7 +1475,7 @@ export default function ApprovalsPage() {
                               </dd>
                             </div>
                             <div className="flex justify-between gap-3">
-                              <dt className="text-[var(--color-mute)]">Ref mutasi</dt>
+                              <dt className="text-[var(--color-mute)]">Nomor referensi</dt>
                               <dd className="text-right">{payment.ref_mutasi || '-'}</dd>
                             </div>
                             {payment.catatan ? (
@@ -1484,7 +1497,7 @@ export default function ApprovalsPage() {
                       <p className="mt-3 text-sm leading-relaxed text-[var(--color-mute)]">
                         {payment?.status === 'lunas'
                           ? 'Pembayaran sudah lunas. Refund hanya untuk kesalahan toko dan order berstatus disiapkan atau selesai.'
-                          : 'Order dibatalkan. Isi data mutasi uang yang telat masuk untuk mencatat refund.'}
+                          : 'Order dibatalkan. Isi data uang yang telat masuk untuk mencatat refund.'}
                       </p>
 
                       <div className="mt-auto flex flex-wrap gap-2 pt-4">
@@ -1626,8 +1639,10 @@ export default function ApprovalsPage() {
                 />
                 {editPengambilan === 'ambil' ? (
                   <p className="mt-1 text-xs text-[var(--color-mute)]">
-                    Ongkir diabaikan dan disimpan 0 untuk ambil sendiri.
+                    Ambil sendiri, tanpa ongkir.
                   </p>
+                ) : editTarget.perjalanan ? (
+                  <p className="mt-1 text-xs text-[var(--color-mute)]">Jaraknya {teksPerjalanan(editTarget.perjalanan)}.</p>
                 ) : null}
               </div>
               <div>
@@ -1754,14 +1769,14 @@ export default function ApprovalsPage() {
               required
             />
             <label className="label mt-3" htmlFor="lunas-ref">
-              Referensi mutasi
+              Nomor referensi transfer
             </label>
             <input
               id="lunas-ref"
               className="input"
               value={lunasRef}
               onChange={(e) => setLunasRef(e.target.value)}
-              placeholder="Nomor referensi di mutasi rekening"
+              placeholder="Lihat di m-banking atau buku rekening"
               required
             />
             {lunasBeda ? (
@@ -1789,7 +1804,7 @@ export default function ApprovalsPage() {
               required={lunasCatatanWajib}
             />
             <p className="mt-2 text-xs text-[var(--color-mute)]">
-              Cocokkan dengan mutasi rekening sebelum menandai lunas. Satu referensi hanya untuk satu order.
+              Pastikan uangnya sudah masuk rekening sebelum menandai lunas.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" className="btn btn-ghost" onClick={tutupLunas} disabled={memproses}>
@@ -2004,7 +2019,7 @@ export default function ApprovalsPage() {
               <>
                 <div className="flex items-start gap-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-sm text-[var(--color-sky)]">
                   <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>Order batal. Isi nominal dan referensi mutasi uang yang telat masuk.</span>
+                  <span>Order batal. Isi jumlah dan nomor referensi uang yang telat masuk.</span>
                 </div>
                 <label className="label mt-3" htmlFor="refund-nominal">
                   Nominal masuk
@@ -2020,14 +2035,14 @@ export default function ApprovalsPage() {
                   required
                 />
                 <label className="label mt-3" htmlFor="refund-ref">
-                  Referensi mutasi
+                  Nomor referensi transfer
                 </label>
                 <input
                   id="refund-ref"
                   className="input"
                   value={refundRef}
                   onChange={(e) => setRefundRef(e.target.value)}
-                  placeholder="Nomor referensi di mutasi rekening"
+                  placeholder="Lihat di m-banking atau buku rekening"
                   required
                 />
               </>

@@ -5,6 +5,7 @@ from app.api import skema as s
 from app.auth.akses import Admin
 from app.db import transaksi
 from app.debts import service as bon
+from app.delivery import estimasi
 from app.delivery import service as kirim
 from app.galat import tidak_ada
 from app.orders import nota, service
@@ -30,7 +31,9 @@ def detail(id: s.Id, _: Admin):
         if not o:
             raise tidak_ada("Order")
         cid = o["customer_id"]
-        return {
+        antar = o["pengambilan"] == "antar" and o["status"] not in ("selesai", "batal")
+        toko = estimasi.titik_toko(conn) if antar else None
+        isi = {
             **o,
             "items": nota.daftar_item(conn, id),
             "customer": conn.execute("SELECT id, nomor_wa, nama FROM customers WHERE id=%s", (cid,)).fetchone(),
@@ -40,6 +43,7 @@ def detail(id: s.Id, _: Admin):
             "riwayat": conn.execute("SELECT * FROM audit_logs WHERE entitas='orders' AND entitas_id=%s ORDER BY id",
                                     (id,)).fetchall(),
         }
+    return {**isi, "perjalanan": estimasi.perjalanan(o["alamat"], toko)}  # di luar transaksi, karena menunggu layanan rute
 
 
 @router.get("/{id}/nota", response_model=s.Nota)

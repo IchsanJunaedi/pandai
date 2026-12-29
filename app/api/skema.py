@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Generic, Literal, TypeVar
 
 from fastapi import Path, Query
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 T = TypeVar("T")
 Id = Annotated[int, Path(ge=1, le=2**63 - 1)]
@@ -190,6 +190,7 @@ class InfoTokoBaru(Masukan):
 
 class InfoToko(InfoTokoBaru):
     diubah_pada: datetime | None = Field(description="null = belum pernah diisi")
+    lokasi_terbaca: str | None = Field(description="Tempat yang terbaca dari alamat, dipakai menghitung jarak kirim")
 
 
 class StokMasuk(Item):
@@ -381,6 +382,14 @@ class RencanaDetail(Rencana):
     langkah: list[LangkahRencana] = Field(description="Semua versi, urut versi lalu urutan")
 
 
+class Perjalanan(BaseModel):
+    """Perkiraan dari toko ke desa atau kecamatan tujuan."""
+    tujuan: str = Field(description="Tempat yang terbaca dari alamat, misalnya Desa Karehkel, Kecamatan Leuwiliang")
+    km: int
+    menit_dari: Annotated[int, BeforeValidator(round)]
+    menit_sampai: Annotated[int, BeforeValidator(round)]
+
+
 class OrderDetail(Order):
     items: list[ItemKeluar]
     customer: PelangganRingkas | None
@@ -388,6 +397,7 @@ class OrderDetail(Order):
     pembayaran: Pembayaran | None
     pengiriman: list[Pengiriman]
     riwayat: list[Riwayat]
+    perjalanan: Perjalanan | None = Field(description="Untuk order antar yang belum selesai. null = daerahnya tidak terbaca")
 
 
 class OrderDiserahkan(Order):

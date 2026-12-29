@@ -6,6 +6,8 @@ nama_toko = "Toko Material Contoh"
 [waktu]
 batas_jam = 24            # persetujuan admin, pembayaran, dan pengambilan
 ingatkan_sebelum_jam = 4  # admin diingatkan sekian jam sebelum batas
+ingatkan_setuju_menit = 30   # admin diingatkan kalau order belum diputuskan selama ini
+jam_ingatkan = [7, 17]       # pengingat di atas hanya dikirim di antara jam ini
 jatuh_tempo_hari = 30     # jatuh tempo bon sejak barang diterima
 ingatkan_bon_hari = 3     # draf pengingat dibuat sekian hari sebelum jatuh tempo
 jeda_pengingat_hari = 7   # jarak minimum antar pengingat untuk bon yang sama
@@ -13,8 +15,8 @@ masa_draf_hari = 3        # draf yang tidak dibalas SETUJU selama ini tidak berl
 jeda_restok_hari = 7      # barang yang saran restoknya baru diputuskan tidak disarankan lagi selama ini
 
 [ongkir]
-# ongkir = dasar + per_kg x berat total. Ini tarif bawaan: begitu admin mengaturnya lewat PUT /api/ongkir,
-# angka di sini tidak dipakai lagi. Admin juga bisa mengubah ongkir per order.
+# Ongkir diisi admin saat menyetujui order. Ini angka awalnya untuk daerah yang belum pernah dikirimi:
+# dasar + per_kg x berat total. Begitu admin mengaturnya lewat PUT /api/ongkir, angka di sini tidak dipakai lagi.
 dasar = 20000
 per_kg = 0  # 0 = tarif rata per kiriman, tanpa hitung berat
 

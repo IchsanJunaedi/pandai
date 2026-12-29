@@ -78,6 +78,10 @@ class UbahOrder(Masukan):
     catatan: Teks | None = None
 
 
+class SetujuiOrder(Masukan):
+    ongkir: Rupiah | None = Field(None, description="Wajib untuk order antar yang ongkirnya belum diisi. 0 = gratis")
+
+
 class BatalOrder(Alasan):
     sudah_cek_mutasi: bool = Field(False, description="Wajib true kalau order sedang menunggu atau dicek bayarnya")
 
@@ -262,6 +266,7 @@ class Order(BaseModel):
     pengambilan: str
     alamat: str | None
     ongkir: int
+    ongkir_diisi: bool = Field(description="false = admin belum mengisi ongkirnya, jadi total baru berisi harga barang")
     total: int = Field(description="Barang + ongkir, belum termasuk kode_unik")
     kode_unik: int | None
     batas_waktu: datetime | None
@@ -390,6 +395,12 @@ class Perjalanan(BaseModel):
     menit_sampai: Annotated[int, BeforeValidator(round)]
 
 
+class SaranOngkir(BaseModel):
+    nominal: int
+    sumber: Literal["pelanggan", "daerah", "tarif"] = Field(
+        description="Ongkir terakhir pelanggan ini, yang paling sering ke daerah itu, atau tarif di pengaturan")
+
+
 class OrderDetail(Order):
     items: list[ItemKeluar]
     customer: PelangganRingkas | None
@@ -397,6 +408,7 @@ class OrderDetail(Order):
     pembayaran: Pembayaran | None
     pengiriman: list[Pengiriman]
     riwayat: list[Riwayat]
+    saran_ongkir: SaranOngkir | None = Field(description="Angka awal untuk admin. null kecuali order antar yang menunggu admin")
     perjalanan: Perjalanan | None = Field(description="Untuk order antar yang belum selesai. null = daerahnya tidak terbaca")
 
 

@@ -91,7 +91,7 @@ def main() -> None:
         if not daftar:
             raise SystemExit("Order belum sampai ke admin. Dengan LLM asli, percakapannya mungkin perlu dilanjutkan manual.")
         o = f"/api/orders/{daftar[0]['id']}"
-        aksi("Admin", f"{o}/setujui", admin)
+        aksi("Admin", f"{o}/setujui", admin, {"ongkir": 25000})
         foto = api.post("/api/simulasi/foto", data={"nomor": NOMOR}, files={"foto": ("b.jpg", JPG)}).raise_for_status().json()
         print(f"\n[Customer] (foto bukti)\n[PANDAI] {foto[-1]['isi']}")
         detail = api.get(o, headers=admin).json()

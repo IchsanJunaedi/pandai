@@ -187,7 +187,7 @@ def test_nominal_unik_saat_disetujui_bersamaan(db):
     ids = [b.terkonfirmasi(db, b.customer(db, f"62833{n}"), jumlah=1) for n in range(15)]
     def setuju(oid):
         with db() as c:
-            order.setujui(c, b.ADMIN, oid)
+            order.setujui(c, b.ADMIN, oid, 25000)
     assert serempak(setuju, ids) == ["ok"] * 15
     with db() as c:
         r = c.execute("SELECT count(DISTINCT nominal) beda, count(*) n FROM payments").fetchone()

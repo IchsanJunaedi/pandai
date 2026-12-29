@@ -24,7 +24,7 @@ import {
   X,
 } from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
-import { Alert, Badge, Empty, Modal, PageHead } from '../../components/ui'
+import { Alert, Badge, Empty, Modal, PageHead, cn } from '../../components/ui'
 import { api, pesanError } from '../../lib/api'
 import {
   METODE,
@@ -55,7 +55,17 @@ import type {
   User,
 } from '../../lib/types'
 import { daftarPerubahan } from './perubahan'
-import { DeliveryBadge, ItemRows, OrderProgress, OrderStatusBadge, PaymentBadge } from './shared'
+import {
+  DeliveryBadge,
+  IsianOngkir,
+  ItemRows,
+  OrderProgress,
+  OrderStatusBadge,
+  PaymentBadge,
+  isiSetujui,
+  kabarSetujui,
+  ongkirAwal,
+} from './shared'
 import { Pilih } from '../../components/Pilih'
 
 interface Pesan {
@@ -189,7 +199,8 @@ export default function TransactionDetailPage() {
 
   const [ubahOpen, setUbahOpen] = useState(false)
   const [ubahItems, setUbahItems] = useState<EditItem[]>([])
-  const [ubahOngkir, setUbahOngkir] = useState('0')
+  const [ubahOngkir, setUbahOngkir] = useState('')
+  const [isiOngkir, setIsiOngkir] = useState<string | null>(null)
   const [ubahMetode, setUbahMetode] = useState<MetodeBayar>('transfer')
   const [ubahPengambilan, setUbahPengambilan] = useState<Pengambilan>('antar')
   const [ubahAlamat, setUbahAlamat] = useState('')
@@ -335,6 +346,7 @@ export default function TransactionDetailPage() {
   const nama = namaPelangganDetail(data)
   const wa = data.customer?.nomor_wa ?? null
   const bisaSetujui = data.status === 'menunggu_admin'
+  const isiOngkirDulu = bisaSetujui && !data.ongkir_diisi
   const bisaBatal =
     (data.status === 'draf' ||
       data.status === 'menunggu_admin' ||
@@ -446,12 +458,17 @@ export default function TransactionDetailPage() {
 
   async function prosesSetujui() {
     setNotice(null)
-    const hasil = await prosesAksi(() => api.post<Order>(`/orders/${data.id}/setujui`))
+    const isi = isiSetujui(data, isiOngkir ?? ongkirAwal(data))
+    if (!isi) {
+      setNotice({ teks: 'Isi ongkirnya dulu. Kalau gratis, isi 0.', ok: false })
+      return
+    }
+    const hasil = await prosesAksi(() => api.post<Order>(`/orders/${data.id}/setujui`, isi))
     if (!hasil.ok) {
       setNotice({ teks: hasil.error, ok: false })
       return
     }
-    setNotice({ teks: `Order #${data.id} disetujui.`, ok: true })
+    setNotice({ teks: kabarSetujui(hasil.data), ok: true })
     muatUlang()
   }
 
@@ -499,7 +516,7 @@ export default function TransactionDetailPage() {
         harga: String(item.harga_satuan),
       })),
     )
-    setUbahOngkir(String(data.ongkir))
+    setUbahOngkir(ongkirAwal(data))
     setUbahMetode(data.metode_bayar)
     setUbahPengambilan(data.pengambilan)
     setUbahAlamat(data.alamat ?? '')
@@ -539,7 +556,7 @@ export default function TransactionDetailPage() {
       setUbahError('Order harus memiliki minimal satu barang.')
       return
     }
-    if (!ubahOngkirValid) {
+    if (ubahPengambilan === 'antar' && !ubahOngkirValid) {
       setUbahError('Ongkir harus bilangan bulat minimal 0.')
       return
     }
@@ -562,7 +579,7 @@ export default function TransactionDetailPage() {
       catatan?: string
     } = {
       items,
-      ongkir: ubahOngkirAngka,
+      ongkir: ubahOngkirTampil,
       metode_bayar: ubahMetode,
       pengambilan: ubahPengambilan,
     }
@@ -1013,8 +1030,19 @@ export default function TransactionDetailPage() {
       </div>
 
       <section className="card mt-5 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="display text-xl font-semibold">Tindakan</h2>
+        <div className={cn('flex flex-wrap justify-between gap-4', isiOngkirDulu ? 'items-end' : 'items-center')}>
+          {isiOngkirDulu ? (
+            <div className="w-full max-w-sm">
+              <IsianOngkir
+                order={data}
+                nilai={isiOngkir ?? ongkirAwal(data)}
+                onChange={setIsiOngkir}
+                disabled={memproses}
+              />
+            </div>
+          ) : (
+            <h2 className="display text-xl font-semibold">Tindakan</h2>
+          )}
           <div className="flex flex-wrap gap-2">
             {bisaSetujui ? (
               <button type="button" className="btn btn-primary" onClick={prosesSetujui} disabled={memproses}>
@@ -1121,7 +1149,7 @@ export default function TransactionDetailPage() {
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-[var(--color-mute)]">Ongkir</span>
-              <span className="tnum">{rupiah(data.ongkir)}</span>
+              <span className="tnum">{data.ongkir_diisi ? rupiah(data.ongkir) : 'Belum diisi'}</span>
             </div>
             {data.kode_unik !== null ? (
               <div className="flex justify-between gap-3">
@@ -1130,7 +1158,7 @@ export default function TransactionDetailPage() {
               </div>
             ) : null}
             <div className="flex justify-between gap-3 border-t border-[var(--color-line)] pt-2 text-base font-semibold">
-              <span>{data.kode_unik !== null ? 'Total bayar' : 'Total'}</span>
+              <span>{data.kode_unik !== null ? 'Total bayar' : data.ongkir_diisi ? 'Total' : 'Total barang'}</span>
               <span className="tnum">{rupiah(data.total + (data.kode_unik ?? 0))}</span>
             </div>
           </div>
@@ -1519,7 +1547,8 @@ export default function TransactionDetailPage() {
                 className="input"
                 value={ubahOngkir}
                 onChange={(e) => setUbahOngkir(e.target.value)}
-                required
+                disabled={ubahPengambilan === 'ambil'}
+                required={ubahPengambilan === 'antar'}
               />
               {ubahPengambilan === 'ambil' ? (
                 <p className="mt-1 text-xs text-[var(--color-mute)]">

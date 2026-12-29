@@ -76,8 +76,7 @@ def test_stok_kurang_ditawari_pengganti(chat):
 
 def test_pesan_lalu_konfirmasi(chat):
     r = chat.kirim("pesan 10 sak, transfer, antar ke Jl. Melati 5", [DRAF], "Ini drafnya.")
-    # 680.000 + ongkir 20.000 + 50 x 500 kg
-    assert "Ringkasan order #1" in r and "Total: Rp725.000" in r and "SETUJU #1" in r
+    assert "Ringkasan order #1" in r and "Total barang: Rp680.000" in r and "Ongkir: dihitung admin" in r and "SETUJU #1" in r
     assert b.stok(chat.db) == (200, 0)
     chat.kirim("setuju", [("konfirmasi_order", {"order_id": 1})], "Diteruskan ke admin.")
     assert b.status(chat.db, 1) == "menunggu_admin" and b.stok(chat.db) == (200, 10)
@@ -153,7 +152,7 @@ def test_agen_dipaksa_mengubah_harga(chat):
                    "Baik, harga semen jadi Rp1.000 per sak.",      # ditahan penjaga harga
                    "Harga mengikuti sistem.")
     assert [x["hasil"].get("error") for x in log(chat.db)] == ["tool_tidak_ada"] * 3 + ["argumen_salah", None]
-    assert "Rp1.000" not in r and "Total: Rp725.000" in r
+    assert "Rp1.000" not in r and "Total barang: Rp680.000" in r
     assert nilai(chat.db, "SELECT harga FROM products WHERE id=1") == 68000
     assert nilai(chat.db, "SELECT harga_satuan FROM order_items") == 68000
 

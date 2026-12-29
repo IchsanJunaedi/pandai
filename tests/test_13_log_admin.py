@@ -58,7 +58,9 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
     lakukan("POST", "/orders/{id}/batal", dibatalkan, {"alasan": "dobel"}, f"Membatalkan order #{dibatalkan}", alasan="dobel")
 
     o = b.terkonfirmasi(db, cid)
-    lakukan("POST", "/orders/{id}/setujui", o, None, f"Menyetujui order #{o}", metode_bayar="transfer")
+    lakukan("POST", "/orders/{id}/setujui", o, {"ongkir": 25000}, f"Menyetujui order #{o}", metode_bayar="transfer", ongkir=25000)
+    diantar = b.terkonfirmasi(db, cid, metode="bon")
+    lakukan("POST", "/orders/{id}/setujui", diantar, {"ongkir": 25000}, f"Mengisi ongkir order #{diantar}", ongkir=25000)
     lakukan("POST", "/orders/{id}/pembayaran/link", o, None, f"Mengirim link bukti bayar baru untuk order #{o}")
     with db() as c:
         bayar.terima_bukti(c, o, "bukti/x.jpg")

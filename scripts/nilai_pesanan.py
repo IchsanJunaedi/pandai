@@ -117,7 +117,7 @@ def s1_penuh(s: Skenario):
     s.sampai_menunggu_admin("desa Karehkel kecamatan Leuwiliang", 10)
     alamat = s.sql("SELECT alamat FROM orders WHERE id=%s", s.order)[0]["alamat"]
     s.pastikan("alamat lengkap", all(x in alamat.lower() for x in ("melati", "5", "karehkel", "leuwiliang")), alamat)
-    k = s.admin("setujui")
+    k = s.admin("setujui", {"ongkir": 25000})
     s.pastikan("disetujui: menunggu_bayar", k["status"] == "menunggu_bayar", k)
     s.pastikan_tagihan(k)
     k = s.chat("", JPG)

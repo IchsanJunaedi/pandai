@@ -53,6 +53,21 @@ def periksa_persetujuan() -> None:
     _tiap_order("status='menunggu_admin' AND batas_waktu <= now()", (), batal)
 
 
+def ingatkan_setuju(kini: datetime | None = None) -> None:
+    """Customer menunggu totalnya, jadi admin diingatkan sekali. Digabung satu pesan, dan hanya di jam kerja."""
+    w, kini = aturan_toko()["waktu"], kini or datetime.now(ZONA)
+    if not w["jam_ingatkan"][0] <= kini.hour < w["jam_ingatkan"][1]:
+        return
+    with transaksi() as conn:
+        daftar = conn.execute(
+            "UPDATE orders SET diingatkan_pada=%s WHERE status='menunggu_admin' AND dikonfirmasi_pada <= %s "
+            "AND (diingatkan_pada IS NULL OR diingatkan_pada < dikonfirmasi_pada) RETURNING id, total",
+            (kini, kini - timedelta(minutes=w["ingatkan_setuju_menit"]))).fetchall()
+        if daftar:
+            isi = "\n".join(f"- Order #{o['id']}, {rupiah(o['total'])}" for o in sorted(daftar, key=lambda o: o["id"]))
+            notifikasi.ke_admin(conn, "ingat_setuju", f"{len(daftar)} pesanan menunggu persetujuan:\n{isi}")
+
+
 def periksa_pembayaran() -> None:
     """Lewat 24 jam belum lunas: TIDAK dibatalkan, hanya ditandai supaya admin mengecek mutasi."""
     def tandai(conn, o):

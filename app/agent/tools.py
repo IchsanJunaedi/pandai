@@ -15,7 +15,7 @@ from app.format import angka, bulat, rupiah
 from app.galat import Galat
 from app.inventory.service import SATUAN_BOLEH_PECAHAN
 from app.orders import service as order
-from app.orders.nota import daftar_item
+from app.orders.nota import daftar_item, teks_ongkir
 from app.payments import link
 from app.rag.cari import cari
 from app.whatsapp import notifikasi
@@ -85,7 +85,7 @@ class ItemOrder(Arg):
 
 
 class BuatDrafOrder(Arg):
-    """Buat draf order. Harga, ongkir, dan total dihitung sistem. Stok baru ditahan setelah
+    """Buat draf order. Harga dan total dihitung sistem; ongkir diisi admin. Stok baru ditahan setelah
     customer mengonfirmasi lewat konfirmasi_order, bukan menunggu admin."""
     items: Annotated[list[ItemOrder], Field(min_length=1, max_length=30)]
     metode_bayar: Literal["transfer", "bon", "toko"]
@@ -248,7 +248,7 @@ def cek_stok_harga(conn, k: Konteks, a: CekStokHarga) -> dict:
         if a.uang_customer:
             beda = a.uang_customer - total
             akhir |= {"uang_customer": rupiah(a.uang_customer), "sisa_uang" if beda >= 0 else "kurang_uang": rupiah(abs(beda))}
-    return akhir | ({"catatan": "Belum termasuk ongkir."} if "total_semua" in akhir or a.uang_customer else {})
+    return akhir | ({"catatan": "Belum termasuk ongkir, yang dihitung admin sesuai jarak."} if "total_semua" in akhir or a.uang_customer else {})
 
 
 def bandingkan_produk(conn, k: Konteks, a: BandingkanProduk) -> dict:
@@ -282,7 +282,7 @@ def buat_draf_order(conn, k: Konteks, a: BuatDrafOrder) -> dict:
     _cek_dikenal(k, a.items)
     o = order.buat_draf(conn, k.customer_id, [i.model_dump() for i in a.items], a.metode_bayar, a.pengambilan, a.alamat)
     k.draf_baru = o["id"]
-    return {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": rupiah(o["ongkir"]),
+    return {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": teks_ongkir(o),
             "catatan": "Ringkasan resmi dilampirkan otomatis di bawah balasanmu. Minta customer memeriksa lalu membalas SETUJU."}
 
 
@@ -304,7 +304,7 @@ def _barang(conn, order_id: int) -> list[dict]:
 
 def isi_draf(conn, ids: list[int]) -> list[dict]:
     """Isi draf untuk LLM, supaya perubahan pesanan memakai barang yang sama dan bukan tebakan dari chat."""
-    return [{"order": f"#{o['id']}", "barang": _barang(conn, o["id"]), "ongkir": rupiah(o["ongkir"]), "total": rupiah(o["total"]),
+    return [{"order": f"#{o['id']}", "barang": _barang(conn, o["id"]), "ongkir": teks_ongkir(o), "total": rupiah(o["total"]),
              "metode_bayar": o["metode_bayar"], "pengambilan": o["pengambilan"]}
             | ({"alamat": o["alamat"]} if o["alamat"] else {})
             | ({"disesuaikan_admin": True} if o["dikonfirmasi_pada"] else {})
@@ -391,7 +391,7 @@ def batalkan_order(conn, k: Konteks, a: BatalkanOrder) -> dict:
 
 def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
     baris = conn.execute(
-        "SELECT o.id AS order_id, o.status, o.total, o.ongkir, o.metode_bayar, o.pengambilan, o.alamat, o.siap_pada IS NOT NULL AS siap, "
+        "SELECT o.id AS order_id, o.status, o.total, o.ongkir, o.ongkir_diisi, o.metode_bayar, o.pengambilan, o.alamat, o.siap_pada IS NOT NULL AS siap, "
         "o.alasan_batal, (SELECT to_char(d.jadwal, 'DD-MM-YYYY HH24:MI') FROM deliveries d WHERE d.order_id=o.id "
         "AND d.status IN ('dijadwalkan','dikirim','bukti_masuk') ORDER BY d.id DESC LIMIT 1) AS jadwal_kirim, "
         "(SELECT to_char(d.tiba_dari, 'HH24.MI') || '-' || to_char(d.tiba_sampai, 'HH24.MI') || ' WIB, tergantung lalu lintas' "
@@ -403,7 +403,9 @@ def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
         return {"pesan": "Order tidak ditemukan."}
     for b in baris:  # setelah berangkat, jadwal lama bisa berbeda dari jam yang sudah dikabarkan ke customer
         b.pop("jadwal_kirim" if b["perkiraan_tiba"] else "perkiraan_tiba")
-    return {"orders": [{**b, "barang": _barang(conn, b["order_id"]), "ongkir": rupiah(b["ongkir"]), "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])}
+        b["ongkir"] = teks_ongkir(b)
+        b.pop("ongkir_diisi")
+    return {"orders": [{**b, "barang": _barang(conn, b["order_id"]), "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])}
                        for b in baris]}
 
 

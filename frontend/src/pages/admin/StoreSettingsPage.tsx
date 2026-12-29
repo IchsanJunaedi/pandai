@@ -187,7 +187,7 @@ export default function StoreSettingsPage() {
       ongkirSumber.setData(hasil)
       setSuntinganTarif(null)
       setUmpanOngkir({
-        teks: 'Tarif ongkir disimpan dan berlaku untuk pesanan berikutnya.',
+        teks: 'Tersimpan. Angka ini muncul sebagai isian awal saat menyetujui pesanan.',
         ok: true,
       })
     } catch (galat) {
@@ -262,7 +262,7 @@ export default function StoreSettingsPage() {
               {umpanOngkir ? <Alert message={umpanOngkir.teks} ok={umpanOngkir.ok} /> : null}
               <form onSubmit={simpanOngkir} noValidate>
                 <label className="label" htmlFor="ongkir-tarif">
-                  Tarif ongkir sekali antar (Rp)
+                  Ongkir awal untuk daerah baru (Rp)
                 </label>
                 <div className="flex gap-2">
                   <input

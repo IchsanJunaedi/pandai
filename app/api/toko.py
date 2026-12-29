@@ -126,7 +126,7 @@ def lihat_ongkir(_: Admin):
 
 @router.put("/ongkir", tags=["Ongkir"], response_model=s.TarifOngkir)
 def ubah_ongkir(isi: s.TarifOngkirBaru, admin: Admin):
-    """Berlaku untuk draf berikutnya. Ringkasan yang sudah dikirim ke customer tetap memakai ongkir lama."""
+    """Angka awal untuk daerah yang belum pernah dikirimi. Ongkir sebenarnya diisi admin di tiap order."""
     with transaksi() as conn:
         return order.ubah_tarif_ongkir(conn, admin["id"], isi.dasar, isi.per_kg)
 

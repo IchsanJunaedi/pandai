@@ -44,7 +44,16 @@ import type {
   Pengambilan,
   User,
 } from '../../lib/types'
-import { DeliveryBadge, ItemRows, OrderStatusBadge, PaymentBadge } from './shared'
+import {
+  DeliveryBadge,
+  IsianOngkir,
+  ItemRows,
+  OrderStatusBadge,
+  PaymentBadge,
+  isiSetujui,
+  kabarSetujui,
+  ongkirAwal,
+} from './shared'
 import { Pilih } from '../../components/Pilih'
 
 type Tab = 'setuju' | 'bayar' | 'bukti' | 'refund'
@@ -349,7 +358,8 @@ export default function ApprovalsPage() {
 
   const [editTarget, setEditTarget] = useState<OrderDetail | null>(null)
   const [editItems, setEditItems] = useState<EditItem[]>([])
-  const [editOngkir, setEditOngkir] = useState('0')
+  const [editOngkir, setEditOngkir] = useState('')
+  const [isiOngkir, setIsiOngkir] = useState<Record<number, string>>({})
   const [editMetode, setEditMetode] = useState<MetodeBayar>('transfer')
   const [editPengambilan, setEditPengambilan] = useState<Pengambilan>('antar')
   const [editAlamat, setEditAlamat] = useState('')
@@ -410,12 +420,17 @@ export default function ApprovalsPage() {
 
   async function prosesSetujui(detail: OrderDetail) {
     setNotice(null)
-    const hasil = await prosesAksi(() => api.post<Order>(`/orders/${detail.id}/setujui`))
+    const isi = isiSetujui(detail, isiOngkir[detail.id] ?? ongkirAwal(detail))
+    if (!isi) {
+      setNotice({ teks: `Isi ongkir order #${detail.id} dulu. Kalau gratis, isi 0.`, ok: false })
+      return
+    }
+    const hasil = await prosesAksi(() => api.post<Order>(`/orders/${detail.id}/setujui`, isi))
     if (!hasil.ok) {
       setNotice({ teks: hasil.error, ok: false })
       return
     }
-    setNotice({ teks: `Order #${detail.id} disetujui.`, ok: true })
+    setNotice({ teks: kabarSetujui(hasil.data), ok: true })
     muatUlang()
   }
 
@@ -433,7 +448,7 @@ export default function ApprovalsPage() {
         harga: String(item.harga_satuan),
       })),
     )
-    setEditOngkir(String(detail.ongkir))
+    setEditOngkir(ongkirAwal(detail))
     setEditMetode(detail.metode_bayar)
     setEditPengambilan(detail.pengambilan)
     setEditAlamat(detail.alamat ?? '')
@@ -487,7 +502,7 @@ export default function ApprovalsPage() {
       setEditError('Order harus memiliki minimal satu barang.')
       return
     }
-    if (!editOngkirValid) {
+    if (editPengambilan === 'antar' && !editOngkirValid) {
       setEditError('Ongkir harus bilangan bulat minimal 0.')
       return
     }
@@ -510,7 +525,7 @@ export default function ApprovalsPage() {
       catatan?: string
     } = {
       items,
-      ongkir: editOngkirAngka,
+      ongkir: editOngkirTampil,
       metode_bayar: editMetode,
       pengambilan: editPengambilan,
     }
@@ -1020,15 +1035,13 @@ export default function ApprovalsPage() {
                         <ItemRows items={detail.items} compact />
                       </div>
 
-                      <div className="mt-4 space-y-1.5 border-t border-[var(--color-line)] pt-3 text-sm">
-                        <div className="flex justify-between gap-3">
-                          <span className="text-[var(--color-mute)]">Ongkir</span>
-                          <span className="tnum">{rupiah(order.ongkir)}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 text-base font-semibold">
-                          <span>Total</span>
-                          <span className="tnum">{rupiah(order.total)}</span>
-                        </div>
+                      <div className="mt-4 border-t border-[var(--color-line)] pt-3">
+                        <IsianOngkir
+                          order={detail}
+                          nilai={isiOngkir[order.id] ?? ongkirAwal(detail)}
+                          onChange={(nilai) => setIsiOngkir((lama) => ({ ...lama, [order.id]: nilai }))}
+                          disabled={memproses}
+                        />
                       </div>
 
                       <div className="mt-auto flex flex-wrap gap-2 pt-4">
@@ -1635,7 +1648,8 @@ export default function ApprovalsPage() {
                   className="input"
                   value={editOngkir}
                   onChange={(e) => setEditOngkir(e.target.value)}
-                  required
+                  disabled={editPengambilan === 'ambil'}
+                  required={editPengambilan === 'antar'}
                 />
                 {editPengambilan === 'ambil' ? (
                   <p className="mt-1 text-xs text-[var(--color-mute)]">

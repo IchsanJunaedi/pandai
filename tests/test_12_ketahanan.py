@@ -324,7 +324,7 @@ def test_disetujui_tepat_saat_kedaluwarsa(db):
     def setujui():
         try:
             with db() as c:
-                order.setujui(c, b.ADMIN, oid)
+                order.setujui(c, b.ADMIN, oid, 0)
         except Galat:
             pass
     t = [threading.Thread(target=f) for f in (setujui, tugas.periksa_persetujuan)]

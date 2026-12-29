@@ -17,15 +17,106 @@ import type {
   Customer,
   Delivery,
   Order,
+  OrderDetail,
   OrderItem,
   OrderStatus,
   PaymentInfo,
   Product,
+  SaranOngkir,
 } from '../../lib/types'
 
 export function OrderStatusBadge({ order }: { order: Pick<Order, 'status'> }) {
   const meta = ORDER_STATUS[order.status]
   return <Badge tone={meta.tone}>{meta.label}</Badge>
+}
+
+const SUMBER_ONGKIR: Record<SaranOngkir['sumber'], string> = {
+  pelanggan: 'Ongkir terakhir untuk pelanggan ini',
+  daerah: 'Biasanya segini ke daerah ini',
+  tarif: 'Tarif awal dari Pengaturan',
+}
+
+/** Angka ongkir yang diketik admin. null kalau kosong atau bukan bilangan bulat. */
+export function bacaOngkir(teks: string): number | null {
+  return /^\d{1,9}$/.test(teks.trim()) ? Number(teks) : null
+}
+
+/** Rincian ongkir dan total di pesanan yang akan disetujui. Isian hanya muncul kalau ongkirnya belum diisi. */
+export function IsianOngkir({
+  order,
+  nilai,
+  onChange,
+  disabled,
+}: {
+  order: OrderDetail
+  nilai: string
+  onChange: (nilai: string) => void
+  disabled?: boolean
+}) {
+  const id = `ongkir-${order.id}`
+  const ongkir = order.ongkir_diisi ? order.ongkir : bacaOngkir(nilai)
+  return (
+    <div className="space-y-1.5 text-sm">
+      {order.pengambilan === 'ambil' ? null : order.ongkir_diisi ? (
+        <div className="flex justify-between gap-3">
+          <span className="text-[var(--color-mute)]">Ongkir</span>
+          <span className="tnum">{rupiah(order.ongkir)}</span>
+        </div>
+      ) : (
+        <>
+          <div className="flex justify-between gap-3">
+            <span className="text-[var(--color-mute)]">Barang</span>
+            <span className="tnum">{rupiah(order.total)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor={id} className="text-[var(--color-mute)]">
+              Ongkir (Rp)
+            </label>
+            <input
+              id={id}
+              className="input tnum !w-32 !py-1.5 text-right"
+              inputMode="numeric"
+              value={nilai}
+              onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+              disabled={disabled}
+              aria-describedby={`${id}-ket`}
+            />
+          </div>
+          <p id={`${id}-ket`} className="text-right text-xs text-[var(--color-mute)]">
+            {ongkir === null
+              ? 'Isi 0 kalau gratis'
+              : order.saran_ongkir && ongkir === order.saran_ongkir.nominal
+                ? SUMBER_ONGKIR[order.saran_ongkir.sumber]
+                : ongkir === 0
+                  ? 'Gratis ongkir'
+                  : 'Diisi sendiri'}
+          </p>
+        </>
+      )}
+      <div className="flex justify-between gap-3 text-base font-semibold">
+        <span>Total</span>
+        <span className="tnum">{rupiah(order.total + (order.ongkir_diisi ? 0 : (ongkir ?? 0)))}</span>
+      </div>
+    </div>
+  )
+}
+
+/** Isi permintaan setujui: ongkir hanya dikirim kalau memang baru diisi. */
+export function isiSetujui(order: OrderDetail, nilai: string): { ongkir?: number } | null {
+  if (order.ongkir_diisi) return {}
+  const ongkir = bacaOngkir(nilai)
+  return ongkir === null ? null : { ongkir }
+}
+
+export function kabarSetujui(hasil: Order): string {
+  return hasil.status === 'draf'
+    ? `Total order #${hasil.id} jadi ${rupiah(hasil.total)}. Pelanggan diminta membalas SETUJU dulu karena ini bon.`
+    : `Order #${hasil.id} disetujui, total ${rupiah(hasil.total)}.`
+}
+
+export function ongkirAwal(order: OrderDetail): string {
+  if (order.pengambilan === 'ambil') return ''
+  return order.ongkir_diisi ? String(order.ongkir) : String(order.saran_ongkir?.nominal ?? '')
 }
 
 export function PaymentBadge({ payment }: { payment: PaymentInfo | null | undefined }) {

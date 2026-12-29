@@ -110,7 +110,7 @@ Salin `.env.example` menjadi `.env`, lalu isi. **Jangan commit file `.env`.** Un
 | `OSRM_URL` | Opsional, layanan rute untuk perkiraan jam tiba. Tanpa API key. Kosong = dihitung dari garis lurus |
 
 Ongkir, batas waktu, jatuh tempo, dan rumus kebutuhan material ada di `config_toko.toml`. **Semua angkanya contoh.**
-Tarif ongkir di file itu hanya bawaan; begitu admin mengaturnya lewat dashboard, yang dipakai tarif dari admin.
+Tarif ongkir di file itu hanya angka awal; ongkir tiap pesanan diisi admin saat menyetujui.
 
 ## 5. Cara Menjalankan (Getting Started)
 
@@ -360,9 +360,14 @@ Untuk permintaan seperti "siapkan bahan tembok bata 20 m2, budget 2 juta", AI me
 | `GET /ongkir` | Tarif yang berlaku: `dasar`, `per_kg`, dan `diubah_pada` (`null` = masih tarif bawaan) |
 | `PUT /ongkir` | Ganti tarif: `{"dasar": 20000, "per_kg": 0}`. Keduanya wajib diisi; `per_kg` 0 berarti tarif rata |
 
-Tarif baru berlaku untuk draf berikutnya. Pesanan yang ringkasannya sudah dikirim tetap memakai ongkir lama, karena angka
-itu yang dilihat customer. Kalau admin mengubah pesanan itu tanpa mengisi `ongkir`, ongkirnya dihitung ulang dengan tarif
-terbaru dan customer harus menyetujui lagi. Ongkir satu pesanan tetap bisa diubah sendiri lewat `POST /orders/{id}/ubah`.
+Tarif ini hanya **angka awal**. Ongkir sebenarnya diisi admin saat menyetujui pesanan antar:
+`POST /orders/{id}/setujui` dengan `{"ongkir": 10000}` (0 = gratis). Tanpa itu jawabannya 422 `ongkir_belum_diisi`.
+
+- `saran_ongkir` di `GET /orders/{id}` berisi isian awalnya: ongkir terakhir pelanggan itu ke desa yang sama, lalu yang paling
+  sering dipakai ke desa itu, lalu tarif di atas. Yang ditagih selalu angka dari admin.
+- Selama `ongkir_diisi` masih `false`, `total` baru berisi harga barang.
+- Transfer: tagihannya sudah termasuk ongkir. Bon: pesanan kembali ke draf dan customer membalas SETUJU sekali lagi, karena
+  totalnya menjadi utang.
 
 ### Info toko
 
@@ -489,6 +494,6 @@ bon baru, sisa bon, jumlah stok menipis, jumlah kiriman tertunda.
 | Waktu | Pekerjaan |
 |---|---|
 | Tiap 5 detik | Kirim antrean notifikasi, ulangi yang gagal (maksimal 5 percobaan) |
-| Tiap 5 menit | Ingatkan atau batalkan order yang tidak diputuskan admin; tandai `perlu_cek_mutasi`; ingatkan barang yang belum diambil |
+| Tiap 5 menit | Ingatkan admin kalau order belum diputuskan 30 menit (jam 07-17 saja) dan 4 jam sebelum batas, lalu batalkan yang lewat batas; tandai `perlu_cek_mutasi`; ingatkan barang yang belum diambil |
 | 08.00 | Draf pengingat bon, saran restok |
 | 21.00 | Rekap harian ke admin dan Google Sheets |

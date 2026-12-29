@@ -8,6 +8,7 @@ from app.agent import kebutuhan, penjaga
 from app.config import aturan_toko
 from app.format import angka, bulat, rupiah
 from app.galat import Galat
+from app.orders import nota
 from app.orders import service as order
 
 URUTAN = ("lengkapi_data", "hitung_bahan", "cek_stok", "cari_pengganti", "sesuaikan_budget", "buat_draf")
@@ -214,7 +215,7 @@ def _biaya(conn, barang: list[dict], pengambilan: str | None) -> dict:
 
 def _tampil_biaya(b: dict, pengambilan: str | None) -> dict:
     return {"barang": b["barang"], "total": rupiah(b["total"]),
-            "ongkir": rupiah(b["ongkir"]) if pengambilan else "belum dihitung, cara ambil belum diketahui"}
+            "perkiraan_ongkir": (f"{rupiah(b['ongkir'])}, pastinya dihitung admin" if b["ongkir"] else "tidak ada") if pengambilan else "belum dihitung, cara ambil belum diketahui"}
 
 
 def _beda_merek(conn, lama: list[dict], baru: list[dict]) -> list[str]:
@@ -323,7 +324,7 @@ def _buat_draf(conn, k, r):
         return "gagal", {"stok_kurang": e.pesan, "pesan": _urutan_ubah(r)}
     _simpan(conn, r, status="selesai", order_id=o["id"])
     k.draf_baru = o["id"]
-    return "selesai", {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": rupiah(o["ongkir"]),
+    return "selesai", {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": nota.teks_ongkir(o),
                        "catatan": "Ringkasan resmi dilampirkan otomatis di bawah balasanmu. Minta customer memeriksa lalu "
                                   "membalas SETUJU."}
 

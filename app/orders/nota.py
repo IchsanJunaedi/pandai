@@ -12,19 +12,24 @@ def daftar_item(conn, order_id: int) -> list[dict]:
         (order_id,)).fetchall()
 
 
+def teks_ongkir(o: dict) -> str:
+    return rupiah(o["ongkir"]) if o["ongkir_diisi"] else "dihitung admin sesuai jarak"
+
+
 def _rincian(conn, o: dict) -> str:
     baris = [f"- {i['nama']} ({i['merek']}) {angka(i['jumlah'])} {i['satuan']} x {rupiah(i['harga_satuan'])} "
              f"= {rupiah(bulat(i['jumlah'] * i['harga_satuan']))}" for i in daftar_item(conn, o["id"])]
     if o["pengambilan"] == "antar":
-        baris.append(f"Ongkir: {rupiah(o['ongkir'])}")
-    baris.append(f"Total: {rupiah(o['total'])}")
+        baris.append(f"Ongkir: {teks_ongkir(o)}")
+    baris.append(f"Total{'' if o['ongkir_diisi'] else ' barang'}: {rupiah(o['total'])}")
     return "\n".join(baris)
 
 
 def ringkasan(conn, o: dict) -> str:
     kirim = f"Diantar ke: {o['alamat']}" if o["pengambilan"] == "antar" else "Diambil sendiri di toko"
     return (f"Ringkasan order #{o['id']}\n{_rincian(conn, o)}\n{kirim}\nPembayaran: {METODE[o['metode_bayar']]}\n\n"
-            f"Balas SETUJU #{o['id']} kalau sudah benar. Setelah itu admin akan memeriksa pesanan.")
+            f"Balas SETUJU #{o['id']} kalau sudah benar. Setelah itu admin akan memeriksa pesanan"
+            f"{'' if o['ongkir_diisi'] else ' dan mengabari total beserta ongkirnya'}.")
 
 
 def tagihan(o: dict, nominal: int, link: str | None = None) -> str:
@@ -33,7 +38,9 @@ def tagihan(o: dict, nominal: int, link: str | None = None) -> str:
     jam = aturan_toko()["waktu"]["batas_jam"]
     bukti = (f"Setelah membayar, unggah foto buktinya di link ini (berlaku {jam} jam, jangan dibagikan):\n{link}" if link else
              "Setelah membayar, kirim foto buktinya ke sini.")
-    return (f"Order #{o['id']} disetujui.\nMohon transfer TEPAT {rupiah(nominal)} "
+    rinci = (f"Barang {rupiah(o['total'] - o['ongkir'])} + ongkir {rupiah(o['ongkir'])} = {rupiah(o['total'])}.\n"
+             if o["pengambilan"] == "antar" else "")
+    return (f"Order #{o['id']} disetujui.\n{rinci}Mohon transfer TEPAT {rupiah(nominal)} "
             f"(sudah termasuk kode unik {o['kode_unik']}).\n{p.info_rekening}{qris}\n\n{bukti}")
 
 

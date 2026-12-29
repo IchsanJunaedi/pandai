@@ -64,6 +64,8 @@ export interface Order {
   pengambilan: Pengambilan
   alamat: string | null
   ongkir: number
+  /** false = ongkir belum diisi admin, jadi total baru berisi harga barang. */
+  ongkir_diisi: boolean
   total: number
   kode_unik: number | null
   batas_waktu: string | null
@@ -118,6 +120,12 @@ export interface OrderDetail extends Order {
   pengiriman: Delivery[]
   riwayat: AuditLog[]
   perjalanan: Perjalanan | null
+  saran_ongkir: SaranOngkir | null
+}
+
+export interface SaranOngkir {
+  nominal: number
+  sumber: 'pelanggan' | 'daerah' | 'tarif'
 }
 
 /** Perkiraan dari toko ke desa atau kecamatan tujuan. */

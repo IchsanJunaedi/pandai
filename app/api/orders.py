@@ -38,6 +38,7 @@ def detail(id: s.Id, _: Admin):
             "items": nota.daftar_item(conn, id),
             "customer": conn.execute("SELECT id, nomor_wa, nama FROM customers WHERE id=%s", (cid,)).fetchone(),
             "bon": bon.ringkasan(conn, cid, o) if cid and o["metode_bayar"] == "bon" else None,
+            "saran_ongkir": service.saran_ongkir(conn, o) if antar and o["status"] == "menunggu_admin" else None,
             "pembayaran": conn.execute("SELECT * FROM payments WHERE order_id=%s", (id,)).fetchone(),
             "pengiriman": conn.execute("SELECT * FROM deliveries WHERE order_id=%s ORDER BY id", (id,)).fetchall(),
             "riwayat": conn.execute("SELECT * FROM audit_logs WHERE entitas='orders' AND entitas_id=%s ORDER BY id",
@@ -56,10 +57,11 @@ def lihat_nota(id: s.Id, _: Admin):
 
 
 @router.post("/{id}/setujui", response_model=s.Order)
-def setujui(id: s.Id, admin: Admin):
-    """Harga terkunci. Untuk transfer, tagihan dengan kode unik dikirim ke customer."""
+def setujui(id: s.Id, admin: Admin, isi: s.SetujuiOrder | None = None):
+    """Harga dan ongkir terkunci. Untuk transfer, tagihan dengan kode unik dikirim ke customer. Untuk bon yang ongkirnya baru
+    diisi atau berubah, order kembali ke draf sampai customer menyetujui totalnya."""
     with transaksi() as conn:
-        return service.setujui(conn, admin["id"], id)
+        return service.setujui(conn, admin["id"], id, isi.ongkir if isi else None)
 
 
 @router.post("/{id}/tolak", response_model=s.Order)

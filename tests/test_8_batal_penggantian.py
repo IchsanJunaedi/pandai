@@ -145,7 +145,7 @@ def test_batal_dan_persetujuan_admin_bersamaan(db):
     def aksi(siapa):
         with db() as c:
             if siapa == "admin":
-                order.setujui(c, b.ADMIN, oid)
+                order.setujui(c, b.ADMIN, oid, 0)
             else:
                 order.batal_oleh_customer(c, cid, oid, True)
     hasil = serempak(aksi, ["admin", "customer"])

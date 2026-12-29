@@ -5,6 +5,7 @@ import {
   Bell,
   Check,
   Clock3,
+  FileText,
   HandCoins,
   Loader2,
   MessageCircle,
@@ -15,6 +16,7 @@ import {
 } from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, Ringkas, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
+import { cetakNotaPdf, dataNotaDariOrder, type InfoTokoNota } from '../../lib/notaPdf'
 import {
   angka,
   rupiah,
@@ -26,7 +28,7 @@ import {
 } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
-import type { Debt, Reminder, Tone } from '../../lib/types'
+import type { Debt, OrderDetail, Reminder, Tone } from '../../lib/types'
 
 type Tab = 'bon' | 'pengingat'
 type FilterBon = 'semua' | 'aktif' | 'lewat' | 'lunas'
@@ -149,6 +151,27 @@ export default function CashPage() {
   const { loading: menyimpanBayar, jalankan: jalankanBayar } = useActionLoading()
 
   const [pengingatProses, setPengingatProses] = useState<number | null>(null)
+  const [cetakBonId, setCetakBonId] = useState<number | null>(null)
+  const tokoSumber = useAsyncData<InfoTokoNota>(() => api.get<InfoTokoNota>('/publik/beranda'), [])
+  const { user } = usePandai()
+
+  async function cetakNotaBon(bon: Debt) {
+    if (cetakBonId !== null) return
+    setCetakBonId(bon.id)
+    try {
+      const detail = await api.get<OrderDetail>(`/orders/${bon.order_id}`)
+      cetakNotaPdf(
+        dataNotaDariOrder(detail, tokoSumber.data ?? { nama_toko: 'Toko Material' }, {
+          adminNama: user?.nama ?? null,
+          bon,
+        }),
+      )
+    } catch (e) {
+      setNotice({ teks: pesanError(e), ok: false })
+    } finally {
+      setCetakBonId(null)
+    }
+  }
   const [umpanPengingat, setUmpanPengingat] = useState<Pesan | null>(null)
   const { loading: memprosesPengingat, jalankan: jalankanPengingat } = useActionLoading()
 
@@ -381,6 +404,19 @@ export default function CashPage() {
                             </div>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => void cetakNotaBon(bon)}
+                              disabled={cetakBonId === bon.id}
+                            >
+                              {cetakBonId === bon.id ? (
+                                <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                              ) : (
+                                <FileText size={14} aria-hidden="true" />
+                              )}
+                              Nota PDF
+                            </button>
                             <a
                               href={waLink(bon.nomor_wa)}
                               target="_blank"

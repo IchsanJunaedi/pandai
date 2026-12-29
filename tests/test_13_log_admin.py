@@ -125,6 +125,7 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
     lakukan("POST", "/restok/{id}/tolak", restok[1], None, "Menolak saran restok Semen Portland 40 kg (Garudaku)")
     lakukan("PATCH", "/pelanggan/{id}", cid, {"nama": "Pak Budi"}, "Mengubah data pelanggan Pak Budi", nama="Pak Budi")
     lakukan("POST", "/notifikasi/{id}/balas", tanya, {"pesan": "Buka jam 7"}, "Membalas pesan pelanggan Pak Budi", pesan="Buka jam 7")
+    lakukan("POST", "/orders/{id}/nota/kirim", o, None, f"Mengirim nota order #{o} ke WhatsApp")
 
     assert alamat_tulis_admin(api) == dicoba  # alamat admin baru wajib ditambahkan di sini, lengkap dengan catatannya
 

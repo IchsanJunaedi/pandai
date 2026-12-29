@@ -266,18 +266,110 @@ def _terima_tunai(conn, o: dict, admin_id: int, uang: int | None) -> int:
     return uang - o["total"]
 
 
-def penjualan_langsung(conn, admin_id: int, items: list[dict], uang_diterima: int) -> dict:
-    """Kasir: barang langsung dibawa. Lewat jalur tahan lalu potong yang sama, jadi hanya dari stok tersedia."""
+def _pelanggan_kasir(conn, customer_id: int | None, nomor_wa: str | None, nama: str | None, alamat: str | None) -> int | None:
+    if customer_id:
+        c = conn.execute("SELECT id, nama, alamat FROM customers WHERE id=%s", (customer_id,)).fetchone()
+        if not c:
+            raise tidak_ada("Pelanggan")
+        if (nama and not c["nama"]) or (alamat and not c["alamat"]):
+            conn.execute("UPDATE customers SET nama=coalesce(nama,%s), alamat=coalesce(alamat,%s) WHERE id=%s",
+                         (nama, alamat, customer_id))
+        return customer_id
+    if not nomor_wa:
+        return None
+    from app.whatsapp.webhook import normalkan_nomor
+    nomor = normalkan_nomor(nomor_wa)
+    if not nomor:
+        raise Galat("nomor_tidak_valid", "Format nomor WhatsApp tidak valid. Contoh: 6281234567890.")
+    ada = conn.execute("SELECT id FROM customers WHERE nomor_wa=%s", (nomor,)).fetchone()
+    if ada:
+        if nama or alamat:
+            conn.execute("UPDATE customers SET nama=coalesce(%s, nama), alamat=coalesce(%s, alamat) WHERE id=%s",
+                         (nama, alamat, ada["id"]))
+        return ada["id"]
+    return conn.execute(
+        "INSERT INTO customers (nomor_wa, nama, alamat) VALUES (%s,%s,%s) RETURNING id",
+        (nomor, nama, alamat)).fetchone()["id"]
+
+
+def penjualan_langsung(
+    conn,
+    admin_id: int,
+    items: list[dict],
+    uang_diterima: int | None = None,
+    metode_bayar: str = "toko",
+    pengambilan: str = "ambil",
+    ongkir: int | None = None,
+    alamat: str | None = None,
+    customer_id: int | None = None,
+    nama_customer: str | None = None,
+    nomor_wa: str | None = None,
+    ref_mutasi: str | None = None,
+    nominal_dp: int | None = None,
+) -> dict:
+    """Kasir offline: dukung ambil sendiri (langsung selesai) maupun diantar (masuk antrean supir),
+    serta metode bayar tunai (toko), transfer, atau DP/bon."""
+    if pengambilan == "antar" and not (alamat and alamat.strip()):
+        raise Galat("alamat_wajib", "Alamat pengantaran wajib diisi untuk pesanan yang diantar.")
+    cid = _pelanggan_kasir(conn, customer_id, nomor_wa, nama_customer, alamat if pengambilan == "antar" else None)
+    if (metode_bayar == "bon" or pengambilan == "antar") and not cid:
+        raise Galat("pelanggan_wajib", "Pilih pelanggan atau isi nomor WhatsApp untuk pesanan diantar atau DP.")
+
     items = _siapkan_item(conn, items)
+    ongkir_nilai = 0 if pengambilan == "ambil" else (ongkir if ongkir is not None else hitung_ongkir(conn, items, "antar"))
+    total_nilai = _total(items, ongkir_nilai)
+    if metode_bayar == "toko" and (uang_diterima is None or uang_diterima < total_nilai):
+        raise Galat("uang_kurang", f"Uang diterima harus minimal {rupiah(total_nilai)}.")
+    if metode_bayar == "bon" and nominal_dp is not None and nominal_dp >= total_nilai:
+        raise Galat("dp_terlalu_besar", "Nominal DP harus kurang dari total belanja. Gunakan Tunai atau Transfer untuk bayar lunas.")
+
     o = conn.execute(
-        "INSERT INTO orders (sumber, status, metode_bayar, pengambilan, total, siap_pada, disetujui_pada) "
-        "VALUES ('kasir','draf','toko','ambil',%s,now(),now()) RETURNING *", (_total(items, 0),)).fetchone()
+        "INSERT INTO orders (customer_id, sumber, status, metode_bayar, pengambilan, alamat, ongkir, total, "
+        "siap_pada, disetujui_pada) VALUES (%s,'kasir','draf',%s,%s,%s,%s,%s,%s,now()) RETURNING *",
+        (cid, metode_bayar, pengambilan, alamat if pengambilan == "antar" else None, ongkir_nilai, total_nilai,
+         datetime.now(ZONA) if pengambilan == "ambil" else None),
+    ).fetchone()
     _simpan_item(conn, o["id"], items)
     aktor = f"user:{admin_id}"
-    for ke in ("menunggu_admin", "disiapkan"):
+    jalur = ("menunggu_admin", "menunggu_bayar", "cek_bayar", "disiapkan") if metode_bayar == "transfer" else (
+        "menunggu_admin", "disiapkan")
+    for ke in jalur:
         o = pindah(conn, o, ke, aktor)
-    kembalian = _terima_tunai(conn, o, admin_id, uang_diterima)
-    o = pindah(conn, o, "selesai", aktor)
-    catat(conn, aktor, "penjualan_kasir", "orders", o["id"], None,
-          {"total": o["total"], "uang_diterima": uang_diterima, "kembalian": kembalian})
+
+    kembalian = 0
+    if metode_bayar == "toko":
+        kembalian = _terima_tunai(conn, o, admin_id, uang_diterima)
+    elif metode_bayar == "transfer":
+        ref_bersih = ref_mutasi.strip() if ref_mutasi and ref_mutasi.strip() else None
+        conn.execute(
+            "INSERT INTO payments (order_id, nominal, nominal_masuk, ref_mutasi, status, diverifikasi_oleh, lunas_pada) "
+            "VALUES (%s,%s,%s,%s,'lunas',%s,now())",
+            (o["id"], total_nilai, total_nilai, ref_bersih, admin_id),
+        )
+
+    if pengambilan == "ambil":
+        o = pindah(conn, o, "selesai", aktor)
+
+    if metode_bayar == "bon" and nominal_dp:
+        from app.debts import service as bon
+        d = conn.execute("SELECT id FROM debts WHERE order_id=%s", (o["id"],)).fetchone()
+        if not d:
+            bon.catat_utang(conn, o)
+            d = conn.execute("SELECT id FROM debts WHERE order_id=%s", (o["id"],)).fetchone()
+        conn.execute("INSERT INTO debt_payments (debt_id, jumlah, user_id) VALUES (%s,%s,%s)",
+                     (d["id"], nominal_dp, admin_id))
+        conn.execute("UPDATE debts SET sisa = sisa - %s WHERE id=%s", (nominal_dp, d["id"]))
+
+    ringkas_log: dict = {"total": o["total"], "uang_diterima": uang_diterima, "kembalian": kembalian}
+    if metode_bayar != "toko" or pengambilan != "ambil":
+        ringkas_log |= {
+            "metode_bayar": metode_bayar,
+            "pengambilan": pengambilan,
+            "ongkir": ongkir_nilai,
+        }
+        if ref_mutasi:
+            ringkas_log["ref_mutasi"] = ref_mutasi.strip()
+        if nominal_dp:
+            ringkas_log["nominal_dp"] = nominal_dp
+    catat(conn, aktor, "penjualan_kasir", "orders", o["id"], None, ringkas_log)
     return {**o, "kembalian": kembalian, "nota": nota.nota(conn, o)}

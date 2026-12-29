@@ -51,6 +51,32 @@ def lihat_nota(id: s.Id, _: Admin):
         return {"nota": nota.nota(conn, o)}
 
 
+@router.post("/{id}/nota/kirim")
+def kirim_nota(id: s.Id, admin: Admin, isi: s.KirimNota | None = None):
+    """Kirim teks nota order ke WhatsApp pelanggan (atau nomor tujuan yang diberikan)."""
+    from app.audit import catat
+    from app.galat import Galat
+    from app.whatsapp import notifikasi
+    from app.whatsapp.webhook import normalkan_nomor
+
+    with transaksi() as conn:
+        o = conn.execute("SELECT * FROM orders WHERE id=%s", (id,)).fetchone()
+        if not o:
+            raise tidak_ada("Order")
+        tujuan = normalkan_nomor(isi.nomor_wa) if isi and isi.nomor_wa else None
+        if isi and isi.nomor_wa and not tujuan:
+            raise Galat("nomor_tidak_valid", "Format nomor WhatsApp tidak valid. Contoh: 6281234567890.")
+        if not tujuan and o["customer_id"]:
+            c = conn.execute("SELECT nomor_wa FROM customers WHERE id=%s", (o["customer_id"],)).fetchone()
+            tujuan = c["nomor_wa"] if c else None
+        if not tujuan:
+            raise Galat("nomor_kosong", "Order ini belum memiliki nomor WhatsApp. Masukkan nomor tujuan terlebih dahulu.")
+        teks = nota.nota(conn, o)
+        notifikasi._antrekan(conn, tujuan, "nota", notifikasi.format_wa(teks) + notifikasi.footer(), o["customer_id"], ("order", id))
+        catat(conn, f"user:{admin['id']}", "kirim_nota", "orders", id, None, {"tujuan": tujuan})
+        return {"ok": True, "tujuan": tujuan}
+
+
 @router.post("/{id}/setujui", response_model=s.Order)
 def setujui(id: s.Id, admin: Admin):
     """Harga terkunci. Untuk transfer, tagihan dengan kode unik dikirim ke customer."""

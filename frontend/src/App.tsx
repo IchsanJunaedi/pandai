@@ -14,6 +14,7 @@ const TransactionDetailPage = lazy(() => import('./pages/admin/TransactionDetail
 const CashierPage = lazy(() => import('./pages/admin/CashierPage'))
 const ChatAdminPage = lazy(() => import('./pages/admin/ChatAdminPage'))
 const ReplacementsPage = lazy(() => import('./pages/admin/ReplacementsPage'))
+const AiResultsPage = lazy(() => import('./pages/admin/AiResultsPage'))
 const PlansPage = lazy(() => import('./pages/admin/PlansPage'))
 const ProductsPageAdmin = lazy(() => import('./pages/admin/ProductsPage'))
 const StockPage = lazy(() => import('./pages/admin/StockPage'))
@@ -91,6 +92,7 @@ function App() {
               <Route path="chat" element={<ChatAdminPage />} />
               <Route path="pelanggan" element={<ChatAdminPage />} />
               <Route path="penggantian" element={<ReplacementsPage />} />
+              <Route path="hasil-ai" element={<AiResultsPage />} />
               <Route path="rencana" element={<PlansPage />} />
               <Route path="barang" element={<ProductsPageAdmin />} />
               <Route path="kategori" element={<Navigate to="/admin/barang" replace />} />

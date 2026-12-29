@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 import {
   BarChart3,
   Bell,
+  Bot,
   Brain,
   Calendar,
   CheckSquare,
@@ -331,6 +332,7 @@ export function AdminLayout() {
       title: 'AI & inventaris',
       icon: Sparkles,
       items: [
+        { to: '/admin/hasil-ai', label: 'Hasil kerja AI', icon: Bot },
         { to: '/admin/rencana', label: 'Rencana AI', icon: Brain },
         { to: '/admin/barang', label: 'Barang', icon: Package },
         { to: '/admin/stok', label: 'Stok', icon: Store, badge: ringkasan?.stok_menipis ?? 0 },

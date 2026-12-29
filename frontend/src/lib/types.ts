@@ -287,6 +287,31 @@ export interface RestockSuggestion {
   product_id: number
   jumlah_saran: number
   status: 'draf' | 'disetujui' | 'ditolak'
+  /** null = data penjualan belum cukup, saran memakai batas minimal. */
+  terjual: number | null
+  hari_data: number | null
+  sisa_hari: number | null
+}
+
+export interface KinerjaAI {
+  hari: number
+  jam_kerja: [number, number]
+  percakapan: number
+  dijawab_sendiri: number
+  ditanyakan: number
+  pesan: number
+  pesan_luar_jam: number
+  detik_ai: number | null
+  admin: { pertanyaan: number; dibalas: number; detik: number | null }
+  pesanan: {
+    masuk: number
+    langsung: number
+    diubah: number
+    ditolak: number
+    belum: number
+    selesai: number
+    nilai_selesai: number
+  }
 }
 
 export interface Notification {

@@ -107,7 +107,10 @@ def pagi() -> None:
     with transaksi() as conn:
         bon.buat_draf_pengingat(conn)
         if saran := gudang.buat_saran_restok(conn):
-            notifikasi.ke_admin(conn, "stok_menipis", f"{len(saran)} produk di bawah stok minimum. Periksa saran restok.")
+            isi = "".join(f"\n- {s['nama']} ({s['merek']}), " + (
+                "tidak cukup untuk hari ini" if s["sisa_hari"] == 0 else f"habis kira-kira {s['sisa_hari']} hari lagi")
+                for s in saran[:5] if s["sisa_hari"] is not None)
+            notifikasi.ke_admin(conn, "stok_menipis", f"{len(saran)} barang perlu dibeli lagi. Periksa saran restok.{isi}")
         conn.execute("DELETE FROM sessions WHERE kedaluwarsa < now()")
 
 

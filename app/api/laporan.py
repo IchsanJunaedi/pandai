@@ -1,12 +1,13 @@
 from datetime import date, datetime
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from app.auth.akses import Admin
 from app.config import ZONA
 from app.db import transaksi
-from app.reports import service
+from app.reports import kinerja, service
 
 router = APIRouter(tags=["Laporan"])
 
@@ -85,3 +86,39 @@ def ringkasan(_: Admin):
     """Angka untuk beranda dashboard: apa saja yang menunggu admin saat ini."""
     with transaksi() as conn:
         return service.ringkasan(conn)
+
+
+class JawabanAdmin(BaseModel):
+    pertanyaan: int = Field(description="Pertanyaan atau foto customer yang diteruskan ke admin")
+    dibalas: int
+    detik: float | None = Field(description="Nilai tengah waktu admin membalas; null kalau belum ada yang dibalas")
+
+
+class PesananAI(BaseModel):
+    masuk: int = Field(description="Pesanan WhatsApp yang sudah disetujui customer. Jumlah dari langsung, diubah, ditolak, dan belum")
+    langsung: int = Field(description="Disetujui admin tanpa mengubah barang, harga, atau alamatnya")
+    diubah: int
+    ditolak: int
+    belum: int = Field(description="Belum diputuskan, atau batal sebelum diputuskan")
+    selesai: int
+    nilai_selesai: int
+
+
+class KinerjaAI(BaseModel):
+    hari: int
+    jam_kerja: list[int] = Field(description="Jam mulai dan selesai, dipakai untuk pesan_luar_jam")
+    percakapan: int = Field(description="Satu customer dalam satu hari dihitung satu percakapan")
+    dijawab_sendiri: int = Field(description="Percakapan yang tidak ada pertanyaannya ke admin")
+    ditanyakan: int
+    pesan: int
+    pesan_luar_jam: int
+    detik_ai: float | None = Field(description="Nilai tengah waktu dari pesan customer sampai balasannya siap dikirim")
+    admin: JawabanAdmin
+    pesanan: PesananAI
+
+
+@router.get("/kinerja-ai", response_model=KinerjaAI)
+def kinerja_ai(_: Admin, hari: Annotated[int, Query(ge=1, le=90)] = 7):
+    """Hasil kerja AI selama beberapa hari terakhir, termasuk hari ini."""
+    with transaksi() as conn:
+        return kinerja.hitung(conn, hari)

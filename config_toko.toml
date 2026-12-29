@@ -14,6 +14,13 @@ jeda_pengingat_hari = 7   # jarak minimum antar pengingat untuk bon yang sama
 masa_draf_hari = 3        # draf yang tidak dibalas SETUJU selama ini tidak berlaku lagi
 jeda_restok_hari = 7      # barang yang saran restoknya baru diputuskan tidak disarankan lagi selama ini
 
+[restok]
+data_hari = 30        # penjualan yang dilihat
+minimal_hari = 7      # sebelum toko punya penjualan selama ini, saran hanya memakai batas minimal
+minimal_penjualan = 3 # barang yang baru terjual kurang dari ini juga memakai batas minimal
+ingatkan_hari = 7     # disarankan kalau stoknya diperkirakan habis dalam sekian hari
+cukup_hari = 14       # jumlah saran cukup untuk sekian hari, ditambah batas minimal
+
 [ongkir]
 # Ongkir diisi admin saat menyetujui order. Ini angka awalnya untuk daerah yang belum pernah dikirimi:
 # dasar + per_kg x berat total. Begitu admin mengaturnya lewat PUT /api/ongkir, angka di sini tidak dipakai lagi.

@@ -52,12 +52,21 @@ function parseDesimal(teks: string): number | null {
   return Number.isFinite(nilai) ? nilai : null
 }
 
+function dasarSaran(s: RestockSuggestion, satuan: string): string {
+  if (s.terjual === null || s.sisa_hari === null) return 'Penjualannya belum cukup untuk dihitung, jadi memakai batas minimal.'
+  const habis = s.sisa_hari === 0 ? 'Tidak cukup untuk hari ini' : `Habis kira-kira ${angka(s.sisa_hari)} hari lagi`
+  return `${habis}. Terjual ${qtyFmt(s.terjual)} ${satuan} dalam ${s.hari_data} hari.`
+}
+
 async function muatDataRestok(): Promise<DataRestok> {
   const [saran, produk] = await Promise.all([
     getAllPages<RestockSuggestion>('/restok'),
     getAllPages<Product>('/produk'),
   ])
   const urut = [...saran].sort((a, b) => {
+    // Yang belum diputuskan dan paling cepat habis di atas.
+    if ((a.status === 'draf') !== (b.status === 'draf')) return a.status === 'draf' ? -1 : 1
+    if (a.status === 'draf' && a.sisa_hari !== b.sisa_hari) return (a.sisa_hari ?? Infinity) - (b.sisa_hari ?? Infinity)
     const beda = new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     return beda !== 0 ? beda : b.id - a.id
   })
@@ -384,6 +393,7 @@ export default function PredictionPage() {
                         +{qtyFmt(s.jumlah_saran)}
                         {p ? ` ${p.satuan}` : ''}
                       </div>
+                      <p className="mt-1 text-xs opacity-90">{dasarSaran(s, p?.satuan ?? '')}</p>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-line)] pt-3">

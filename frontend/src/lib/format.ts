@@ -303,3 +303,10 @@ export function teksPerjalanan(p: Perjalanan): string {
       : `${angka(Math.round(p.menit_dari / 30) / 2)}-${angka(Math.round(p.menit_sampai / 30) / 2)} jam`
   return `sekitar ${p.km} km, ${lama}`
 }
+
+/** 45 -> "45 detik", 150 -> "3 menit", 5400 -> "1,5 jam" */
+export function lamaWaktu(detik: number): string {
+  if (detik < 60) return `${angka(Math.round(detik))} detik`
+  if (detik < 3570) return `${angka(Math.round(detik / 60))} menit`
+  return `${angka(Math.round(detik / 360) / 10)} jam`
+}

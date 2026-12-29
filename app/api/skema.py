@@ -505,6 +505,9 @@ class SaranRestok(BaseModel):
     product_id: int
     jumlah_saran: float
     status: str
+    terjual: float | None = Field(description="Terjual selama hari_data. null = data penjualan belum cukup, saran memakai batas minimal")
+    hari_data: int | None
+    sisa_hari: int | None = Field(description="Perkiraan habis dalam sekian hari, dihitung saat saran dibuat atau diperbarui pagi itu")
 
 
 class Notifikasi(BaseModel):

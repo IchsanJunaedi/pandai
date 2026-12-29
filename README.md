@@ -495,5 +495,5 @@ bon baru, sisa bon, jumlah stok menipis, jumlah kiriman tertunda.
 |---|---|
 | Tiap 5 detik | Kirim antrean notifikasi, ulangi yang gagal (maksimal 5 percobaan) |
 | Tiap 5 menit | Ingatkan admin kalau order belum diputuskan 30 menit (jam 07-17 saja) dan 4 jam sebelum batas, lalu batalkan yang lewat batas; tandai `perlu_cek_mutasi`; ingatkan barang yang belum diambil |
-| 08.00 | Draf pengingat bon, saran restok |
+| 08.00 | Draf pengingat bon, saran restok (dari penjualan 30 hari, atau batas minimal kalau datanya belum cukup) |
 | 21.00 | Rekap harian ke admin dan Google Sheets |

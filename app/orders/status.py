@@ -64,7 +64,9 @@ def pindah(conn, order: dict, ke: str, aktor: str, **kolom) -> dict:
         user_id = int(aktor.split(":")[1]) if aktor.startswith("user:") else None
         stok.potong(conn, order["id"], user_id)
         if order["metode_bayar"] == "bon":
-            bon.catat_utang(conn, order)
+            sudah_ada = conn.execute("SELECT 1 FROM debts WHERE order_id=%s", (order["id"],)).fetchone()
+            if not sudah_ada:
+                bon.catat_utang(conn, order)
     elif ke in MENAHAN_STOK and dari not in MENAHAN_STOK:
         stok.tahan(conn, order["id"])
     elif dari in MENAHAN_STOK and ke not in MENAHAN_STOK:

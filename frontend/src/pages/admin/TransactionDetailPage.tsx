@@ -18,14 +18,17 @@ import {
   PackageCheck,
   PackageOpen,
   Pencil,
+  Printer,
   RefreshCw,
   RotateCcw,
+  Send,
   User as UserIcon,
   X,
 } from '../../components/ikon'
 import { FileImage } from '../../components/FileImage'
 import { Alert, Badge, Empty, Modal, PageHead } from '../../components/ui'
 import { api, pesanError } from '../../lib/api'
+import { cetakNotaPdf, cetakStrukThermal, dataNotaDariOrder, type InfoTokoNota } from '../../lib/notaPdf'
 import {
   DELIVERY_STATUS,
   METODE,
@@ -257,12 +260,13 @@ export default function TransactionDetailPage() {
   const { id } = useParams<{ id: string }>()
   const orderId = Number(id)
   const idValid = Number.isInteger(orderId) && orderId > 0
-  const { refreshRingkasan } = usePandai()
+  const { user, refreshRingkasan } = usePandai()
   const detailSumber = useAsyncData<OrderDetail>(() => {
     if (!idValid) return Promise.reject(new Error('Order tidak ditemukan.'))
     return api.get<OrderDetail>(`/orders/${orderId}`)
   }, [orderId, idValid])
   const supirSumber = useAsyncData<User[]>(() => api.get<User[]>('/supir'), [])
+  const tokoSumber = useAsyncData<InfoTokoNota>(() => api.get<InfoTokoNota>('/publik/beranda'), [])
   const { loading: memproses, jalankan } = useActionLoading()
 
   const [notice, setNotice] = useState<Pesan | null>(null)
@@ -327,6 +331,9 @@ export default function TransactionDetailPage() {
   const [notaText, setNotaText] = useState('')
   const [notaError, setNotaError] = useState('')
   const [notaTersalin, setNotaTersalin] = useState(false)
+  const [notaWaInput, setNotaWaInput] = useState('')
+  const [notaWaStatus, setNotaWaStatus] = useState<Pesan | null>(null)
+  const [mengirimNotaWa, setMengirimNotaWa] = useState(false)
 
   const formKotor =
     (tolakOpen && tolakAlasan.trim() !== '') ||
@@ -1028,12 +1035,45 @@ export default function TransactionDetailPage() {
     setNotaText('')
     setNotaError('')
     setNotaTersalin(false)
+    setNotaWaInput(data.customer?.nomor_wa ?? '')
+    setNotaWaStatus(null)
     setNotaLoading(true)
     void api
       .get<Nota>(`/orders/${data.id}/nota`)
       .then((hasil) => setNotaText(hasil.nota))
       .catch((e: unknown) => setNotaError(pesanError(e)))
       .finally(() => setNotaLoading(false))
+  }
+
+  function cetakPdfTransaksi(mode: 'a4' | 'thermal') {
+    const supirNama = latest ? (petaSupir.get(latest.supir_id) ?? null) : null
+    const d = dataNotaDariOrder(data, tokoSumber.data ?? { nama_toko: 'Toko Material' }, {
+      supirNama,
+      adminNama: user?.nama ?? null,
+    })
+    if (mode === 'thermal') cetakStrukThermal(d)
+    else cetakNotaPdf(d)
+  }
+
+  async function kirimNotaWaTransaksi() {
+    if (mengirimNotaWa) return
+    const tujuan = notaWaInput.trim() || data.customer?.nomor_wa || ''
+    if (!tujuan) {
+      setNotaWaStatus({ teks: 'Masukkan nomor WhatsApp tujuan terlebih dahulu.', ok: false })
+      return
+    }
+    setMengirimNotaWa(true)
+    setNotaWaStatus(null)
+    try {
+      const res = await api.post<{ ok: boolean; tujuan: string }>(`/orders/${data.id}/nota/kirim`, {
+        nomor_wa: tujuan,
+      })
+      setNotaWaStatus({ teks: `Nota dijadwalkan dikirim ke WhatsApp ${waTampil(res.tujuan)}.`, ok: true })
+    } catch (e) {
+      setNotaWaStatus({ teks: pesanError(e), ok: false })
+    } finally {
+      setMengirimNotaWa(false)
+    }
   }
 
   function tutupNota() {
@@ -2190,15 +2230,56 @@ export default function TransactionDetailPage() {
           </>
         ) : (
           <>
-            <pre className="mono max-h-[60vh] overflow-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4 text-xs leading-relaxed whitespace-pre-wrap text-[var(--color-ink)]">
+            <div className="mb-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => cetakPdfTransaksi('a4')}
+              >
+                <FileText size={14} aria-hidden="true" /> Cetak / PDF (A4)
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => cetakPdfTransaksi('thermal')}
+              >
+                <Printer size={14} aria-hidden="true" /> Struk Thermal 80mm
+              </button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={salinNota} disabled={!notaText}>
+                <Copy size={14} aria-hidden="true" /> {notaTersalin ? 'Tersalin' : 'Salin teks'}
+              </button>
+            </div>
+            <div className="mb-4 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
+              <div className="mb-2 text-xs font-semibold text-[var(--color-ink)]">Kirim nota ke WhatsApp</div>
+              <div className="flex gap-2">
+                <input
+                  className="input text-xs"
+                  value={notaWaInput}
+                  onChange={(e) => setNotaWaInput(e.target.value)}
+                  placeholder="Nomor WA (mis. 62812...)"
+                  disabled={mengirimNotaWa}
+                />
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm shrink-0"
+                  onClick={() => void kirimNotaWaTransaksi()}
+                  disabled={mengirimNotaWa}
+                >
+                  <Send size={13} aria-hidden="true" /> {mengirimNotaWa ? 'Mengirim…' : 'Kirim WA'}
+                </button>
+              </div>
+              {notaWaStatus ? (
+                <div className="mt-2">
+                  <Alert message={notaWaStatus.teks} ok={notaWaStatus.ok} />
+                </div>
+              ) : null}
+            </div>
+            <pre className="mono max-h-[45vh] overflow-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4 text-xs leading-relaxed whitespace-pre-wrap text-[var(--color-ink)]">
               {notaText}
             </pre>
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" className="btn btn-ghost" onClick={tutupNota}>
                 Tutup
-              </button>
-              <button type="button" className="btn btn-primary" onClick={salinNota} disabled={!notaText}>
-                <Copy size={15} aria-hidden="true" /> {notaTersalin ? 'Tersalin' : 'Salin nota'}
               </button>
             </div>
           </>

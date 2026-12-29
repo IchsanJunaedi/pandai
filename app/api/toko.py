@@ -183,7 +183,21 @@ def tolak_restok(id: s.Id, admin: Admin):
 @router.post("/kasir/penjualan", tags=["Kasir dan bon"], response_model=s.HasilKasir, status_code=201)
 def penjualan(isi: s.Penjualan, admin: Admin):
     with transaksi() as conn:
-        return order.penjualan_langsung(conn, admin["id"], [i.model_dump() for i in isi.items], isi.uang_diterima)
+        return order.penjualan_langsung(
+            conn,
+            admin["id"],
+            [i.model_dump() for i in isi.items],
+            uang_diterima=isi.uang_diterima,
+            metode_bayar=isi.metode_bayar,
+            pengambilan=isi.pengambilan,
+            ongkir=isi.ongkir,
+            alamat=isi.alamat,
+            customer_id=isi.customer_id,
+            nama_customer=isi.nama_customer,
+            nomor_wa=isi.nomor_wa,
+            ref_mutasi=isi.ref_mutasi,
+            nominal_dp=isi.nominal_dp,
+        )
 
 
 @router.get("/bon", tags=["Kasir dan bon"], response_model=s.Halaman[s.Bon])

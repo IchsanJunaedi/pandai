@@ -31,6 +31,7 @@ KETERANGAN = {
     "terima_bukti_kirim": "Menerima bukti kirim order #{order_id}",
     "putuskan_gagal_kirim": "Memutuskan kiriman gagal order #{order_id}",
     "penjualan_kasir": "Mencatat penjualan kasir, order #{order_id}",
+    "kirim_nota": "Mengirim nota order #{order_id} ke WhatsApp",
     "buat_penggantian": "Membuat penggantian barang order #{order_id}",
     "jadwalkan_penggantian": "Menjadwalkan kirim barang pengganti order #{order_id}",
     "barang_kembali": "Mencatat barang kembali dari order #{order_id}",

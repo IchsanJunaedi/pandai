@@ -1,6 +1,6 @@
 """Isi job terjadwal. Semua aman dijalankan berulang, dan tiap order diproses di transaksinya sendiri."""
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from app.config import ZONA, aturan_toko
 from app.db import transaksi
@@ -10,6 +10,8 @@ from app.galat import Galat
 from app.inventory import service as gudang
 from app.orders.service import batalkan
 from app.orders.status import ambil, pindah
+from app.penyelamat import laporan as penyelamat
+from app.penyelamat import permintaan
 from app.reports import service as laporan
 from app.reports import sheets
 from app.whatsapp import notifikasi
@@ -111,13 +113,23 @@ def pagi() -> None:
                 "tidak cukup untuk hari ini" if s["sisa_hari"] == 0 else f"habis kira-kira {s['sisa_hari']} hari lagi")
                 for s in saran[:5] if s["sisa_hari"] is not None)
             notifikasi.ke_admin(conn, "stok_menipis", f"{len(saran)} barang perlu dibeli lagi. Periksa saran restok.{isi}")
+        permintaan.bersihkan(conn)
+        permintaan.kabari_semua(conn)
         conn.execute("DELETE FROM sessions WHERE kedaluwarsa < now()")
+
+
+def mingguan(hari_ini: date | None = None) -> None:
+    """Tujuh hari penuh sebelum hari ini. Dijadwalkan Senin pagi, jadi isinya Senin sampai Minggu."""
+    kini = hari_ini or datetime.now(ZONA).date()
+    with transaksi() as conn:
+        if isi := penyelamat.teks(penyelamat.hitung(conn, kini - timedelta(days=7), kini - timedelta(days=1))):
+            notifikasi.ke_admin(conn, "laporan_mingguan", isi)
 
 
 def malam() -> None:
     with transaksi() as conn:
         r = laporan.rekap(conn, datetime.now(ZONA).date())
-        notifikasi.ke_admin(conn, "rekap_harian", laporan.teks(r))
+        notifikasi.ke_admin(conn, "rekap_harian", laporan.teks(r) + permintaan.teks_hari_ini(conn))
     try:
         sheets.ekspor(r)
     except Exception as e:  # ekspor opsional, jangan sampai mengganggu rekap

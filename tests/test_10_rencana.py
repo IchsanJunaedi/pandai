@@ -219,7 +219,7 @@ def test_tool_rencana_hanya_dikirim_kalau_soal_tembok(chat, monkeypatch):  # noq
     chat.kirim("ada semen apa aja?", "Ada dua.")
     chat.kirim("batalin dong", "Yang mana?")
     chat.kirim("mau bikin tmbok", "Luasnya?")
-    assert dilihat == [False, False, True] and len(asli(False)) == 10 and len(asli(True)) == 13
+    assert dilihat == [False, False, True] and len(asli(False)) == 11 and len(asli(True)) == 14
 
 
 def test_keadaan_rencana_diingat_di_pesan_berikutnya(chat):  # noqa: F811

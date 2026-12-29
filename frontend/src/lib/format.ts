@@ -25,6 +25,11 @@ export function angka(n: number): string {
   return nf.format(Math.round(n * 1000) / 1000)
 }
 
+/** Tambahan pesan sesudah stok berubah, kalau ada pelanggan yang menunggu barangnya. */
+export function teksDikabari(jumlah: number): string {
+  return jumlah > 0 ? ` ${angka(jumlah)} pelanggan yang menunggu sudah dikabari.` : ''
+}
+
 export function qtyFmt(n: number): string {
   return Number.isInteger(n) ? nf.format(n) : nf.format(Math.round(n * 1000) / 1000)
 }

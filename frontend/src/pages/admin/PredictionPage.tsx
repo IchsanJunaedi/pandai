@@ -14,10 +14,10 @@ import {
 } from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, TONE_STYLE, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
-import { angka, qtyFmt, tanggalJam } from '../../lib/format'
+import { angka, qtyFmt, tanggalJam, teksDikabari } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
-import type { Product, RestockSuggestion, Tone } from '../../lib/types'
+import type { HasilStok, Product, RestockSuggestion, Tone } from '../../lib/types'
 import { Pilih } from '../../components/Pilih'
 
 type StatusFilter = 'semua' | RestockSuggestion['status']
@@ -189,8 +189,8 @@ export default function PredictionPage() {
     }
     setFormAlert(null)
     try {
-      await jalankanStok(() => api.post<unknown>('/stok/masuk', body))
-      setNotice({ teks: `Stok ${targetProduct.nama} berhasil ditambahkan.`, ok: true })
+      const hasil = await jalankanStok(() => api.post<HasilStok>('/stok/masuk', body))
+      setNotice({ teks: `Stok ${targetProduct.nama} berhasil ditambahkan.${teksDikabari(hasil.pelanggan_dikabari)}`, ok: true })
       setTarget(null)
       setFormAlert(null)
       sumber.reload()

@@ -7,6 +7,7 @@ from app.audit import catat
 from app.config import aturan_toko
 from app.format import angka
 from app.galat import Galat, tidak_ada
+from app.penyelamat import permintaan, sisa
 
 SATUAN_BOLEH_PECAHAN = {"kg", "m3"}
 ISI = {"order": ("order_items", "order_id"), "penggantian": ("replacement_items", "replacement_id")}
@@ -62,10 +63,14 @@ def _kunci(conn, product_id: int) -> dict:
 
 def barang_masuk(conn, user_id: int, product_id: int, jumlah: Decimal, jenis="masuk", catatan=None,
                  ref=(None, None)) -> dict:
+    """Pelanggan yang menunggu barang ini langsung dikabari."""
     _kunci(conn, product_id)
     _gerak(conn, product_id, jenis, jumlah, user_id, *ref, catatan)
-    return conn.execute("UPDATE stocks SET jumlah_fisik = jumlah_fisik + %s WHERE product_id=%s RETURNING *",
+    if jenis == "masuk":
+        sisa.berhenti_karena_masuk(conn, product_id)
+    baru = conn.execute("UPDATE stocks SET jumlah_fisik = jumlah_fisik + %s WHERE product_id=%s RETURNING *",
                         (jumlah, product_id)).fetchone()
+    return {**baru, "pelanggan_dikabari": permintaan.kabari(conn, product_id)}
 
 
 def opname(conn, user_id: int, product_id: int, jumlah_hitung: Decimal, alasan: str) -> dict:
@@ -77,8 +82,9 @@ def opname(conn, user_id: int, product_id: int, jumlah_hitung: Decimal, alasan: 
     _gerak(conn, product_id, "koreksi", jumlah_hitung - s["jumlah_fisik"], user_id, catatan=alasan)
     catat(conn, f"user:{user_id}", "opname", "stocks", product_id,
           {"jumlah_fisik": s["jumlah_fisik"]}, {"jumlah_fisik": jumlah_hitung, "alasan": alasan})
-    return conn.execute("UPDATE stocks SET jumlah_fisik=%s WHERE product_id=%s RETURNING *",
+    baru = conn.execute("UPDATE stocks SET jumlah_fisik=%s WHERE product_id=%s RETURNING *",
                         (jumlah_hitung, product_id)).fetchone()
+    return {**baru, "pelanggan_dikabari": permintaan.kabari(conn, product_id)}
 
 
 # Laju jual = barang yang keluar karena order. Barang pengganti dan koreksi hitungan tidak ikut, karena bukan permintaan.

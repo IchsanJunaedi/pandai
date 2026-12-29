@@ -102,6 +102,11 @@ const GRUP_AKSI: GrupAksi[] = [
       { value: 'opname', label: 'Hitung ulang stok' },
       { value: 'restok_disetujui', label: 'Setujui saran restok' },
       { value: 'restok_ditolak', label: 'Tolak saran restok' },
+      { value: 'tutup_permintaan', label: 'Tidak menyediakan barang dicari' },
+      { value: 'abaikan_permintaan', label: 'Keluarkan pencari barang' },
+      { value: 'hubungkan_permintaan', label: 'Hubungkan barang dicari' },
+      { value: 'tawarkan_sisa', label: 'Tawarkan barang sisa' },
+      { value: 'berhenti_sisa', label: 'Berhenti tawarkan barang sisa' },
     ],
   },
   {

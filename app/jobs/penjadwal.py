@@ -14,5 +14,6 @@ def buat() -> BackgroundScheduler:
     for f in (tugas.periksa_persetujuan, tugas.ingatkan_setuju, tugas.periksa_pembayaran, tugas.periksa_pengambilan):
         s.add_job(f, "interval", minutes=5, id=f.__name__)
     s.add_job(tugas.pagi, "cron", hour=8, id="pagi")
+    s.add_job(tugas.mingguan, "cron", day_of_week="mon", hour=8, minute=5, id="mingguan")
     s.add_job(tugas.malam, "cron", hour=21, id="malam")
     return s

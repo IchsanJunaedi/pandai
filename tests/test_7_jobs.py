@@ -174,7 +174,7 @@ def test_penjadwal_dan_endpoint_rekap(db):
     from app.main import app
     assert {j.id for j in penjadwal.buat().get_jobs()} == {
         "kirim_notifikasi", "lanjutkan_chat", "periksa_persetujuan", "ingatkan_setuju", "periksa_pembayaran",
-        "periksa_pengambilan", "pagi", "malam"}
+        "periksa_pengambilan", "pagi", "malam", "mingguan"}
     service._gagal.clear()
     with TestClient(app) as k:                                     # lifespan ikut jalan
         t = k.post("/api/auth/login", json={"username": "admin", "password": "admin-tes"}).json()["token"]

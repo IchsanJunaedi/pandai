@@ -10,6 +10,7 @@ from app.format import angka, bulat, rupiah
 from app.galat import Galat
 from app.orders import nota
 from app.orders import service as order
+from app.penyelamat import sisa
 
 URUTAN = ("lengkapi_data", "hitung_bahan", "cek_stok", "cari_pengganti", "sesuaikan_budget", "buat_draf")
 RUMUS = {"bata_merah": "dinding_bata_merah", "bata_ringan": "dinding_bata_ringan"}
@@ -21,19 +22,24 @@ CATATAN_OTOMATIS = ("Sistem melampirkan catatan bahwa ini baru perkiraan di BAWA
 
 # --- Data dari customer ---
 
+def baca_angka(teks: str) -> set[Decimal]:
+    teks = re.sub(r"(?<=[\dm])\s*[x×*]\s*(?=\d)", " x ", teks, flags=re.I)
+    hasil = set()
+    for a in re.findall(r"(?<![\w.,])\d+(?:[.,]\d+)*", teks):
+        if a.count(".") + a.count(",") <= 1:
+            hasil.add(Decimal(a.replace(",", ".")))
+        if re.fullmatch(r"\d+|\d{1,3}(?:[.,]\d{3})+", a):
+            hasil.add(Decimal(re.sub(r"[.,]", "", a)))
+    return hasil
+
+
 def _tertulis(conn, k) -> tuple[set[Decimal], set[int]]:
     """Angka dan nominal yang benar-benar ditulis customer dalam 24 jam terakhir."""
     teks = "\n".join(r["isi"] for r in conn.execute(
         "SELECT isi FROM chat_messages WHERE customer_id=%s AND arah='masuk' AND jenis='teks' AND created_at <= %s "
         "AND created_at > %s - interval '24 hours'", (k.customer_id, k.waktu_pesan, k.waktu_pesan)))
-    teks = re.sub(r"(?<=[\dm])\s*[x×*]\s*(?=\d)", " x ", teks, flags=re.I)
-    biasa, uang = set(), penjaga._nominal(teks)
-    for a in re.findall(r"(?<![\w.,])\d+(?:[.,]\d+)*", teks):
-        if a.count(".") + a.count(",") <= 1:
-            biasa.add(Decimal(a.replace(",", ".")))
-        if re.fullmatch(r"\d+|\d{1,3}(?:[.,]\d{3})+", a):
-            biasa.add(Decimal(re.sub(r"[.,]", "", a)))
-    return biasa, uang | {int(x) for x in biasa if x >= 1000 and x == int(x)}
+    biasa = baca_angka(teks)
+    return biasa, penjaga._nominal(teks) | {int(x) for x in biasa if x >= 1000 and x == int(x)}
 
 
 def _wajib_tertulis(nama: str, nilai: Decimal, sumber: set) -> None:
@@ -206,7 +212,7 @@ def _biaya(conn, barang: list[dict], pengambilan: str | None) -> dict:
     produk = {p["id"]: p for p in conn.execute(
         "SELECT p.*, s.jumlah_fisik - s.jumlah_ditahan AS tersedia FROM products p JOIN stocks s ON s.product_id=p.id "
         "WHERE p.id = ANY(%s)", ([b["product_id"] for b in barang],))}
-    items = [{**produk[b["product_id"]], "jumlah": Decimal(b["jumlah"])} for b in barang]
+    items = sisa.pasang(conn, [{**produk[b["product_id"]], "jumlah": Decimal(b["jumlah"])} for b in barang])
     ongkir = order.hitung_ongkir(conn, items, pengambilan) if pengambilan else 0
     return {"total": order._total(items, ongkir), "ongkir": ongkir, "barang": [
         {"nama": i["nama"], "merek": i["merek"], "jumlah": angka(i["jumlah"]), "satuan": i["satuan"],

@@ -46,6 +46,11 @@ KETERANGAN = {
     "opname": "Menyamakan stok {nama} dengan hitungan fisik",
     "restok_disetujui": "Menyetujui saran restok {nama}",
     "restok_ditolak": "Menolak saran restok {nama}",
+    "tutup_permintaan": "Memutuskan tidak menyediakan {nama}",
+    "abaikan_permintaan": "Mengeluarkan satu pencari {nama} dari hitungan",
+    "hubungkan_permintaan": "Menghubungkan barang yang dicari ke {nama}",
+    "tawarkan_sisa": "Menawarkan barang sisa {nama}",
+    "berhenti_sisa": "Berhenti menawarkan barang sisa {nama}",
     "isi_ongkir": "Mengisi ongkir order #{order_id}",
     "ubah_tarif_ongkir": "Mengubah tarif ongkir",
     "ubah_info_toko": "Mengubah info toko",
@@ -57,7 +62,7 @@ KETERANGAN = {
 LOG = """
 SELECT a.id, a.created_at, u.id AS user_id, u.nama AS admin, a.aksi, a.entitas, a.entitas_id, a.sebelum, a.sesudah,
   CASE a.entitas WHEN 'orders' THEN a.entitas_id ELSE coalesce(bayar.order_id, ganti.order_id, bon.order_id) END AS order_id,
-  coalesce(p.nama || ' (' || p.merek || ')', c.nama, c.nomor_wa) AS nama
+  coalesce(p.nama || ' (' || p.merek || ')', cari.barang, c.nama, c.nomor_wa) AS nama
 FROM audit_logs a
 JOIN users u ON u.role='admin' AND a.aktor = 'user:' || u.id
 LEFT JOIN payments bayar ON a.entitas='payments' AND bayar.id=a.entitas_id
@@ -65,7 +70,10 @@ LEFT JOIN replacements ganti ON a.entitas='replacements' AND ganti.id=a.entitas_
 LEFT JOIN reminders ingat ON a.entitas='reminders' AND ingat.id=a.entitas_id
 LEFT JOIN debts bon ON bon.id = CASE a.entitas WHEN 'debts' THEN a.entitas_id ELSE ingat.debt_id END
 LEFT JOIN restock_suggestions restok ON a.entitas='restock_suggestions' AND restok.id=a.entitas_id
-LEFT JOIN products p ON p.id = CASE WHEN a.entitas IN ('products','stocks') THEN a.entitas_id ELSE restok.product_id END
+LEFT JOIN permintaan cari ON a.entitas='permintaan' AND cari.id=a.entitas_id
+LEFT JOIN barang_sisa sisa ON a.entitas='barang_sisa' AND sisa.id=a.entitas_id
+LEFT JOIN products p ON p.id = CASE WHEN a.entitas IN ('products','stocks') THEN a.entitas_id
+  ELSE coalesce(restok.product_id, sisa.product_id) END
 LEFT JOIN notifications n ON a.entitas='notifications' AND n.id=a.entitas_id
 LEFT JOIN customers c ON c.id = CASE a.entitas WHEN 'customers' THEN a.entitas_id ELSE n.customer_id END
 WHERE a.aksi <> ALL(%s) AND (%s::bigint IS NULL OR u.id=%s) AND (%s::text IS NULL OR a.aksi=%s)

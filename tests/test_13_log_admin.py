@@ -1,9 +1,11 @@
 """Log aktivitas admin: semua tindakan harus tercatat, satu tindakan satu baris, dan hanya admin yang bisa melihat."""
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from app.config import ZONA, pengaturan
 from app.delivery import service as kirim
 from app.payments import service as bayar
+from app.penyelamat import permintaan
 from app.whatsapp import notifikasi
 from tests import bantu as b
 from tests.test_3_api import api, kode  # noqa: F401  (api = fixture)
@@ -43,7 +45,7 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
         assert teks and x["keterangan"] == teks, path
         assert {k: (x["sesudah"] or {}).get(k) for k in sesudah} == sesudah, (path, x)
         dicoba.add((metode, path))
-        return r.json()
+        return r.json() if r.content else None
 
     def supir_antar(oid):
         with db() as c:
@@ -130,6 +132,15 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
             f"Menyamakan stok {semen} dengan hitungan fisik", alasan="sak sobek")
     lakukan("POST", "/restok/{id}/setujui", restok[0], None, "Menyetujui saran restok Semen Portland 50 kg (Batukokoh)")
     lakukan("POST", "/restok/{id}/tolak", restok[1], None, "Menolak saran restok Semen Portland 40 kg (Garudaku)")
+    with db() as c:
+        minta = [permintaan.catat_baru(c, x, "shower", None, Decimal(2), "buah")["id"] for x in (cid, b.customer(db, "6282222222222"))]
+        minta.append(permintaan.catat_baru(c, cid, "Lem Kayu Kuning", None, Decimal(1), "kaleng")["id"])
+    lakukan("POST", "/permintaan/{id}/abaikan", minta[1], None, "Mengeluarkan satu pencari shower dari hitungan", jumlah="2 buah")
+    lakukan("POST", "/permintaan/{id}/tutup", minta[0], None, "Memutuskan tidak menyediakan shower", orang=1)
+    lakukan("POST", "/permintaan/{id}/hubungkan", minta[2], {"product_id": pid},
+            "Menghubungkan barang yang dicari ke Lem Kayu (Rekat)", barang="Lem Kayu (Rekat)")
+    sid = lakukan("POST", "/barang-sisa", None, {"product_id": 1, "harga": 60000}, f"Menawarkan barang sisa {semen}", harga=60000)["id"]
+    lakukan("POST", "/barang-sisa/{id}/berhenti", sid, None, f"Berhenti menawarkan barang sisa {semen}")
     lakukan("PATCH", "/pelanggan/{id}", cid, {"nama": "Pak Budi"}, "Mengubah data pelanggan Pak Budi", nama="Pak Budi")
     lakukan("POST", "/notifikasi/{id}/balas", tanya, {"pesan": "Buka jam 7"}, "Membalas pesan pelanggan Pak Budi", pesan="Buka jam 7")
 

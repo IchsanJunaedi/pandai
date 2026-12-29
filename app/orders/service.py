@@ -13,6 +13,7 @@ from app.inventory.service import SATUAN_BOLEH_PECAHAN, galat_stok_kurang
 from app.orders import nota
 from app.orders.status import ambil, pindah, wajib_status
 from app.payments import service as bayar
+from app.penyelamat import sisa
 from app.whatsapp import notifikasi
 
 
@@ -95,8 +96,9 @@ def _total(items: list[dict], ongkir: int) -> int:
 def _simpan_item(conn, order_id: int, items: list[dict]) -> None:
     conn.execute("DELETE FROM order_items WHERE order_id=%s", (order_id,))
     for i in items:
-        conn.execute("INSERT INTO order_items (order_id, product_id, jumlah, harga_satuan, harga_khusus) VALUES (%s,%s,%s,%s,%s)",
-                     (order_id, i["id"], i["jumlah"], i["harga"], i.get("harga_khusus", False)))
+        conn.execute("INSERT INTO order_items (order_id, product_id, jumlah, harga_satuan, harga_khusus, sisa_id) "
+                     "VALUES (%s,%s,%s,%s,%s,%s)",
+                     (order_id, i["id"], i["jumlah"], i["harga"], i.get("harga_khusus", False), i.get("sisa_id")))
 
 
 def _tandai_ringkasan(conn, order_id: int) -> None:
@@ -112,11 +114,19 @@ def _cek_harga_masih_sama(conn, order_id: int) -> None:
                                      "Buat atau ubah order supaya customer menyetujui angka yang baru.")
 
 
+def _cek_harga_sisa(conn, o: dict) -> None:
+    """Harga sisa yang sudah dihentikan admin tidak bisa dipakai lewat draf lama."""
+    if not o["dikonfirmasi_pada"] and conn.execute(
+            "SELECT 1 FROM order_items i JOIN barang_sisa b ON b.id=i.sisa_id WHERE i.order_id=%s AND b.berhenti_pada IS NOT NULL",
+            (o["id"],)).fetchone():
+        raise Galat("harga_berubah", "Harga barang sisa di pesanan ini sudah tidak berlaku. Buat ulang drafnya.")
+
+
 # --- Customer (dipanggil agen) ---
 
 def buat_draf(conn, customer_id: int, items: list[dict], metode: str, pengambilan: str, alamat: str | None) -> dict:
     _cek_cara(metode, pengambilan, alamat)
-    items = _siapkan_item(conn, items)
+    items = sisa.pasang(conn, _siapkan_item(conn, items))
     for i in items:  # belum menahan stok, hanya supaya customer tahu lebih awal
         if i["jumlah"] > i["tersedia"]:
             raise galat_stok_kurang(i, i["tersedia"])
@@ -146,6 +156,7 @@ def konfirmasi(conn, customer_id: int, order_id: int) -> dict:
     if not o["ringkasan_dikirim_pada"]:
         raise Galat("ringkasan_belum_dikirim", "Ringkasan order belum dikirim ke customer.")
     _cek_harga_masih_sama(conn, order_id)
+    _cek_harga_sisa(conn, o)
     o = pindah(conn, o, "menunggu_admin", f"customer:{customer_id}", dikonfirmasi_pada=datetime.now(ZONA))
     pesan = f"Order baru #{o['id']} menunggu persetujuan.\n{nota._rincian(conn, o)}\n{nota.METODE[o['metode_bayar']]}"
     if not o["ongkir_diisi"]:
@@ -260,6 +271,10 @@ def ubah(conn, admin_id: int, order_id: int, items=None, ongkir=None, metode=Non
     khusus = {i["product_id"]: i["harga"] for i in items if i.get("harga")}
     items = _siapkan_item(conn, items)
     _pasang_harga_khusus(items, khusus)
+    asal = {r["product_id"]: r for r in conn.execute("SELECT product_id, harga_satuan, sisa_id FROM order_items WHERE order_id=%s", (order_id,))}
+    for i in items:  # tetap tercatat sebagai barang sisa selama harganya tidak diganti admin
+        if (a := asal.get(i["id"])) and a["harga_satuan"] == i["harga"]:
+            i["sisa_id"] = a["sisa_id"]
     for i in items:
         if i["jumlah"] > i["tersedia"]:
             raise galat_stok_kurang(i, i["tersedia"])

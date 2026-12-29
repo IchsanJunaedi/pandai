@@ -27,6 +27,13 @@ minimal_penjualan = 3 # barang yang baru terjual kurang dari ini juga memakai ba
 ingatkan_hari = 7     # disarankan kalau stoknya diperkirakan habis dalam sekian hari
 cukup_hari = 14       # jumlah saran cukup untuk sekian hari, ditambah batas minimal
 
+[penyelamat]
+masa_tunggu_hari = 30      # barang yang dicari customer berhenti ditunggu setelah sekian hari
+maks_per_orang = 5         # satu nomor paling banyak menunggu sekian barang
+hitung_beli_hari = 14      # pembelian dihitung "jadi dibeli" kalau terjadi dalam sekian hari setelah dikabari
+sisa_minimal = 0.6         # harga sisa berlaku kalau customer mengambil paling sedikit 60% dari sisanya
+lama_tidak_laku_hari = 60  # barang yang tidak terjual selama ini diusulkan jadi barang sisa
+
 [ongkir]
 # Ongkir diisi admin saat menyetujui order. Ini angka awalnya untuk daerah yang belum pernah dikirimi:
 # dasar + per_kg x berat total. Begitu admin mengaturnya lewat PUT /api/ongkir, angka di sini tidak dipakai lagi.
@@ -93,7 +100,7 @@ keterangan = "Lantai keramik 40x40, 1 dus isi 1 m2"
 input = ["luas_m2"]
 cadangan = 0.10
 bahan = [
-  { nama = "keramik 40x40", koefisien = 1.0, satuan = "dus" },
+  { nama = "keramik 40x40", koefisien = 1.0, satuan = "dus", produk = "Keramik Lantai 40x40" },
   { nama = "semen", koefisien = 0.2, satuan = "sak 50 kg" },
 ]
 

@@ -15,10 +15,10 @@ import {
 } from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, Ringkas, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
-import { angka, qtyFmt, rupiah, statusStok, tanggalJam } from '../../lib/format'
+import { angka, qtyFmt, rupiah, statusStok, tanggalJam, teksDikabari } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
-import type { LogAdmin, Product, Tone } from '../../lib/types'
+import type { HasilStok, LogAdmin, Product, Tone } from '../../lib/types'
 import { StockBadge } from './shared'
 import { Pilih } from '../../components/Pilih'
 
@@ -289,9 +289,11 @@ export default function StockPage() {
       }
       setFormAlert(null)
       try {
-        await jalankanProses(() => api.post<unknown>('/stok/masuk', body))
+        const hasil = await jalankanProses(() => api.post<HasilStok>('/stok/masuk', body))
         setNotice({
-          teks: jenisMasuk === 'retur' ? 'Retur stok berhasil dicatat.' : 'Stok masuk berhasil dicatat.',
+          teks:
+            (jenisMasuk === 'retur' ? 'Retur stok berhasil dicatat.' : 'Stok masuk berhasil dicatat.') +
+            teksDikabari(hasil.pelanggan_dikabari),
           ok: true,
         })
         selesaiModal()
@@ -331,8 +333,8 @@ export default function StockPage() {
       const body = { product_id: target.id, jumlah_hitung: hitung, alasan: alasanBersih }
       setFormAlert(null)
       try {
-        await jalankanProses(() => api.post<unknown>('/stok/opname', body))
-        setNotice({ teks: 'Stok sudah disesuaikan.', ok: true })
+        const hasil = await jalankanProses(() => api.post<HasilStok>('/stok/opname', body))
+        setNotice({ teks: 'Stok sudah disesuaikan.' + teksDikabari(hasil.pelanggan_dikabari), ok: true })
         selesaiModal()
         sumber.reload()
         void refreshRingkasan()

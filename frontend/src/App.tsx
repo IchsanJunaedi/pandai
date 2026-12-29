@@ -19,6 +19,7 @@ const PlansPage = lazy(() => import('./pages/admin/PlansPage'))
 const ProductsPageAdmin = lazy(() => import('./pages/admin/ProductsPage'))
 const StockPage = lazy(() => import('./pages/admin/StockPage'))
 const PredictionPage = lazy(() => import('./pages/admin/PredictionPage'))
+const RescuePage = lazy(() => import('./pages/admin/RescuePage'))
 const StoreSettingsPage = lazy(() => import('./pages/admin/StoreSettingsPage'))
 const CashPage = lazy(() => import('./pages/admin/CashPage'))
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage'))
@@ -97,6 +98,7 @@ function App() {
               <Route path="barang" element={<ProductsPageAdmin />} />
               <Route path="kategori" element={<Navigate to="/admin/barang" replace />} />
               <Route path="stok" element={<StockPage />} />
+              <Route path="penyelamat" element={<RescuePage />} />
               <Route path="restok" element={<PredictionPage />} />
               <Route path="prediksi" element={<Navigate to="/admin/restok" replace />} />
               <Route path="pengaturan" element={<StoreSettingsPage />} />

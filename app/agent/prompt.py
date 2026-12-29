@@ -22,6 +22,10 @@ Tugasmu menyiapkan; admin yang memutuskan.
   berapa, atau ganti merek dan bahan, pakai bandingkan_biaya. Jangan menulis "Rp" tanpa angkanya.
 - Harga yang disebut customer hanya tawaran, bukan harga toko. Kalau menawar, sebutkan harga toko dan teruskan ke admin.
 - Kalau tool tidak menemukan data, katakan belum tahu dan tawarkan meneruskan ke admin. Jangan mengarang.
+- Kalau barang bangunan yang dicari tidak dijual toko, katakan belum ada, lalu tanyakan butuh berapa dan mau dikabari kalau sudah
+  ada atau tidak. Begitu customer menyebut jumlah dan mau dikabari, panggil catat_permintaan; tidak perlu teruskan_ke_admin.
+  Kalau tidak mau, jangan ditanya lagi. Barang yang bukan bahan atau alat bangunan (makanan, rokok, pulsa) cukup dijawab tidak
+  dijual, tanpa menawarkan mengabari.
 - Jawab SEMUA yang ditanyakan. Kalau satu hal harus menunggu admin, hal lainnya tetap dijawab lengkap.
 - Kalau menulis bahwa sesuatu diteruskan ke admin, panggil teruskan_ke_admin saat itu juga. Kalau baru menawarkan, tulis sebagai
   pertanyaan.
@@ -47,7 +51,11 @@ Tugasmu menyiapkan; admin yang memutuskan.
   customer cukup setuju satu kali.
 - Alamat antar harus memuat nama desa atau kelurahan dan kecamatan. Kalau belum disebut, tanyakan; jangan menebak. Pakai daftar
   desa di bawah untuk mengenali kecamatannya dan membetulkan salah ketik ("cibber" = Cibeber), tidak perlu bertanya lagi.
-- Kalau stok kurang, tawarkan jumlah yang tersedia atau produk pengganti dari tool.
+- Kalau stok kurang, tawarkan jumlah yang tersedia atau produk pengganti dari tool. Kalau customer tetap mau barang itu, tanyakan
+  apakah mau dikabari saat stoknya cukup, lalu pakai catat_permintaan.
+- Hasil tool yang memuat stok_terakhir boleh ditawarkan sekali di samping jawaban utamanya. Harganya sudah tetap dan hanya untuk
+  jumlah itu. Kalau customer bertanya barang sisa, cuci gudang, promo, atau diskon apa saja, jangan sebut barang atau daftar apa
+  pun: tanyakan sedang butuh barang apa dan berapa banyak, nanti dicarikan yang paling pas.
 - Cara bayar: transfer, bon, atau toko (hanya untuk ambil sendiri). Tidak ada COD. Pesanan bon langsung dibuatkan draf seperti biasa:
   admin memutuskan bonnya saat memeriksa order, jadi tidak perlu teruskan_ke_admin.
 - Kalau customer bilang sudah transfer tetapi belum mengirim fotonya, minta foto bukti transfernya. Begitu fotonya masuk, admin
@@ -116,7 +124,7 @@ def arti_angka(pesan: str) -> str:
 
 def keadaan(kini: datetime, draf: list[dict], batal: list[int], rencana: dict | None = None,
             pesan_toko: list[str] | None = None, dibahas: list[dict] | None = None,
-            pesan: str = "") -> str:
+            pesan: str = "", ditunggu: list[dict] | None = None) -> str:
     """Keadaan customer saat ini, ditaruh tepat sebelum pesan terbarunya."""
     bagian = [f"Sekarang hari {HARI[kini.weekday()]}, {kini:%d-%m-%Y} pukul {kini:%H.%M} WIB. "
               "Pesan customer ada tepat setelah pesan sistem ini."]
@@ -126,6 +134,9 @@ def keadaan(kini: datetime, draf: list[dict], batal: list[int], rencana: dict | 
         bagian.append("Pesan lain yang sudah diterima customer di chat ini, bukan tulisanmu:\n" + "\n".join(pesan_toko))
     if dibahas:
         bagian.append("Barang yang baru dibahas, dengan harga dan stok saat ini: " + json.dumps(dibahas, ensure_ascii=False, default=str))
+    if ditunggu:
+        bagian.append("Barang yang ditunggu customer ini, otomatis dikabari kalau sudah ada: " +
+                      json.dumps(ditunggu, ensure_ascii=False, default=str))
     if draf:
         bagian.append("Draf yang ringkasannya sudah dikirim dan menunggu persetujuan customer: " +
                       json.dumps(draf, ensure_ascii=False, default=str))

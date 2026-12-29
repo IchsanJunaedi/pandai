@@ -232,7 +232,8 @@ Pekerjaan terjadwal berjalan menurut WIB:
 |---|---|
 | Tiap 5 detik | Mengirim antrean notifikasi |
 | Tiap 5 menit | Memeriksa batas persetujuan, pembayaran, dan pengambilan |
-| 08.00 | Membuat draf pengingat bon dan saran restok |
+| 08.00 | Membuat draf pengingat bon dan saran restok, mengabari pelanggan yang menunggu barang |
+| Senin 08.05 | Mengirim laporan mingguan penjualan yang hampir hilang |
 | 21.00 | Mengirim rekap harian |
 
 Pemasangan di server publik (VPS dan domain) {belum}. Selama ini aplikasi dijalankan di komputer pengembang.
@@ -299,6 +300,7 @@ Model menerima aturan tetap, paling banyak 12 pesan teks dari 24 jam terakhir, d
 | `batalkan_order` | Membatalkan setelah pelanggan ditanya dan memastikan |
 | `cek_status_order` | Melihat status pesanan milik pelanggan itu |
 | `teruskan_ke_admin` | Meminta bantuan admin |
+| `catat_permintaan` | Mencatat barang yang tidak ada, setelah pelanggan menyebut jumlah dan mau dikabari |
 | `buat_rencana` | Menyusun rencana tembok bata |
 | `jalankan_langkah` | Menjalankan langkah rencana |
 | `ubah_rencana` | Menyusun ulang rencana sebagai versi baru |

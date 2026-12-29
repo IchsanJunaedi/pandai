@@ -477,6 +477,7 @@ class Stok(BaseModel):
     jumlah_fisik: float
     jumlah_ditahan: float
     stok_minimum: float
+    pelanggan_dikabari: int = Field(0, description="Pelanggan yang menunggu barang ini dan baru saja dikabari")
 
 
 class Bon(BaseModel):

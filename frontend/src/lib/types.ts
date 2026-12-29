@@ -293,6 +293,62 @@ export interface RestockSuggestion {
   sisa_hari: number | null
 }
 
+export interface BarangDicari {
+  id: number
+  barang: string
+  /** null = belum dijual toko. */
+  product_id: number | null
+  tersedia: number | null
+  satuan: string | null
+  jumlah: number | null
+  /** null = belum ada harganya. */
+  nilai: number | null
+  orang: {
+    id: number
+    created_at: string
+    customer_id: number
+    nama: string | null
+    nomor_wa: string
+    jumlah: number
+    satuan: string
+    belanja: number
+  }[]
+}
+
+export interface BarangSisa {
+  id: number
+  product_id: number
+  nama: string
+  merek: string
+  satuan: string
+  harga_biasa: number
+  harga: number
+  tersedia: number
+}
+
+export interface LamaTidakLaku {
+  product_id: number
+  nama: string
+  merek: string
+  satuan: string
+  harga_biasa: number
+  tersedia: number
+  nilai: number
+  terakhir_laku: string | null
+}
+
+export interface LaporanPenyelamat {
+  dicari: { orang: number; barang: number; nilai: number; tanpa_harga: number }
+  jadi_beli: { pesanan: number; nilai: number }
+  sisa: { pesanan: number; nilai: number }
+  diselamatkan: number
+}
+
+export interface HasilStok {
+  /** Pelanggan yang menunggu barang ini dan baru saja dikabari. */
+  pelanggan_dikabari: number
+}
+
 export interface KinerjaAI {
   hari: number
   jam_kerja: [number, number]

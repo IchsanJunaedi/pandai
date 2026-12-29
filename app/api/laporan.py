@@ -30,6 +30,7 @@ class UangMasuk(BaseModel):
 
 class RekapBon(BaseModel):
     baru: int
+    koreksi: int = Field(description="Bon yang dikurangi hari itu karena kesalahan toko")
     sisa_semua: int = Field(description="Kondisi saat ini, bukan pada tanggal rekap")
     lewat_jatuh_tempo: int
 

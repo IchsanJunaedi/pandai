@@ -9,7 +9,7 @@ from app.format import rupiah
 from app.galat import Galat
 from app.inventory import service as gudang
 from app.orders.service import batalkan
-from app.orders.status import ambil
+from app.orders.status import ambil, pindah
 from app.reports import service as laporan
 from app.reports import sheets
 from app.whatsapp import notifikasi
@@ -74,7 +74,21 @@ def periksa_pengambilan() -> None:
                 (timedelta(hours=aturan_toko()["waktu"]["batas_jam"]),), ingatkan)
 
 
+def bersihkan_draf() -> None:
+    """Draf lama tidak menunggu selamanya: harga dan ongkirnya bisa sudah berbeda."""
+    hari = aturan_toko()["waktu"]["masa_draf_hari"]
+
+    def hapus(conn, o):
+        alasan = f"Tidak dikonfirmasi dalam {hari} hari."
+        if o["dikonfirmasi_pada"]:  # pernah dipesan lalu disesuaikan admin, jadi customer perlu tahu
+            batalkan(conn, o, "sistem", f"{alasan} Silakan pesan lagi kalau masih perlu.")
+        else:
+            pindah(conn, o, "batal", "sistem", alasan_batal=alasan)
+    _tiap_order("status='draf' AND coalesce(ringkasan_dikirim_pada, created_at) < now() - %s", (timedelta(days=hari),), hapus)
+
+
 def pagi() -> None:
+    bersihkan_draf()
     with transaksi() as conn:
         bon.buat_draf_pengingat(conn)
         if saran := gudang.buat_saran_restok(conn):

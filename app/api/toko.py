@@ -183,23 +183,33 @@ def tolak_restok(id: s.Id, admin: Admin):
 @router.post("/kasir/penjualan", tags=["Kasir dan bon"], response_model=s.HasilKasir, status_code=201)
 def penjualan(isi: s.Penjualan, admin: Admin):
     with transaksi() as conn:
-        return order.penjualan_langsung(conn, admin["id"], [i.model_dump() for i in isi.items], isi.uang_diterima)
+        return order.penjualan_langsung(conn, admin["id"], [i.model_dump() for i in isi.items], isi.uang_diterima,
+                                        isi.kunci)
+
+
+BON = "SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.customer_id"
 
 
 @router.get("/bon", tags=["Kasir dan bon"], response_model=s.Halaman[s.Bon])
 def daftar_bon(_: Admin, p: s.Paginasi, belum_lunas: bool = True, customer_id: int | None = None):
     with transaksi() as conn:
-        return s.halaman(conn, p, "SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.customer_id "
-                         "WHERE (NOT %s OR d.sisa > 0) AND (%s::bigint IS NULL OR d.customer_id=%s)",
+        return s.halaman(conn, p, BON + " WHERE (NOT %s OR d.sisa > 0) AND (%s::bigint IS NULL OR d.customer_id=%s)",
                          (belum_lunas, customer_id, customer_id), "jatuh_tempo, id")
 
 
 @router.post("/bon/{id}/bayar", tags=["Kasir dan bon"], response_model=s.Bon)
 def bayar_bon(id: s.Id, isi: s.BayarBon, admin: Admin):
     with transaksi() as conn:
-        bon.bayar(conn, admin["id"], id, isi.jumlah)
-        return conn.execute("SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.customer_id "
-                            "WHERE d.id=%s", (id,)).fetchone()
+        bon.bayar(conn, admin["id"], id, isi.jumlah, isi.kunci)
+        return conn.execute(BON + " WHERE d.id=%s", (id,)).fetchone()
+
+
+@router.post("/bon/{id}/koreksi", tags=["Kasir dan bon"], response_model=s.Bon)
+def koreksi_bon(id: s.Id, isi: s.KoreksiBon, admin: Admin):
+    """Mengurangi bon karena kesalahan toko, misalnya salah kirim. Tidak dihitung sebagai uang masuk."""
+    with transaksi() as conn:
+        bon.koreksi(conn, admin["id"], id, **isi.model_dump())
+        return conn.execute(BON + " WHERE d.id=%s", (id,)).fetchone()
 
 
 @router.get("/pengingat", tags=["Kasir dan bon"], response_model=s.Halaman[s.Pengingat])

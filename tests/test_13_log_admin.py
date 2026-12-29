@@ -88,8 +88,11 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
     g = lakukan("POST", "/orders/{id}/penggantian", o, baru, f"Membuat penggantian barang order #{o}")["id"]
     lakukan("POST", "/penggantian/{id}/batal", g, {"alasan": "tidak jadi"}, f"Membatalkan penggantian barang order #{o}",
             alasan="tidak jadi")
-    lakukan("POST", "/orders/{id}/pembayaran/refund", o, {"alasan": "salah kirim", "kesalahan_toko": True},
-            f"Mencatat refund order #{o}", nominal=tagihan, alasan="salah kirim")
+    r = b.lunas(db, cid, ref="TRX-REFUND")
+    with db() as c:
+        tagihan = b.nominal(c, r)
+    lakukan("POST", "/orders/{id}/pembayaran/refund", r, {"alasan": "salah kirim", "kesalahan_toko": True},
+            f"Mencatat refund order #{r}", nominal=tagihan, alasan="salah kirim")
 
     utang = b.terkonfirmasi(db, cid, metode="bon", pengambilan="ambil")
     lakukan("POST", "/orders/{id}/setujui", utang, None, f"Menyetujui order #{utang}", metode_bayar="bon")
@@ -102,6 +105,8 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
                             (p,)).fetchone()["id"] for p in (2, 3)]
         tanya = notifikasi.ke_admin(c, "diteruskan", "Customer bertanya", cid)
     lakukan("POST", "/bon/{id}/bayar", bon, {"jumlah": 1000}, f"Mencatat pembayaran bon order #{utang}")
+    lakukan("POST", "/bon/{id}/koreksi", bon, {"jumlah": 500, "alasan": "salah kirim", "kesalahan_toko": True},
+            f"Mengurangi bon order #{utang}", alasan="salah kirim")
     lakukan("POST", "/pengingat/{id}/setujui", ingat, None, f"Menyetujui pengingat bon order #{utang}")
 
     kasir = daftar(api, h)["data"][0]["id"]

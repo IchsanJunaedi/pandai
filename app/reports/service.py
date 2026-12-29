@@ -34,6 +34,7 @@ def rekap(conn, tanggal: date) -> dict:
     refund = satu(f"SELECT coalesce(sum(nominal_masuk),0)::bigint n FROM payments WHERE {_hari('refund_pada')}")["n"]
     bon = satu(
         f"SELECT coalesce(sum(jumlah) FILTER (WHERE {_hari('created_at')}),0)::bigint AS baru, "
+        f"(SELECT coalesce(sum(jumlah),0)::bigint FROM debt_corrections WHERE {_hari('created_at')}) AS koreksi, "
         "coalesce(sum(sisa),0)::bigint AS sisa_semua, "
         "coalesce(sum(sisa) FILTER (WHERE jatuh_tempo < current_date),0)::bigint AS lewat_jatuh_tempo FROM debts")
     menipis = conn.execute(
@@ -58,6 +59,7 @@ def teks(r: dict) -> str:
         f"Termasuk kode unik: {rupiah(m['kode_unik'])}",
         f"Refund: {rupiah(r['refund'])}",
         f"Bon baru: {rupiah(b['baru'])}, sisa semua bon: {rupiah(b['sisa_semua'])}",
+        *([f"Bon dikurangi karena kesalahan toko: {rupiah(b['koreksi'])}"] if b["koreksi"] else []),
         f"Kiriman tertunda: {', '.join('#' + str(k['order_id']) for k in r['kiriman_tertunda']) or 'tidak ada'}",
         "Stok menipis: " + (", ".join(f"{s['nama']} {s['merek']} ({angka(s['tersedia'])} {s['satuan']})"
                                       for s in r["stok_menipis"]) or "tidak ada")]

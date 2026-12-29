@@ -7,7 +7,7 @@ METODE = {"transfer": "Transfer/QR", "bon": "Bon", "toko": "Bayar di toko"}
 
 def daftar_item(conn, order_id: int) -> list[dict]:
     return conn.execute(
-        "SELECT i.product_id, p.nama, p.merek, p.satuan, i.jumlah, i.harga_satuan "
+        "SELECT i.product_id, p.nama, p.merek, p.satuan, i.jumlah, i.harga_satuan, i.harga_khusus "
         "FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.order_id=%s ORDER BY i.id",
         (order_id,)).fetchall()
 

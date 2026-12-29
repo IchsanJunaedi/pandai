@@ -60,6 +60,13 @@ interface EditItem {
   satuan: string
   jumlah: string
   harga_satuan: number
+  harga_khusus: boolean
+  /** Isian harga admin. Dikirim hanya kalau berbeda, supaya harga toko tetap dibaca dari server. */
+  harga: string
+}
+
+function hargaItem(item: EditItem): number {
+  return /^\d+$/.test(item.harga.trim()) ? Number(item.harga) : 0
 }
 
 const TABS: { id: Tab; label: string; icon: TipeIkon }[] = [
@@ -421,6 +428,8 @@ export default function ApprovalsPage() {
         satuan: item.satuan,
         jumlah: String(item.jumlah),
         harga_satuan: item.harga_satuan,
+        harga_khusus: item.harga_khusus ?? false,
+        harga: String(item.harga_satuan),
       })),
     )
     setEditOngkir(String(detail.ongkir))
@@ -441,7 +450,7 @@ export default function ApprovalsPage() {
     () =>
       editItems.reduce((total, item) => {
         const n = parseDesimal(item.jumlah)
-        return total + (n !== null && n > 0 ? n : 0) * item.harga_satuan
+        return total + (n !== null && n > 0 ? n : 0) * hargaItem(item)
       }, 0),
     [editItems],
   )
@@ -454,7 +463,7 @@ export default function ApprovalsPage() {
     ev.preventDefault()
     if (!editTarget) return
     setEditError('')
-    const items: { product_id: number; jumlah: number }[] = []
+    const items: { product_id: number; jumlah: number; harga?: number }[] = []
     for (const item of editItems) {
       const n = parseDesimal(item.jumlah)
       if (n === null || n <= 0) {
@@ -465,7 +474,13 @@ export default function ApprovalsPage() {
         setEditError(`Jumlah ${item.nama} maksimal 3 angka desimal.`)
         return
       }
-      items.push({ product_id: item.product_id, jumlah: bulat3(n) })
+      const harga = hargaItem(item)
+      if (harga <= 0) {
+        setEditError(`Harga ${item.nama} harus bilangan bulat lebih dari 0.`)
+        return
+      }
+      const khusus = item.harga_khusus || harga !== item.harga_satuan
+      items.push({ product_id: item.product_id, jumlah: bulat3(n), ...(khusus ? { harga } : {}) })
     }
     if (items.length === 0) {
       setEditError('Order harus memiliki minimal satu barang.')
@@ -486,7 +501,7 @@ export default function ApprovalsPage() {
     }
     const catatan = editCatatan.trim()
     const body: {
-      items: { product_id: number; jumlah: number }[]
+      items: { product_id: number; jumlah: number; harga?: number }[]
       ongkir: number
       metode_bayar: MetodeBayar
       pengambilan: Pengambilan
@@ -975,6 +990,14 @@ export default function ApprovalsPage() {
                               {detail.bon.lewat_jatuh_tempo > 0
                                 ? `, lewat tempo ${rupiah(detail.bon.lewat_jatuh_tempo)}`
                                 : ''}
+                              {detail.bon.belum_selesai > 0
+                                ? `, order bon lain ${rupiah(detail.bon.belum_selesai)}`
+                                : ''}
+                              {detail.bon.lewat_limit > 0 ? (
+                                <div className="font-medium text-[var(--color-coral)]">
+                                  Melewati limit {rupiah(detail.bon.lewat_limit)}
+                                </div>
+                              ) : null}
                             </dd>
                           </div>
                         ) : null}
@@ -1512,27 +1535,48 @@ export default function ApprovalsPage() {
                       </div>
                     </div>
                     <div className="tnum text-sm font-medium">
-                      {rupiah((parseDesimal(item.jumlah) ?? 0) * item.harga_satuan)}
+                      {rupiah((parseDesimal(item.jumlah) ?? 0) * hargaItem(item))}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-3">
-                    <label className="label mb-0" htmlFor={`edit-qty-${item.product_id}`}>
-                      Qty ({item.satuan})
-                    </label>
-                    <input
-                      id={`edit-qty-${item.product_id}`}
-                      type="number"
-                      min="0.001"
-                      step="any"
-                      className="input max-w-36"
-                      value={item.jumlah}
-                      onChange={(e) =>
-                        setEditItems((rows) =>
-                          rows.map((row, i) => (i === index ? { ...row, jumlah: e.target.value } : row)),
-                        )
-                      }
-                      required
-                    />
+                  <div className="mt-3 grid max-w-sm grid-cols-2 gap-3">
+                    <div>
+                      <label className="label" htmlFor={`edit-qty-${item.product_id}`}>
+                        Qty ({item.satuan})
+                      </label>
+                      <input
+                        id={`edit-qty-${item.product_id}`}
+                        type="number"
+                        min="0.001"
+                        step="any"
+                        className="input tnum"
+                        value={item.jumlah}
+                        onChange={(e) =>
+                          setEditItems((rows) =>
+                            rows.map((row, i) => (i === index ? { ...row, jumlah: e.target.value } : row)),
+                          )
+                        }
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="label" htmlFor={`edit-harga-${item.product_id}`}>
+                        Harga / {item.satuan}
+                      </label>
+                      <input
+                        id={`edit-harga-${item.product_id}`}
+                        type="number"
+                        min="1"
+                        step="1"
+                        className="input tnum"
+                        value={item.harga}
+                        onChange={(e) =>
+                          setEditItems((rows) =>
+                            rows.map((row, i) => (i === index ? { ...row, harga: e.target.value } : row)),
+                          )
+                        }
+                        required
+                      />
+                    </div>
                   </div>
                 </div>
               ))}

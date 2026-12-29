@@ -57,6 +57,8 @@ const JENIS_OPTIONS: { value: string; label: string }[] = [
   { value: 'balasan_admin', label: 'Balasan admin' },
   { value: 'tagihan', label: 'Tagihan' },
   { value: 'pengingat_bon', label: 'Pengingat bon' },
+  { value: 'jadwal_kirim', label: 'Jadwal kirim' },
+  { value: 'bon_dikoreksi', label: 'Bon dikurangi' },
 ]
 
 const JENIS_META: Record<string, { label: string; tone: Tone; Icon: TipeIkon }> = {
@@ -70,6 +72,8 @@ const JENIS_META: Record<string, { label: string; tone: Tone; Icon: TipeIkon }> 
   balasan_ai: { label: 'Balasan AI', tone: 'violet', Icon: Bot },
   balasan_admin: { label: 'Balasan admin', tone: 'sky', Icon: UserCheck },
   tagihan: { label: 'Tagihan', tone: 'amber', Icon: Receipt },
+  jadwal_kirim: { label: 'Jadwal kirim', tone: 'sky', Icon: ClipboardList },
+  bon_dikoreksi: { label: 'Bon dikurangi', tone: 'amber', Icon: Wallet },
   pengingat_bon: { label: 'Pengingat bon', tone: 'amber', Icon: Wallet },
 }
 

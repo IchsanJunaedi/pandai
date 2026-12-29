@@ -17,6 +17,10 @@ StatusOrder = Literal["draf", "menunggu_admin", "menunggu_bayar", "cek_bayar", "
                       "cek_bukti", "selesai", "batal"]
 
 
+Kunci = Annotated[Annotated[str, StringConstraints(min_length=8, max_length=100)] | None, Field(
+    description="Kode acak dari dashboard, satu per transaksi. Kiriman ulang dengan kunci sama hanya tercatat sekali")]
+
+
 class Masukan(BaseModel):
     model_config = ConfigDict(extra="forbid")  # salah ketik nama field langsung ketahuan
 
@@ -60,9 +64,13 @@ class Item(Masukan):
     jumlah: Jumlah
 
 
+class ItemUbah(Item):
+    harga: RupiahPositif | None = Field(None, description="Harga khusus per satuan untuk order ini. Kosong = harga toko")
+
+
 class UbahOrder(Masukan):
     """Isi hanya yang berubah. Customer akan diminta konfirmasi ulang."""
-    items: Annotated[list[Item], Field(min_length=1, max_length=50)] | None = None
+    items: Annotated[list[ItemUbah], Field(min_length=1, max_length=50)] | None = None
     ongkir: Rupiah | None = None
     metode_bayar: Literal["transfer", "bon", "toko"] | None = None
     pengambilan: Literal["antar", "ambil"] | None = None
@@ -198,10 +206,17 @@ class Opname(Masukan):
 class Penjualan(Masukan):
     items: Annotated[list[Item], Field(min_length=1, max_length=50)]
     uang_diterima: Rupiah
+    kunci: Kunci = None
 
 
 class BayarBon(Masukan):
     jumlah: RupiahPositif
+    kunci: Kunci = None
+
+
+class KoreksiBon(Alasan):
+    jumlah: RupiahPositif
+    kesalahan_toko: bool = Field(False, description="Wajib true")
 
 
 class UbahPelanggan(Masukan):
@@ -263,6 +278,7 @@ class ItemKeluar(BaseModel):
     satuan: str
     jumlah: float
     harga_satuan: int
+    harga_khusus: bool = Field(False, description="Harga yang disepakati admin untuk order ini, bukan harga toko")
 
 
 class PelangganRingkas(BaseModel):
@@ -293,6 +309,8 @@ class RingkasanBon(BaseModel):
     limit_bon: int
     tunggakan: int
     lewat_jatuh_tempo: int
+    belum_selesai: int = Field(description="Total order bon lain yang masih berjalan, belum jadi utang")
+    lewat_limit: int = Field(description="Kelebihan dari limit kalau order ini ikut dihitung. 0 = masih dalam limit")
 
 
 class Pembayaran(BaseModel):

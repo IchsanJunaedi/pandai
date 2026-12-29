@@ -119,6 +119,9 @@ def refund(conn, admin_id: int, order_id: int, alasan: str, kesalahan_toko: bool
         wajib_status(o, "disiapkan", "selesai")
         if conn.execute("SELECT 1 FROM replacements WHERE order_id=%s AND status='diproses'", (order_id,)).fetchone():
             raise Galat("penggantian_berjalan", "Barang pengganti sedang diproses. Batalkan dulu kalau mau refund.")
+        if conn.execute("SELECT 1 FROM replacements WHERE order_id=%s AND status='selesai'", (order_id,)).fetchone():
+            raise Galat("sudah_diganti", "Barang order ini sudah diganti, jadi uangnya tidak bisa dikembalikan juga. "
+                                         "Kalau penggantinya bermasalah, buat penggantian lagi.")
     else:
         wajib_status(o, "batal")
         if not nominal_masuk or not ref_mutasi:

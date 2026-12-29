@@ -119,7 +119,7 @@ def siap_kirim(db, alamat):
     oid = b.lunas(db, b.customer(db))
     with db() as c:
         c.execute("UPDATE orders SET alamat=%s WHERE id=%s", (alamat, oid))
-        kirim.siapkan(c, b.ADMIN, oid, True, b.SUPIR1, KINI)
+        kirim.siapkan(c, b.ADMIN, oid, True, b.SUPIR1, datetime.now(ZONA))
         return oid, c.execute("SELECT max(id) i FROM deliveries WHERE order_id=%s", (oid,)).fetchone()["i"]
 
 

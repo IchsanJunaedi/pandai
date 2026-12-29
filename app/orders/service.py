@@ -73,8 +73,8 @@ def _total(items: list[dict], ongkir: int) -> int:
 def _simpan_item(conn, order_id: int, items: list[dict]) -> None:
     conn.execute("DELETE FROM order_items WHERE order_id=%s", (order_id,))
     for i in items:
-        conn.execute("INSERT INTO order_items (order_id, product_id, jumlah, harga_satuan) VALUES (%s,%s,%s,%s)",
-                     (order_id, i["id"], i["jumlah"], i["harga"]))
+        conn.execute("INSERT INTO order_items (order_id, product_id, jumlah, harga_satuan, harga_khusus) VALUES (%s,%s,%s,%s,%s)",
+                     (order_id, i["id"], i["jumlah"], i["harga"], i.get("harga_khusus", False)))
 
 
 def _tandai_ringkasan(conn, order_id: int) -> None:
@@ -83,7 +83,7 @@ def _tandai_ringkasan(conn, order_id: int) -> None:
 
 def _cek_harga_masih_sama(conn, order_id: int) -> None:
     beda = conn.execute("SELECT 1 FROM order_items i JOIN products p ON p.id=i.product_id "
-                        "WHERE i.order_id=%s AND (p.harga <> i.harga_satuan OR NOT p.aktif) LIMIT 1",
+                        "WHERE i.order_id=%s AND ((p.harga <> i.harga_satuan AND NOT i.harga_khusus) OR NOT p.aktif) LIMIT 1",
                         (order_id,)).fetchone()
     if beda:
         raise Galat("harga_berubah", "Harga atau status produk berubah sejak ringkasan dikirim. "
@@ -128,9 +128,13 @@ def konfirmasi(conn, customer_id: int, order_id: int) -> dict:
     o = pindah(conn, o, "menunggu_admin", f"customer:{customer_id}", dikonfirmasi_pada=datetime.now(ZONA))
     pesan = f"Order baru #{o['id']} menunggu persetujuan.\n{nota._rincian(conn, o)}\n{nota.METODE[o['metode_bayar']]}"
     if o["metode_bayar"] == "bon":
-        b = bon.ringkasan(conn, customer_id)
+        b = bon.ringkasan(conn, customer_id, o)
         pesan += (f"\nLimit bon {rupiah(b['limit_bon'])}, tunggakan {rupiah(b['tunggakan'])}, "
                   f"lewat jatuh tempo {rupiah(b['lewat_jatuh_tempo'])}.")
+        if b["belum_selesai"]:
+            pesan += f"\nOrder bon lain yang belum selesai {rupiah(b['belum_selesai'])}."
+        if b["lewat_limit"]:
+            pesan += f"\nPERHATIAN: dengan order ini, bonnya melewati limit sebesar {rupiah(b['lewat_limit'])}."
     notifikasi.ke_admin(conn, "order_baru", pesan, customer_id, ("order", o["id"]))
     return o
 
@@ -187,6 +191,15 @@ def tolak(conn, admin_id: int, order_id: int, alasan: str) -> dict:
     return batalkan(conn, o, f"user:{admin_id}", alasan, "order_ditolak")
 
 
+def _pasang_harga_khusus(items: list[dict], harga: dict[int, int]) -> None:
+    """Harga yang disepakati admin. Customer tetap harus menyetujui ringkasan barunya."""
+    for i in items:
+        if (h := harga.get(i["id"])) and h != i["harga"]:
+            i |= {"harga": h, "harga_khusus": True}
+            if bulat(i["jumlah"] * h) < 1:
+                raise Galat("jumlah_tidak_valid", f"Jumlah {i['nama']} terlalu kecil, harganya kurang dari Rp1.", 422)
+
+
 def ubah(conn, admin_id: int, order_id: int, items=None, ongkir=None, metode=None, pengambilan=None,
          alamat=None, catatan=None) -> dict:
     """Order kembali ke draf (stok dilepas) dan customer harus konfirmasi ulang."""
@@ -196,8 +209,11 @@ def ubah(conn, admin_id: int, order_id: int, items=None, ongkir=None, metode=Non
     metode, pengambilan = metode or o["metode_bayar"], pengambilan or o["pengambilan"]
     alamat = (alamat or o["alamat"]) if pengambilan == "antar" else None
     _cek_cara(metode, pengambilan, alamat)
-    items = _siapkan_item(conn, items or [
-        {"product_id": i["product_id"], "jumlah": i["jumlah"]} for i in nota.daftar_item(conn, order_id)])
+    items = items or [{"product_id": i["product_id"], "jumlah": i["jumlah"],
+                       "harga": i["harga_satuan"] if i["harga_khusus"] else None} for i in nota.daftar_item(conn, order_id)]
+    khusus = {i["product_id"]: i["harga"] for i in items if i.get("harga")}
+    items = _siapkan_item(conn, items)
+    _pasang_harga_khusus(items, khusus)
     for i in items:
         if i["jumlah"] > i["tersedia"]:
             raise galat_stok_kurang(i, i["tersedia"])
@@ -209,8 +225,10 @@ def ubah(conn, admin_id: int, order_id: int, items=None, ongkir=None, metode=Non
     baru = conn.execute(
         "UPDATE orders SET metode_bayar=%s, pengambilan=%s, alamat=%s, ongkir=%s, total=%s WHERE id=%s RETURNING *",
         (metode, pengambilan, alamat, ongkir, _total(items, ongkir), order_id)).fetchone()
+    khusus = ", ".join(f"{i['nama']} ({i['merek']}) {rupiah(i['harga'])}" for i in items if i.get("harga_khusus"))
     catat(conn, f"user:{admin_id}", "ubah_order", "orders", order_id,
-          {"total": o["total"], "ongkir": o["ongkir"]}, {"total": baru["total"], "ongkir": ongkir, "catatan": catatan})
+          {"total": o["total"], "ongkir": o["ongkir"]}, {"total": baru["total"], "ongkir": ongkir, "catatan": catatan}
+          | ({"harga_khusus": khusus} if khusus else {}))
     awal = "Admin menyesuaikan pesanan Anda." + (f" Catatan: {catatan}" if catatan else "")
     notifikasi.ke_customer(conn, o["customer_id"], "order_diubah",
                            f"{awal}\n\n{nota.ringkasan(conn, baru)}", ("order", order_id))
@@ -266,12 +284,31 @@ def _terima_tunai(conn, o: dict, admin_id: int, uang: int | None) -> int:
     return uang - o["total"]
 
 
-def penjualan_langsung(conn, admin_id: int, items: list[dict], uang_diterima: int) -> dict:
-    """Kasir: barang langsung dibawa. Lewat jalur tahan lalu potong yang sama, jadi hanya dari stok tersedia."""
+def _penjualan_yang_sama(conn, kunci: str, items: list[dict], uang_diterima: int) -> dict | None:
+    """Penjualan yang sudah tercatat dengan kunci ini, atau None. Isinya harus sama persis."""
+    conn.execute("SELECT pg_advisory_xact_lock(724003, hashtext(%s))", (kunci,))  # dua klik serempak harus antre
+    o = conn.execute("SELECT * FROM orders WHERE kunci=%s", (kunci,)).fetchone()
+    if not o:
+        return None
+    diminta: dict[int, Decimal] = {}
+    for i in items:
+        diminta[i["product_id"]] = diminta.get(i["product_id"], Decimal(0)) + Decimal(str(i["jumlah"]))
+    uang = conn.execute("SELECT (sesudah->>'uang_diterima')::bigint n FROM audit_logs WHERE aksi='penjualan_kasir' "
+                        "AND entitas='orders' AND entitas_id=%s", (o["id"],)).fetchone()["n"]
+    if uang != uang_diterima or diminta != {i["product_id"]: i["jumlah"] for i in nota.daftar_item(conn, o["id"])}:
+        raise Galat("kunci_dipakai", f"Kunci transaksi ini sudah dipakai order #{o['id']}. Buat transaksi baru.")
+    return {**o, "kembalian": uang - o["total"], "nota": nota.nota(conn, o)}
+
+
+def penjualan_langsung(conn, admin_id: int, items: list[dict], uang_diterima: int, kunci: str | None = None) -> dict:
+    """Kasir: barang langsung dibawa. Lewat jalur tahan lalu potong yang sama, jadi hanya dari stok tersedia.
+    kunci: transaksi yang terkirim dua kali dengan kunci sama hanya tercatat sekali."""
+    if kunci and (lama := _penjualan_yang_sama(conn, kunci, items, uang_diterima)):
+        return lama
     items = _siapkan_item(conn, items)
     o = conn.execute(
-        "INSERT INTO orders (sumber, status, metode_bayar, pengambilan, total, siap_pada, disetujui_pada) "
-        "VALUES ('kasir','draf','toko','ambil',%s,now(),now()) RETURNING *", (_total(items, 0),)).fetchone()
+        "INSERT INTO orders (sumber, status, metode_bayar, pengambilan, total, siap_pada, disetujui_pada, kunci) "
+        "VALUES ('kasir','draf','toko','ambil',%s,now(),now(),%s) RETURNING *", (_total(items, 0), kunci)).fetchone()
     _simpan_item(conn, o["id"], items)
     aktor = f"user:{admin_id}"
     for ke in ("menunggu_admin", "disiapkan"):

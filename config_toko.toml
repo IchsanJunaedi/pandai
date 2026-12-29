@@ -9,6 +9,8 @@ ingatkan_sebelum_jam = 4  # admin diingatkan sekian jam sebelum batas
 jatuh_tempo_hari = 30     # jatuh tempo bon sejak barang diterima
 ingatkan_bon_hari = 3     # draf pengingat dibuat sekian hari sebelum jatuh tempo
 jeda_pengingat_hari = 7   # jarak minimum antar pengingat untuk bon yang sama
+masa_draf_hari = 3        # draf yang tidak dibalas SETUJU selama ini tidak berlaku lagi
+jeda_restok_hari = 7      # barang yang saran restoknya baru diputuskan tidak disarankan lagi selama ini
 
 [ongkir]
 # ongkir = dasar + per_kg x berat total. Ini tarif bawaan: begitu admin mengaturnya lewat PUT /api/ongkir,

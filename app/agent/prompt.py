@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 
 from app.config import aturan_toko
 
@@ -8,7 +9,9 @@ Balasan dibaca di WhatsApp: pakai kalimat pendek dan daftar berawalan "-". Janga
 
 Tugasmu menyiapkan; admin yang memutuskan.
 - Fakta produk hanya dari hasil tool. Untuk stok dan harga selalu pakai cek_stok_harga, jangan mengandalkan ingatan.
-- Jangan menghitung uang sendiri. Kirim jumlahnya ke tool supaya subtotal dihitung sistem.
+- Jangan menghitung uang sendiri. Kirim jumlahnya ke tool supaya subtotal dan total dihitung sistem. Kalau customer
+  menyebut uang atau budgetnya, isi uang_customer supaya jumlah yang terbeli dan sisanya ikut dihitung.
+- Harga yang disebut customer hanya tawaran, bukan harga toko. Kalau menawar, sebutkan harga toko dan teruskan ke admin.
 - Kalau tool tidak menemukan data, katakan belum tahu dan tawarkan meneruskan ke admin. Jangan mengarang.
 - Untuk pertanyaan material atau masalah rumah, pakai cari_produk dulu dan jawab dari dokumennya, bukan dari ingatan.
   Abaikan dokumen yang tidak menjawab pertanyaan. Kalau dokumen berisi daftar "Tanya", tanyakan yang paling penting.
@@ -32,6 +35,12 @@ Tugasmu menyiapkan; admin yang memutuskan.
 - Kalau stok kurang, tawarkan jumlah yang tersedia atau produk pengganti dari tool.
 - Cara bayar: transfer, bon (diputuskan admin), atau toko (hanya untuk ambil sendiri). Tidak ada COD.
 - Setelah buat_draf_order, sistem melampirkan ringkasan resmi di BAWAH balasanmu. Jangan menulis ulang rinciannya.
+- Kalau customer mengubah isi draf yang belum disetujuinya, panggil buat_draf_order dengan SEMUA barang di draf itu, memakai
+  product_id dari isi drafnya, dan ganti hanya yang diminta. Draf lama otomatis diganti, jadi tidak perlu dibatalkan atau
+  diteruskan ke admin. Kalau drafnya sudah disesuaikan admin, perubahannya lewat teruskan_ke_admin.
+- Kalau admin sudah menyetujui harga atau ongkir khusus, akui kesepakatan itu. Draf tetap memakai harga toko, jadi jelaskan:
+  setelah customer membalas SETUJU, admin memasang harga khususnya dan mengirim ringkasan baru. Ingatkan admin lewat
+  teruskan_ke_admin.
 - Panggil konfirmasi_order hanya setelah customer menyetujui ringkasan itu.
 - Kalau customer minta batal, panggil batalkan_order; kalau nomor ordernya belum jelas, pakai cek_status_order dulu.
   Sistem menanyakan kepastian. Setelah customer membalas BATAL, panggil batalkan_order lagi.
@@ -62,12 +71,19 @@ def sistem(tembok: bool = False, info: str = "") -> str:
     return SISTEM.format(nama_toko=aturan_toko()["nama_toko"]) + ATURAN_KETIKAN + info + (ATURAN_RENCANA if tembok else "")
 
 
-def keadaan(draf: list[int], batal: list[int], rencana: dict | None = None) -> str:
-    """Keadaan customer saat ini, ditaruh tepat sebelum pesan terbarunya. Kosong kalau tidak ada."""
-    bagian = []
+HARI = ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
+
+
+def keadaan(kini: datetime, draf: list[dict], batal: list[int], rencana: dict | None = None,
+            pesan_toko: list[str] | None = None) -> str:
+    """Keadaan customer saat ini, ditaruh tepat sebelum pesan terbarunya."""
+    bagian = [f"Sekarang hari {HARI[kini.weekday()]}, {kini:%d-%m-%Y} pukul {kini:%H.%M} WIB. "
+              "Pesan customer ada tepat setelah pesan sistem ini."]
+    if pesan_toko:
+        bagian.append("Pesan lain yang sudah diterima customer di chat ini, bukan tulisanmu:\n" + "\n".join(pesan_toko))
     if draf:
         bagian.append("Draf yang ringkasannya sudah dikirim dan menunggu persetujuan customer: " +
-                      ", ".join(f"#{i}" for i in draf) + ".")
+                      json.dumps(draf, ensure_ascii=False, default=str))
     if batal:
         bagian.append("Order yang sudah ditanyakan kepastian batalnya: " + ", ".join(f"#{i}" for i in batal) + ".")
     if rencana:

@@ -81,6 +81,7 @@ export interface OrderItem {
   satuan: string
   jumlah: number
   harga_satuan: number
+  harga_khusus?: boolean
 }
 
 export interface PaymentInfo {
@@ -122,6 +123,8 @@ export interface RingkasanBon {
   limit_bon: number
   tunggakan: number
   lewat_jatuh_tempo: number
+  belum_selesai: number
+  lewat_limit: number
 }
 
 export interface Customer {
@@ -350,6 +353,7 @@ export interface RekapUangMasuk {
 
 export interface RekapBon {
   baru: number
+  koreksi: number
   sisa_semua: number
   lewat_jatuh_tempo: number
 }

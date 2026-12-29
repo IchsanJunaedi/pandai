@@ -1,4 +1,6 @@
 """Menyiapkan barang, tugas supir, dan pemeriksaan bukti."""
+from datetime import datetime, timedelta
+
 from app.audit import catat
 from app.config import ZONA
 from app.delivery import estimasi
@@ -17,6 +19,8 @@ def buat_tugas(conn, order_id: int, supir_id: int, jadwal, alamat: str, replacem
     """Jadwal lama yang belum berangkat digantikan. Mengembalikan jadwal dalam bentuk teks WIB."""
     if not conn.execute("SELECT 1 FROM users WHERE id=%s AND role='supir' AND aktif", (supir_id,)).fetchone():
         raise tidak_ada("Supir")
+    if jadwal < datetime.now(ZONA) - timedelta(hours=1):  # longgar sedikit, karena admin bisa mengisi "sekarang"
+        raise Galat("jadwal_lampau", "Jadwal kirimnya sudah lewat. Pilih waktu yang akan datang.", 422)
     lama = conn.execute("UPDATE deliveries SET status='batal' WHERE order_id=%s AND status='dijadwalkan' "
                         "RETURNING supir_id", (order_id,)).fetchone()
     d = conn.execute("INSERT INTO deliveries (order_id, supir_id, jadwal, status, replacement_id) "
@@ -39,7 +43,12 @@ def siapkan(conn, admin_id: int, order_id: int, hitung_fisik_sesuai: bool, supir
     if o["pengambilan"] == "antar":
         if not supir_id or not jadwal:
             raise Galat("supir_jadwal_wajib", "Pilih supir dan jadwal untuk order yang diantar.", 422)
-        buat_tugas(conn, order_id, supir_id, jadwal, o["alamat"])
+        lama = conn.execute("SELECT jadwal FROM deliveries WHERE order_id=%s AND status='dijadwalkan'", (order_id,)).fetchone()
+        waktu = buat_tugas(conn, order_id, supir_id, jadwal, o["alamat"])
+        if not lama or lama["jadwal"] != jadwal:  # ganti supir saja tidak perlu dikabarkan
+            notifikasi.ke_customer(conn, o["customer_id"], "jadwal_kirim", f"Order #{order_id} dijadwalkan dikirim {waktu} WIB."
+                                   if not lama else f"Jadwal kirim order #{order_id} berubah menjadi {waktu} WIB.",
+                                   ("order", order_id))
     elif not o["siap_pada"]:
         notifikasi.ke_customer(conn, o["customer_id"], "siap_diambil",
                                f"Order #{order_id} siap diambil di toko.", ("order", order_id))

@@ -34,7 +34,7 @@ def detail(id: s.Id, _: Admin):
             **o,
             "items": nota.daftar_item(conn, id),
             "customer": conn.execute("SELECT id, nomor_wa, nama FROM customers WHERE id=%s", (cid,)).fetchone(),
-            "bon": bon.ringkasan(conn, cid) if cid and o["metode_bayar"] == "bon" else None,
+            "bon": bon.ringkasan(conn, cid, o) if cid and o["metode_bayar"] == "bon" else None,
             "pembayaran": conn.execute("SELECT * FROM payments WHERE order_id=%s", (id,)).fetchone(),
             "pengiriman": conn.execute("SELECT * FROM deliveries WHERE order_id=%s ORDER BY id", (id,)).fetchall(),
             "riwayat": conn.execute("SELECT * FROM audit_logs WHERE entitas='orders' AND entitas_id=%s ORDER BY id",

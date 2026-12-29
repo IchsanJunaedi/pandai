@@ -64,7 +64,7 @@ function rekapKosong(tanggal: string): Rekap {
     penjualan: { jumlah_order: 0, total: 0, kasir: 0, whatsapp: 0, ongkir: 0 },
     uang_masuk: { transfer: 0, toko: 0, pelunasan_bon: 0, total: 0, kode_unik: 0, selisih_lain: 0 },
     refund: 0,
-    bon: { baru: 0, sisa_semua: 0, lewat_jatuh_tempo: 0 },
+    bon: { baru: 0, koreksi: 0, sisa_semua: 0, lewat_jatuh_tempo: 0 },
     stok_menipis: [],
     kiriman_tertunda: [],
   }

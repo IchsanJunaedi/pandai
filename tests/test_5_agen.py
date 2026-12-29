@@ -19,6 +19,8 @@ DRAF = ("buat_draf_order", {"items": [{"product_id": 1, "jumlah": 10}], "metode_
 @pytest.fixture
 def chat(db, monkeypatch):
     monkeypatch.setattr(ai, "embed", tiruan.embed)
+    # Naskah LLM tiruan di sini langsung memesan tanpa mencari barangnya dulu. Penjaganya diuji di test_15_perbaikan.py.
+    monkeypatch.setattr(tools, "_cek_dikenal", lambda k, items: None)
     ingest()
 
     def kirim(pesan, *naskah):
@@ -264,7 +266,8 @@ def test_awalan_prompt_tetap_sama_saat_keadaan_berubah(chat):
     awal = json.loads(chat.llm.dilihat[0])
     chat.kirim("jam buka berapa?", "Belum tahu.")
     lanjut = json.loads(chat.llm.dilihat[0])
-    assert lanjut[:len(awal)] == awal                       # termasuk pesan pertama customer
+    tetap = [awal[0], awal[-1]]                             # instruksi dan pesan pertama customer, tanpa keadaan
+    assert awal[-2]["role"] == "system" and lanjut[:2] == tetap
     assert lanjut[-1]["content"] == "jam buka berapa?" and lanjut[-2]["role"] == "system" and "#1" in lanjut[-2]["content"]
 
 

@@ -64,6 +64,21 @@ def harga_karangan(balasan: str, sumber: list) -> set[int]:
     return _nominal(balasan) - dikenal
 
 
+# Kalimat yang wajar mengutip angka dari customer: menolak atau meneruskan tawarannya, atau membicarakan uangnya.
+_KUTIPAN = re.compile(r"\b(?:(?:belum|tidak|tdk|nggak|ngga|gak|ga) (?:bisa|dapat|boleh)|(?:di)?teruskan|meneruskan|"
+                      r"tawaran|menawar|nawar|budget\w*|anggaran\w*|uang\w*|dana\w*)\b", re.I)
+
+
+def angka_customer(balasan: str, karangan: set[int], dari_customer: list[str]) -> set[int]:
+    """Bagian dari karangan yang ternyata angka tulisan customer sendiri dan hanya dikutip. "Belum bisa Rp60.000" boleh,
+    "harganya jadi Rp60.000" tetap tidak, supaya customer tidak bisa mendikte harga."""
+    calon = karangan & set().union(*(_nominal(t) for t in dari_customer))
+    for kalimat in re.split(r"\n+|[.!?](?=\s|$)", balasan):
+        if not _KUTIPAN.search(kalimat):
+            calon -= _nominal(kalimat)
+    return calon
+
+
 def samarkan(teks: str) -> str:
     """Nomor panjang (rekening, HP, KTP) tidak perlu sampai ke LLM. Tanggal seperti 26-12-2026 14:00 dibiarkan."""
     tanggal = r"\d{1,2}-\d{1,2}-\d{4}\b|\d{4}-\d{2}-\d{2}\b"

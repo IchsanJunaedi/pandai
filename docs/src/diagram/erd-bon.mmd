@@ -3,6 +3,7 @@ erDiagram
   customers ||--o{ debts : berutang
   orders ||--o| debts : menjadi
   debts ||--o{ debt_payments : dicicil
+  debts ||--o{ debt_corrections : dikoreksi
   debts ||--o{ reminders : diingatkan
   debts {
     bigint id PK
@@ -14,6 +15,12 @@ erDiagram
   debt_payments {
     bigint debt_id FK
     bigint jumlah
+    bigint user_id FK
+  }
+  debt_corrections {
+    bigint debt_id FK
+    bigint jumlah
+    text alasan
     bigint user_id FK
   }
   reminders {

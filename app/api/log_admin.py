@@ -38,6 +38,7 @@ KETERANGAN = {
     "tolak_bukti_penggantian": "Menolak bukti kirim barang pengganti order #{order_id}",
     "batal_penggantian": "Membatalkan penggantian barang order #{order_id}",
     "bayar_bon": "Mencatat pembayaran bon order #{order_id}",
+    "koreksi_bon": "Mengurangi bon order #{order_id}",
     "setujui_pengingat": "Menyetujui pengingat bon order #{order_id}",
     "tambah_produk": "Menambah produk {nama}",
     "ubah_produk": "Mengubah produk {nama}",

@@ -19,7 +19,7 @@ import {
 import { Alert, Badge, Modal, PageHead, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, hariKey, jam, qtyFmt, rupiah, tanggalJam } from '../../lib/format'
-import { useActionLoading, useAsyncData } from '../../lib/hooks'
+import { useActionLoading, useAsyncData, useKunciTransaksi } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type { HasilKasir, Order, Product } from '../../lib/types'
 import { OrderStatusBadge } from './shared'
@@ -327,6 +327,8 @@ export default function CashierPage() {
     setNotice(null)
   }
 
+  const kunciJual = useKunciTransaksi()
+
   async function kirim(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (menjual) return
@@ -343,10 +345,12 @@ export default function CashierPage() {
       return
     }
     setNotice(null)
+    const isi = { items, uang_diterima: uangNilai }
     try {
       const hasil = await jalankanJual(() =>
-        api.post<HasilKasir>('/kasir/penjualan', { items, uang_diterima: uangNilai }),
+        api.post<HasilKasir>('/kasir/penjualan', { ...isi, kunci: kunciJual.ambil(isi) }),
       )
+      kunciJual.selesai()
       setReceipt(hasil)
       setCart({})
       setDraftQty({})

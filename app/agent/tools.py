@@ -3,16 +3,19 @@ mengubah harga atau stok, maupun refund. customer_id selalu dari server lewat Ko
 import logging
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agent import kebutuhan, penjaga, rencana
+from app.config import aturan_toko
 from app.format import angka, bulat, rupiah
 from app.galat import Galat
+from app.inventory.service import SATUAN_BOLEH_PECAHAN
 from app.orders import service as order
+from app.orders.nota import daftar_item
 from app.payments import link
 from app.rag.cari import cari
 from app.whatsapp import notifikasi
@@ -33,6 +36,7 @@ class Konteks:
     langkah_id: list[int] = field(default_factory=list)  # langkah yang baru dijalankan, ditautkan ke agent_logs
     sudah_jalan: set[str] = field(default_factory=set)   # langkah versi ini yang sudah jalan di giliran ini
     tembok: bool = False             # percakapan menyangkut tembok, jadi tool rencana ikut dikirim
+    dikenal: set[int] = field(default_factory=set)  # product_id yang datanya sudah dilihat LLM di giliran ini
     catatan_estimasi: str = ""       # ditempel kode di bawah balasan, bukan mengandalkan LLM
 
 
@@ -58,6 +62,8 @@ class ItemCek(Arg):
 class CekStokHarga(Arg):
     """Stok tersedia, harga per satuan, harga per kg, dan subtotal terkini. Pakai product_id dari cari_produk."""
     items: Annotated[list[ItemCek], Field(min_length=1, max_length=10)]
+    uang_customer: Annotated[int, Field(gt=0, le=10**12)] | None = Field(
+        None, description="Uang atau budget yang disebut customer, supaya jumlah yang terbeli dan sisanya dihitung")
 
 
 class BandingkanProduk(Arg):
@@ -209,14 +215,25 @@ def _tampil(p: dict) -> dict:
             "harga_per_kg": rupiah(bulat(p["harga"] / p["berat_kg"])) if p["berat_kg"] else None}
 
 
+def _terbeli(p: dict, uang: int) -> dict:
+    """Paling banyak yang bisa dibeli dengan uang itu, tanpa melebihi stok."""
+    satu = Decimal("0.1") if p["satuan"] in SATUAN_BOLEH_PECAHAN else Decimal(1)
+    jumlah = max(min(Decimal(uang) / p["harga"], p["tersedia"]), Decimal(0)) // satu * satu
+    total = bulat(jumlah * p["harga"])
+    return {"jumlah": angka(jumlah), "total": rupiah(total), "sisa_uang": rupiah(uang - total)}
+
+
 def cek_stok_harga(conn, k: Konteks, a: CekStokHarga) -> dict:
     data = {p["product_id"]: p for p in _data_harga(conn, [i.product_id for i in a.items])}
-    hasil = []
+    hasil, total = [], 0
     for i in a.items:
         p = data[i.product_id]
         r = _tampil(p)
+        if a.uang_customer:
+            r["paling_banyak_terbeli"] = _terbeli(p, a.uang_customer)
         if i.jumlah:
             jumlah = Decimal(str(i.jumlah))
+            total += bulat(jumlah * p["harga"])
             r |= {"jumlah": angka(jumlah), "subtotal": rupiah(bulat(jumlah * p["harga"])), "cukup": jumlah <= p["tersedia"]}
             if not r["cukup"]:
                 r["pengganti"] = [_tampil(x) for x in conn.execute(
@@ -225,7 +242,13 @@ def cek_stok_harga(conn, k: Konteks, a: CekStokHarga) -> dict:
                     "AND s.jumlah_fisik - s.jumlah_ditahan >= %s ORDER BY (p.nama=%s) DESC, p.harga LIMIT 3",
                     (p["product_id"], p["kategori"], p["satuan"], jumlah, p["nama"])).fetchall()]
         hasil.append(r)
-    return {"produk": hasil}
+    akhir = {"produk": hasil}
+    if total and all(i.jumlah for i in a.items):
+        akhir["total_semua"] = rupiah(total)
+        if a.uang_customer:
+            beda = a.uang_customer - total
+            akhir |= {"uang_customer": rupiah(a.uang_customer), "sisa_uang" if beda >= 0 else "kurang_uang": rupiah(abs(beda))}
+    return akhir | ({"catatan": "Belum termasuk ongkir."} if "total_semua" in akhir or a.uang_customer else {})
 
 
 def bandingkan_produk(conn, k: Konteks, a: BandingkanProduk) -> dict:
@@ -248,7 +271,15 @@ def hitung_kebutuhan(conn, k: Konteks, a: HitungKebutuhan) -> dict:
     return hasil | {"catatan": rencana.CATATAN_OTOMATIS}
 
 
+def _cek_dikenal(k: Konteks, items: list[ItemOrder]) -> None:
+    """LLM tidak boleh memesan memakai product_id dari ingatan: nomor yang keliru berarti barang yang tertukar."""
+    if asing := sorted({i.product_id for i in items} - k.dikenal):
+        raise Galat("produk_belum_dicek", f"product_id {asing} belum dilihat di giliran ini. Cari dulu dengan cari_produk, "
+                                          "cocokkan namanya dengan pesanan customer, lalu panggil lagi.")
+
+
 def buat_draf_order(conn, k: Konteks, a: BuatDrafOrder) -> dict:
+    _cek_dikenal(k, a.items)
     o = order.buat_draf(conn, k.customer_id, [i.model_dump() for i in a.items], a.metode_bayar, a.pengambilan, a.alamat)
     k.draf_baru = o["id"]
     return {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": rupiah(o["ongkir"]),
@@ -258,11 +289,26 @@ def buat_draf_order(conn, k: Konteks, a: BuatDrafOrder) -> dict:
 def draf_menunggu(conn, customer_id: int, sebelum: datetime) -> list[int]:
     """Draf yang ringkasan terakhirnya sudah terkirim ke customer. Yang masih antre atau gagal belum boleh disetujui."""
     return [r["id"] for r in conn.execute(
-        "SELECT id FROM orders o WHERE customer_id=%s AND status='draf' AND ringkasan_dikirim_pada < %s AND coalesce(("
+        "SELECT id FROM orders o WHERE customer_id=%s AND status='draf' AND ringkasan_dikirim_pada < %s "
+        "AND ringkasan_dikirim_pada > now() - %s AND coalesce(("
         "SELECT status_kirim FROM notifications n WHERE n.ref_type='order' AND n.ref_id=o.id "
         "AND n.jenis IN ('balasan_ai','order_diubah') ORDER BY n.id DESC LIMIT 1), 'terkirim') IN ('terkirim','simulasi') "
         "ORDER BY id",
-        (customer_id, sebelum))]
+        (customer_id, sebelum, timedelta(days=aturan_toko()["waktu"]["masa_draf_hari"])))]
+
+
+def _barang(conn, order_id: int) -> list[dict]:
+    return [{"product_id": i["product_id"], "nama": f"{i['nama']} ({i['merek']})", "jumlah": angka(i["jumlah"]),
+             "satuan": i["satuan"], "harga_satuan": rupiah(i["harga_satuan"])} for i in daftar_item(conn, order_id)]
+
+
+def isi_draf(conn, ids: list[int]) -> list[dict]:
+    """Isi draf untuk LLM, supaya perubahan pesanan memakai barang yang sama dan bukan tebakan dari chat."""
+    return [{"order": f"#{o['id']}", "barang": _barang(conn, o["id"]), "ongkir": rupiah(o["ongkir"]), "total": rupiah(o["total"]),
+             "metode_bayar": o["metode_bayar"], "pengambilan": o["pengambilan"]}
+            | ({"alamat": o["alamat"]} if o["alamat"] else {})
+            | ({"disesuaikan_admin": True} if o["dikonfirmasi_pada"] else {})
+            for o in conn.execute("SELECT * FROM orders WHERE id = ANY(%s) ORDER BY id", (ids,))]
 
 
 def _langkah_berikutnya(o: dict) -> str:
@@ -345,7 +391,7 @@ def batalkan_order(conn, k: Konteks, a: BatalkanOrder) -> dict:
 
 def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
     baris = conn.execute(
-        "SELECT o.id AS order_id, o.status, o.total, o.metode_bayar, o.pengambilan, o.siap_pada IS NOT NULL AS siap, "
+        "SELECT o.id AS order_id, o.status, o.total, o.ongkir, o.metode_bayar, o.pengambilan, o.alamat, o.siap_pada IS NOT NULL AS siap, "
         "o.alasan_batal, (SELECT to_char(d.jadwal, 'DD-MM-YYYY HH24:MI') FROM deliveries d WHERE d.order_id=o.id "
         "AND d.status IN ('dijadwalkan','dikirim','bukti_masuk') ORDER BY d.id DESC LIMIT 1) AS jadwal_kirim, "
         "(SELECT to_char(d.tiba_dari, 'HH24.MI') || '-' || to_char(d.tiba_sampai, 'HH24.MI') || ' WIB, tergantung lalu lintas' "
@@ -357,7 +403,7 @@ def cek_status_order(conn, k: Konteks, a: CekStatusOrder) -> dict:
         return {"pesan": "Order tidak ditemukan."}
     for b in baris:  # setelah berangkat, jadwal lama bisa berbeda dari jam yang sudah dikabarkan ke customer
         b.pop("jadwal_kirim" if b["perkiraan_tiba"] else "perkiraan_tiba")
-    return {"orders": [{**b, "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])}
+    return {"orders": [{**b, "barang": _barang(conn, b["order_id"]), "ongkir": rupiah(b["ongkir"]), "total": rupiah(b["total"]), "status_bayar": _status_bayar(conn, k.customer_id, b["order_id"])}
                        for b in baris]}
 
 

@@ -85,6 +85,7 @@ const GRUP_AKSI: GrupAksi[] = [
       { value: 'putuskan_gagal_kirim', label: 'Putuskan kiriman gagal' },
       { value: 'penjualan_kasir', label: 'Penjualan kasir' },
       { value: 'bayar_bon', label: 'Bayar bon' },
+      { value: 'koreksi_bon', label: 'Kurangi bon' },
       { value: 'setujui_pengingat', label: 'Setujui pengingat' },
     ],
   },

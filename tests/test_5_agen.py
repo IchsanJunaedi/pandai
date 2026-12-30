@@ -197,7 +197,8 @@ def test_foto_bukti_dan_nota(chat):
     from app.payments import service as bayar
     with chat.db() as c:
         bayar.tandai_lunas(c, b.ADMIN, oid, b.nominal(c, oid), "R9")
-    assert "NOTA Toko" in chat.kirim(f"NOTA #{oid}") and chat.llm.dilihat == []
+    from app.config import aturan_toko
+    assert f"NOTA {aturan_toko()['nama_toko']}" in chat.kirim(f"NOTA #{oid}") and chat.llm.dilihat == []
 
 
 def test_foto_tanpa_order_diteruskan_dan_bisa_dibalas_admin(chat):

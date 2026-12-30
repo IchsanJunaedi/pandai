@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import {
+  ImagePlus,
   Info,
   Loader2,
   Pencil,
@@ -11,11 +12,12 @@ import {
   RotateCcw,
   Save,
   Search,
+  Trash2,
   X,
 } from '../../components/ikon'
-import { Alert, Badge, Empty, Modal, PageHead, Ringkas, cn } from '../../components/ui'
-import { api, getAllPages, pesanError } from '../../lib/api'
-import { angka, qtyFmt, rupiah, statusStok } from '../../lib/format'
+import { Alert, Badge, Empty, Modal, PageHead, ProductVisual, Ringkas, cn } from '../../components/ui'
+import { api, apiUpload, getAllPages, pesanError } from '../../lib/api'
+import { angka, kompresGambar, qtyFmt, rupiah, statusStok } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type { Product } from '../../lib/types'
@@ -157,7 +159,16 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState<Product | null>(null)
   const [form, setForm] = useState<FormProduk>(FORM_KOSONG)
   const [formAlert, setFormAlert] = useState<Pesan | null>(null)
+  const [fileFoto, setFileFoto] = useState<File | null>(null)
+  const [previewFoto, setPreviewFoto] = useState('')
+  const [hapusFoto, setHapusFoto] = useState(false)
+  const [memprosesFoto, setMemprosesFoto] = useState(false)
   const [statusTargetId, setStatusTargetId] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!previewFoto) return
+    return () => URL.revokeObjectURL(previewFoto)
+  }, [previewFoto])
 
   const produk = useMemo(() => sumber.data ?? [], [sumber.data])
 
@@ -211,10 +222,18 @@ export default function ProductsPage() {
     setFilterStok('semua')
   }
 
+  function resetFotoState() {
+    setFileFoto(null)
+    setPreviewFoto('')
+    setHapusFoto(false)
+    setMemprosesFoto(false)
+  }
+
   function bukaTambah() {
     setEditing(null)
     setForm({ ...FORM_KOSONG })
     setFormAlert(null)
+    resetFotoState()
     setModalOpen(true)
   }
 
@@ -222,60 +241,151 @@ export default function ProductsPage() {
     setEditing(p)
     setForm(produkKeForm(p))
     setFormAlert(null)
+    resetFotoState()
     setModalOpen(true)
   }
 
   function tutupModal() {
-    if (menyimpan) return
+    if (menyimpan || memprosesFoto) return
     setModalOpen(false)
     setEditing(null)
     setFormAlert(null)
+    resetFotoState()
   }
 
   function ubahField(kunci: keyof FormProduk, nilai: string) {
     setForm((sebelumnya) => ({ ...sebelumnya, [kunci]: nilai }))
   }
 
+  async function pilihFoto(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!/image\/(jpeg|png|webp)/.test(file.type)) {
+      setFormAlert({ teks: 'Gunakan foto JPG, PNG, atau WEBP.', ok: false })
+      return
+    }
+    setMemprosesFoto(true)
+    setFormAlert(null)
+    try {
+      const siap = await kompresGambar(file, 1600)
+      if (siap.size > 5 * 1024 * 1024) {
+        setFormAlert({ teks: 'Ukuran foto setelah kompresi masih lebih dari 5 MB.', ok: false })
+        return
+      }
+      setFileFoto(siap)
+      setPreviewFoto(URL.createObjectURL(siap))
+      setHapusFoto(false)
+    } catch (galat) {
+      setFormAlert({ teks: galat instanceof Error ? galat.message : 'Gagal membaca file foto.', ok: false })
+    } finally {
+      setMemprosesFoto(false)
+    }
+  }
+
+  function bersihkanFotoModal() {
+    if (fileFoto) {
+      setFileFoto(null)
+      setPreviewFoto('')
+      return
+    }
+    if (editing?.foto_path) {
+      setHapusFoto(true)
+    }
+  }
+
   async function kirim(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (menyimpan) return
+    if (menyimpan || memprosesFoto) return
     const baca = bacaForm(form)
     if (!baca.ok) {
       setFormAlert({ teks: baca.pesan, ok: false })
       return
     }
     setFormAlert(null)
-    try {
-      if (editing) {
-        const data = baca.data
-        const perubahan: Partial<NilaiProduk> = {}
-        if (data.nama !== editing.nama.trim()) perubahan.nama = data.nama
-        if (data.merek !== editing.merek.trim()) perubahan.merek = data.merek
-        if (data.kategori !== editing.kategori.trim()) perubahan.kategori = data.kategori
-        if (data.spesifikasi !== editing.spesifikasi.trim()) perubahan.spesifikasi = data.spesifikasi
-        if (data.kegunaan !== editing.kegunaan.trim()) perubahan.kegunaan = data.kegunaan
-        if (data.satuan !== editing.satuan.trim()) perubahan.satuan = data.satuan
-        if (data.harga !== editing.harga) perubahan.harga = data.harga
-        if (data.stok_minimum !== editing.stok_minimum) perubahan.stok_minimum = data.stok_minimum
-        if (Object.keys(perubahan).length === 0) {
-          setFormAlert({ teks: 'Tidak ada perubahan untuk disimpan.', ok: false })
-          return
-        }
-        const id = editing.id
-        await jalankanSimpan(() => api.patch<Product>(`/produk/${id}`, perubahan))
-        setNotice({ teks: 'Perubahan produk berhasil disimpan.', ok: true })
-      } else {
-        await jalankanSimpan(() => api.post<Product>('/produk', baca.data))
-        setNotice({ teks: 'Produk baru berhasil ditambahkan. Stok awal 0.', ok: true })
+    if (editing) {
+      const data = baca.data
+      const perubahan: Partial<NilaiProduk> = {}
+      if (data.nama !== editing.nama.trim()) perubahan.nama = data.nama
+      if (data.merek !== editing.merek.trim()) perubahan.merek = data.merek
+      if (data.kategori !== editing.kategori.trim()) perubahan.kategori = data.kategori
+      if (data.spesifikasi !== editing.spesifikasi.trim()) perubahan.spesifikasi = data.spesifikasi
+      if (data.kegunaan !== editing.kegunaan.trim()) perubahan.kegunaan = data.kegunaan
+      if (data.satuan !== editing.satuan.trim()) perubahan.satuan = data.satuan
+      if (data.harga !== editing.harga) perubahan.harga = data.harga
+      if (data.stok_minimum !== editing.stok_minimum) perubahan.stok_minimum = data.stok_minimum
+      const adaPerubahanFoto = Boolean(fileFoto) || (hapusFoto && Boolean(editing.foto_path))
+      if (Object.keys(perubahan).length === 0 && !adaPerubahanFoto) {
+        setFormAlert({ teks: 'Tidak ada perubahan untuk disimpan.', ok: false })
+        return
       }
-      setModalOpen(false)
-      setEditing(null)
-      setFormAlert(null)
-      sumber.reload()
-      void refreshRingkasan()
+      const id = editing.id
+      let perubahanTeksTersimpan = false
+      try {
+        await jalankanSimpan(async () => {
+          if (Object.keys(perubahan).length > 0) {
+            await api.patch<Product>(`/produk/${id}`, perubahan)
+            perubahanTeksTersimpan = true
+          }
+          if (fileFoto) {
+            const fd = new FormData()
+            fd.set('foto', fileFoto)
+            await apiUpload<Product>(`/produk/${id}/foto`, fd)
+          } else if (hapusFoto && editing.foto_path) {
+            await api.delete<Product>(`/produk/${id}/foto`)
+          }
+        })
+        setNotice({ teks: 'Perubahan produk berhasil disimpan.', ok: true })
+        setModalOpen(false)
+        setEditing(null)
+        setFormAlert(null)
+        resetFotoState()
+        sumber.reload()
+        void refreshRingkasan()
+      } catch (galat) {
+        if (perubahanTeksTersimpan) {
+          sumber.reload()
+        }
+        setFormAlert({ teks: pesanError(galat), ok: false })
+      }
+      return
+    }
+
+    let baru: Product
+    try {
+      baru = await jalankanSimpan(() => api.post<Product>('/produk', baca.data))
     } catch (galat) {
       setFormAlert({ teks: pesanError(galat), ok: false })
+      return
     }
+
+    if (fileFoto) {
+      try {
+        const fd = new FormData()
+        fd.set('foto', fileFoto)
+        await jalankanSimpan(() => apiUpload<Product>(`/produk/${baru.id}/foto`, fd))
+      } catch (galat) {
+        setModalOpen(false)
+        setEditing(null)
+        setFormAlert(null)
+        resetFotoState()
+        sumber.reload()
+        void refreshRingkasan()
+        setNotice({
+          teks: `Produk baru berhasil ditambahkan (stok awal 0), tetapi unggah foto gagal: ${pesanError(galat)} Ulangi lewat tombol Edit.`,
+          ok: false,
+        })
+        return
+      }
+    }
+
+    setNotice({ teks: 'Produk baru berhasil ditambahkan. Stok awal 0.', ok: true })
+    setModalOpen(false)
+    setEditing(null)
+    setFormAlert(null)
+    resetFotoState()
+    sumber.reload()
+    void refreshRingkasan()
   }
 
   async function toggleAktif(p: Product) {
@@ -503,9 +613,14 @@ export default function ProductsPage() {
                       {hasil.map((p) => (
                         <tr key={p.id} className="row-hover">
                           <td className="td">
-                            <div className="font-medium">{p.nama}</div>
-                            <div className="mt-0.5 text-xs text-[var(--color-mute)]">
-                              {p.merek}, {p.kategori}
+                            <div className="flex items-center gap-3">
+                              <ProductVisual kategori={p.kategori} fotoPath={p.foto_path} alt={p.nama} size="xs" />
+                              <div className="min-w-0">
+                                <div className="font-medium">{p.nama}</div>
+                                <div className="mt-0.5 text-xs text-[var(--color-mute)]">
+                                  {p.merek}, {p.kategori}
+                                </div>
+                              </div>
                             </div>
                           </td>
                           <td className="td whitespace-nowrap">{p.satuan}</td>
@@ -561,8 +676,9 @@ export default function ProductsPage() {
               <div className="space-y-3 md:hidden">
                 {hasil.map((p) => (
                   <article key={p.id} className="card p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
+                    <div className="flex items-start gap-3">
+                      <ProductVisual kategori={p.kategori} fotoPath={p.foto_path} alt={p.nama} size="xs" />
+                      <div className="min-w-0 flex-1">
                         <h2 className="text-sm font-semibold">{p.nama}</h2>
                         <div className="mt-0.5 text-xs text-[var(--color-mute)]">
                           {p.merek}, {p.kategori}
@@ -658,6 +774,66 @@ export default function ProductsPage() {
                   <span>Produk baru dibuat dengan stok 0. Catat penambahan stok lewat halaman Stok.</span>
                 </div>
               ) : null}
+              <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3.5">
+                <div className="label mb-2">Foto produk (opsional)</div>
+                <div className="flex flex-wrap items-center gap-4">
+                  {previewFoto ? (
+                    <img
+                      src={previewFoto}
+                      alt="Pratinjau foto produk"
+                      className="size-20 shrink-0 rounded-xl border border-[var(--color-line)] object-cover"
+                    />
+                  ) : (
+                    <ProductVisual
+                      kategori={form.kategori || editing?.kategori || 'barang'}
+                      fotoPath={hapusFoto ? null : editing?.foto_path}
+                      alt={form.nama || editing?.nama}
+                      size="xs"
+                      className="size-20"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label
+                        htmlFor="produk-form-foto"
+                        className={cn(
+                          'btn btn-outline btn-sm cursor-pointer',
+                          (menyimpan || memprosesFoto) && 'pointer-events-none opacity-50',
+                        )}
+                      >
+                        <ImagePlus size={14} aria-hidden="true" />
+                        {memprosesFoto
+                          ? 'Memproses…'
+                          : previewFoto || (editing?.foto_path && !hapusFoto)
+                            ? 'Ganti foto'
+                            : 'Pilih foto'}
+                      </label>
+                      <input
+                        id="produk-form-foto"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        onChange={(e) => void pilihFoto(e)}
+                        disabled={menyimpan || memprosesFoto}
+                      />
+                      {fileFoto || (editing?.foto_path && !hapusFoto) ? (
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={bersihkanFotoModal}
+                          disabled={menyimpan || memprosesFoto}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                          Hapus foto
+                        </button>
+                      ) : null}
+                    </div>
+                    <p className="text-xs text-[var(--color-mute)]">
+                      Format JPG, PNG, atau WEBP maksimal 5 MB. Jika kosong, katalog menampilkan ikon kategori.
+                    </p>
+                  </div>
+                </div>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="min-w-0">
                   <label className="label" htmlFor="produk-form-nama">

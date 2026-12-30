@@ -498,7 +498,7 @@ export default function StoreSettingsPage() {
                               <p className="mt-1.5 text-xs text-[var(--color-amber)]">
                                 {info.alamat
                                   ? 'Desa atau kecamatannya belum terbaca. Tulis lengkap seperti contoh, supaya jarak kirimnya tepat.'
-                                  : 'Belum diisi. Untuk sementara jarak kirim dihitung dari pusat Kecamatan Leuwisadeng.'}
+                                  : 'Belum diisi. Untuk sementara jarak kirim dihitung dari titik bawaan toko.'}
                               </p>
                             )
                           ) : null}

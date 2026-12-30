@@ -425,7 +425,7 @@ Saat supir menekan berangkat, customer mendapat pesan seperti ini, sekali saja:
   `tiba_sampai` pada data pengiriman.
 - Alamat customer tidak pernah dikirim ke luar. Layanan rute hanya menerima titik toko dan titik desa atau kecamatannya.
 - Titik toko dibaca dari alamat toko yang diisi admin di Pengaturan toko; tulis desa dan kecamatannya. Selama kosong, dipakai
-  pusat Kecamatan Leuwisadeng dari `[estimasi_tiba]` di `config_toko.toml`, tempat pengalinya juga berada.
+  titik TB Sinar Jaya dari `[estimasi_tiba]` di `config_toko.toml`, tempat pengalinya juga berada.
   Cocokkan pengalinya dengan beberapa kiriman sungguhan, karena waktu dari layanan rute adalah mobil tanpa macet.
 - Jarak dan lama jalannya juga terlihat admin sebelum menyetujui order antar (`perjalanan` di `GET /orders/{id}`).
 

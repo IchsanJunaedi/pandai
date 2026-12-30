@@ -141,6 +141,21 @@ export const Truck = buat(
 )
 export const Wrench = buat('M20 6.5L16.5 10 14 7.5 17.5 4a5.5 5.5 0 0 0-7 7L3.5 18 6 20.5l7-7a5.5 5.5 0 0 0 7-7z')
 
+export const BrickWall = buat(
+  kotak(2.5, 4.5, 19, 15),
+  'M2.5 9.5h19M2.5 14.5h19M9 4.5v5M15 4.5v5M6 9.5v5M12 9.5v5M18 9.5v5M9 14.5v5M15 14.5v5',
+)
+export const Droplets = buat(
+  'M12 3.5Q6.5 10.5 6.5 14.5a5.5 5.5 0 0 0 11 0Q17.5 10.5 12 3.5z',
+  'M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5',
+)
+export const Grid2x2 = buat(kotak(3.5, 3.5, 17, 17), 'M12 3.5v17M3.5 12h17')
+export const Hammer = buat('M15 4l5 5-2.5 2.5-5-5z', 'M12.5 6.5L4 15l3 3 8.5-8.5')
+export const HomeRoof = buat('M2.5 11.5L12 4l9.5 7.5M5 10v10h14V10', kotak(9.5, 14, 5, 6))
+export const PaintRoller = buat(kotak(3.5, 3.5, 14, 5.5), 'M17.5 6.25h2.5v4.5l-7 2v2', kotak(11.2, 14.75, 3.6, 5.75))
+export const Plank = buat(kotak(3, 5.5, 18, 13), 'M3 12h18M7.5 8.8h3M13.5 15.2h3')
+export const Zap = buat('M13 2.5L4.5 13.5h6.5L9.5 21.5 19.5 10.5h-6.5z')
+
 // Kendali
 export const Camera = buat('M3 7.5h4.5L9 4.5h6l1.5 3H21v12H3z', bulat(12, 13, 3.5))
 export const Eye = buat(MATA, bulat(12, 12, 3))

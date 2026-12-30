@@ -31,10 +31,59 @@ export interface Product {
   berat_kg: number | null
   harga: number
   aktif: boolean
+  foto_path: string | null
   jumlah_fisik: number
   jumlah_ditahan: number
   tersedia: number
   stok_minimum: number
+}
+
+export type StatusStokPublik = 'tersedia' | 'terbatas' | 'habis'
+
+export interface Koordinat {
+  lintang: number
+  bujur: number
+}
+
+export interface ProdukPublik {
+  id: number
+  nama: string
+  merek: string
+  kategori: string
+  satuan: string
+  harga: number
+  foto_path: string | null
+  status: StatusStokPublik
+}
+
+export interface BerandaPublik {
+  nama_toko: string
+  penawaran: string | null
+  nomor_wa: string | null
+  foto_toko: string | null
+  alamat: string | null
+  jam_buka: string | null
+  wilayah_antar: string | null
+  koordinat: Koordinat | null
+  kategori: string[]
+  produk: ProdukPublik[]
+}
+
+export interface Etalase {
+  penawaran: string | null
+  nomor_wa_toko: string | null
+  foto_toko: string | null
+  lintang: number | null
+  bujur: number | null
+  diubah_pada: string | null
+  koordinat_bawaan: Koordinat | null
+}
+
+export interface EtalaseForm {
+  penawaran: string
+  nomor_wa_toko: string
+  lintang: string
+  bujur: string
 }
 
 export type OrderStatus =

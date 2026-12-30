@@ -75,9 +75,6 @@ export function PublicLayout() {
           <Logo />
           <div className="flex items-center gap-2">
             <ThemeToggle variant="ghost" />
-            <Link className="btn btn-primary btn-sm" to="/login">
-              Masuk
-            </Link>
           </div>
         </div>
       </header>
@@ -90,7 +87,7 @@ export function PublicLayout() {
             <Logo />
           </div>
           <div className="flex items-center gap-4 text-xs text-[var(--color-mute)]">
-            <Link className="transition hover:text-[var(--color-ink)]" to="/login">
+            <Link className="transition hover:text-[var(--color-ink)]" to="/internal">
               Portal admin &amp; supir
             </Link>
             <span className="text-[var(--color-dim)]">© {TAHUN_INI} PANDAI</span>
@@ -385,7 +382,7 @@ export function AdminLayout() {
 
   async function keluar() {
     await logout()
-    navigate('/login', { replace: true })
+    navigate('/internal', { replace: true })
   }
 
   const commandPages = groups.flatMap((group) =>
@@ -593,7 +590,7 @@ export function SupirLayout() {
                 title="Keluar"
                 aria-label="Keluar"
                 onClick={() => {
-                  void logout().then(() => navigate('/login', { replace: true }))
+                  void logout().then(() => navigate('/internal', { replace: true }))
                 }}
               >
                 <LogOut size={16} />
@@ -648,7 +645,7 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
       </div>
     )
   }
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!user) return <Navigate to="/internal" replace state={{ from: location.pathname }} />
   if (user.role !== role) return <Navigate to={user.role === 'admin' ? '/admin' : '/sopir'} replace />
   return <>{children}</>
 }

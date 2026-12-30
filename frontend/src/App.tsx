@@ -45,14 +45,11 @@ function NotFound() {
         <div className="eyebrow mb-3">404</div>
         <h1 className="display text-3xl font-semibold">Halaman tidak ditemukan</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--color-mute)]">
-          Alamat yang Anda buka tidak tersedia. Kembali ke beranda atau masuk ke portal pengelola.
+          Alamat yang Anda buka tidak tersedia. Silakan kembali ke beranda toko.
         </p>
-        <div className="mt-6 flex justify-center gap-2">
+        <div className="mt-6 flex justify-center">
           <Link to="/" className="btn btn-primary btn-sm">
             Ke beranda
-          </Link>
-          <Link to="/login" className="btn btn-outline btn-sm">
-            Masuk
           </Link>
         </div>
       </div>
@@ -73,7 +70,7 @@ function App() {
               <Route path="produk/:id" element={<Navigate to="/" replace />} />
             </Route>
 
-            <Route path="login" element={<LoginPage />} />
+            <Route path="internal" element={<LoginPage />} />
 
             <Route
               path="admin"

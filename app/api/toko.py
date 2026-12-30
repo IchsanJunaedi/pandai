@@ -1,5 +1,5 @@
 """Produk, stok, kasir, bon, pelanggan, restok, notifikasi, log agen (semua khusus admin)."""
-from fastapi import APIRouter
+from fastapi import APIRouter, UploadFile
 from fastapi.responses import FileResponse
 from psycopg import sql
 from psycopg.errors import UniqueViolation
@@ -8,7 +8,7 @@ from app import info_toko
 from app.api import skema as s
 from app.audit import catat
 from app.auth.akses import Admin
-from app.berkas import lokasi_aman
+from app.berkas import MAKS_BYTE, hapus, lokasi_aman, simpan_gambar_admin
 from app.config import FOLDER_UPLOAD, aturan_toko
 from app.db import transaksi
 from app.debts import service as bon
@@ -150,11 +150,53 @@ def lihat_info_toko(_: Admin):
         return info_toko.baca(conn)
 
 
+def _koordinat_bawaan() -> dict | None:
+    e = aturan_toko().get("estimasi_tiba")
+    if not e:
+        return None
+    return {"lintang": float(e["toko_lintang"]), "bujur": float(e["toko_bujur"])}
+
+
 @router.put("/info-toko", tags=["Info toko"], response_model=s.InfoToko)
 def ubah_info_toko(isi: s.InfoTokoBaru, admin: Admin):
     """Kirim formulir LENGKAP: isian yang tidak dikirim menjadi kosong. Langsung dipakai AI di balasan berikutnya."""
     with transaksi() as conn:
         return info_toko.ubah(conn, admin["id"], {k: v or None for k, v in isi.model_dump().items()})
+
+
+@router.get("/etalase", tags=["Etalase"], response_model=s.Etalase)
+def lihat_etalase(_: Admin):
+    with transaksi() as conn:
+        return info_toko.baca_etalase(conn) | {"koordinat_bawaan": _koordinat_bawaan()}
+
+
+@router.put("/etalase", tags=["Etalase"], response_model=s.Etalase)
+def ubah_etalase(isi: s.EtalaseBaru, admin: Admin):
+    with transaksi() as conn:
+        return info_toko.ubah_etalase(conn, admin["id"], isi.model_dump()) | {"koordinat_bawaan": _koordinat_bawaan()}
+
+
+@router.post("/etalase/foto", tags=["Etalase"], response_model=s.Etalase)
+def unggah_foto_toko(foto: UploadFile, admin: Admin):
+    path = simpan_gambar_admin(foto.file.read(MAKS_BYTE + 1), "toko")
+    try:
+        with transaksi() as conn:
+            data, foto_lama = info_toko.ubah_foto_toko(conn, admin["id"], path)
+    except Exception:
+        hapus(path)
+        raise
+    if foto_lama and foto_lama != path:
+        hapus(foto_lama)
+    return data | {"koordinat_bawaan": _koordinat_bawaan()}
+
+
+@router.delete("/etalase/foto", tags=["Etalase"], response_model=s.Etalase)
+def hapus_foto_toko(admin: Admin):
+    with transaksi() as conn:
+        data, foto_lama = info_toko.ubah_foto_toko(conn, admin["id"], None)
+    if foto_lama:
+        hapus(foto_lama)
+    return data | {"koordinat_bawaan": _koordinat_bawaan()}
 
 
 @router.post("/stok/masuk", tags=["Produk dan stok"], response_model=s.Stok)

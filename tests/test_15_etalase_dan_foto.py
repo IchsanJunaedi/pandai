@@ -75,3 +75,119 @@ def test_publik_files_hanya_izinkan_produk_dan_toko(api):
     finally:
         for rel in rel_ok + rel_privat:
             berkas.hapus(rel)
+
+
+def test_etalase_terpisah_dari_info_toko_dan_ai(api, db):
+    from app import info_toko
+
+    assert kode(api.get("/api/etalase")) == (401, "belum_login")
+    assert kode(api.get("/api/etalase", headers=api.masuk("supir1"))) == (403, "tidak_berhak")
+    h = api.masuk("admin")
+
+    awal = api.get("/api/etalase", headers=h).json()
+    assert awal == {
+        "penawaran": None,
+        "nomor_wa_toko": None,
+        "foto_toko": None,
+        "lintang": None,
+        "bujur": None,
+        "diubah_pada": None,
+        "koordinat_bawaan": {"lintang": -6.5546, "bujur": 106.6016},
+    }
+
+    dibuat: list[str] = []
+    try:
+        r_foto = api.post("/api/etalase/foto", headers=h, files={"foto": ("toko.png", _buat_gambar("PNG", "RGBA"), "image/png")})
+        assert r_foto.status_code == 200
+        foto1 = r_foto.json()["foto_toko"]
+        assert foto1 and foto1.startswith("toko/") and (FOLDER_UPLOAD / foto1).is_file()
+        dibuat.append(foto1)
+
+        r_simpan = api.put(
+            "/api/etalase",
+            headers=h,
+            json={
+                "penawaran": "  Material lengkap siap antar cepat.  ",
+                "nomor_wa_toko": "0812-3456-7890",
+                "lintang": -6.55,
+                "bujur": 106.60,
+            },
+        )
+        assert r_simpan.status_code == 200
+        d = r_simpan.json()
+        assert d["penawaran"] == "Material lengkap siap antar cepat."
+        assert d["nomor_wa_toko"] == "6281234567890"
+        assert d["foto_toko"] == foto1
+        assert (d["lintang"], d["bujur"]) == (-6.55, 106.60)
+        assert d["diubah_pada"]
+
+        # Info AI tetap kosong dan tidak tercampur key etalase
+        ai_info = api.get("/api/info-toko", headers=h).json()
+        assert not any(ai_info.values())
+        with db() as c:
+            teks_ai = info_toko.untuk_ai(c)
+        assert "foto_toko" not in teks_ai and "penawaran" not in teks_ai and "6281234567890" not in teks_ai
+
+        # Mengubah info AI tidak menghapus data etalase
+        assert api.put("/api/info-toko", headers=h, json={"alamat": "Jl. Raya Jambu No.15"}).status_code == 200
+        assert api.get("/api/etalase", headers=h).json()["penawaran"] == "Material lengkap siap antar cepat."
+        assert api.get("/api/etalase", headers=h).json()["foto_toko"] == foto1
+
+        # Ganti foto toko: foto lama terhapus di disk
+        r_foto2 = api.post("/api/etalase/foto", headers=h, files={"foto": ("toko2.webp", _buat_gambar("WEBP"), "image/webp")})
+        assert r_foto2.status_code == 200
+        foto2 = r_foto2.json()["foto_toko"]
+        assert foto2 and foto2 != foto1 and (FOLDER_UPLOAD / foto2).is_file()
+        assert not (FOLDER_UPLOAD / foto1).exists()
+        dibuat.append(foto2)
+
+        # Hapus foto toko
+        r_del = api.delete("/api/etalase/foto", headers=h)
+        assert r_del.status_code == 200
+        assert r_del.json()["foto_toko"] is None
+        assert r_del.json()["nomor_wa_toko"] == "6281234567890"
+        assert not (FOLDER_UPLOAD / foto2).exists()
+
+        # Log admin mencatat keterangan bahasa Indonesia
+        logs = api.get("/api/log-admin", headers=h).json()["data"]
+        aksi_ket = {x["aksi"]: x["keterangan"] for x in logs}
+        assert aksi_ket.get("ubah_etalase") == "Mengubah pengaturan etalase"
+        assert aksi_ket.get("ubah_foto_toko") == "Mengunggah foto toko"
+        assert aksi_ket.get("hapus_foto_toko") == "Menghapus foto toko"
+    finally:
+        for rel in dibuat:
+            berkas.hapus(rel)
+
+
+def test_etalase_menolak_input_tidak_valid(api):
+    h = api.masuk("admin")
+    r_ok = api.post("/api/etalase/foto", headers=h, files={"foto": ("ok.jpg", _buat_gambar("JPEG"), "image/jpeg")})
+    foto_awal = r_ok.json()["foto_toko"]
+    try:
+        for isi in (
+            {"lintang": -6.5},
+            {"bujur": 106.6},
+            {"lintang": 95, "bujur": 106.6},
+            {"lintang": -6.5, "bujur": 190},
+            {"nomor_wa_toko": "abc123"},
+            {"nomor_wa_toko": "123"},
+            {"penawaran": "x" * 201},
+            {"ekstra": 1},
+        ):
+            assert kode(api.put("/api/etalase", headers=h, json=isi)) == (422, "input_tidak_valid"), isi
+
+        assert kode(api.post("/api/etalase/foto", headers=h, files={"foto": ("a.txt", b"bukan", "text/plain")})) == (
+            415,
+            "jenis_file_ditolak",
+        )
+        assert kode(
+            api.post(
+                "/api/etalase/foto",
+                headers=h,
+                files={"foto": ("besar.jpg", b"\xff\xd8\xff\xe0" + b"0" * berkas.MAKS_BYTE, "image/jpeg")},
+            )
+        ) == (413, "file_terlalu_besar")
+        assert api.get("/api/etalase", headers=h).json()["foto_toko"] == foto_awal
+    finally:
+        if foto_awal:
+            berkas.hapus(foto_awal)

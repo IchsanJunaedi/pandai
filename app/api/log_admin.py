@@ -48,6 +48,9 @@ KETERANGAN = {
     "restok_ditolak": "Menolak saran restok {nama}",
     "ubah_tarif_ongkir": "Mengubah tarif ongkir",
     "ubah_info_toko": "Mengubah info toko",
+    "ubah_etalase": "Mengubah pengaturan etalase",
+    "ubah_foto_toko": "Mengunggah foto toko",
+    "hapus_foto_toko": "Menghapus foto toko",
     "ubah_pelanggan": "Mengubah data pelanggan {nama}",
     "balas_customer": "Membalas pesan pelanggan {nama}",
 }

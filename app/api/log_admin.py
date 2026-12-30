@@ -42,6 +42,8 @@ KETERANGAN = {
     "setujui_pengingat": "Menyetujui pengingat bon order #{order_id}",
     "tambah_produk": "Menambah produk {nama}",
     "ubah_produk": "Mengubah produk {nama}",
+    "ubah_foto_produk": "Mengunggah foto produk {nama}",
+    "hapus_foto_produk": "Menghapus foto produk {nama}",
     "stok_masuk": "Mencatat stok masuk {nama}",
     "opname": "Menyamakan stok {nama} dengan hitungan fisik",
     "restok_disetujui": "Menyetujui saran restok {nama}",

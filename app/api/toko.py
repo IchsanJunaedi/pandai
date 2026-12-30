@@ -1,4 +1,6 @@
 """Produk, stok, kasir, bon, pelanggan, restok, notifikasi, log agen (semua khusus admin)."""
+from typing import Literal
+
 from fastapi import APIRouter, UploadFile
 from fastapi.responses import FileResponse
 from psycopg import sql
@@ -22,47 +24,59 @@ PRODUK = ("SELECT p.*, s.jumlah_fisik, s.jumlah_ditahan, s.jumlah_fisik - s.juml
           "FROM products p JOIN stocks s ON s.product_id=p.id")
 
 
+def _status_produk(tersedia: float, stok_minimum: float) -> Literal["tersedia", "terbatas", "habis"]:
+    if tersedia <= 0:
+        return "habis"
+    if tersedia < stok_minimum:
+        return "terbatas"
+    return "tersedia"
+
+
 @router.get("/publik/beranda", tags=["Publik"])
-def beranda_publik(cari: str = "", kategori: str | None = None):
-    """Nama toko, info singkat, dan live stock produk aktif untuk halaman beranda (tanpa login)."""
+def beranda_publik(cari: str = "", kategori: str | None = None,
+                   status: Literal["tersedia", "terbatas", "habis"] | None = None):
+    """Info etalase dan katalog produk aktif untuk halaman beranda (tanpa login dan tanpa angka stok)."""
     with transaksi() as conn:
         info = info_toko.baca(conn)
+        etalase = info_toko.baca_etalase(conn)
         semua = conn.execute(
-            "SELECT p.id, p.nama, p.merek, p.kategori, p.satuan, p.harga, "
+            "SELECT p.id, p.nama, p.merek, p.kategori, p.satuan, p.harga, p.foto_path, "
             "s.jumlah_fisik - s.jumlah_ditahan AS tersedia, s.stok_minimum "
             "FROM products p JOIN stocks s ON s.product_id=p.id "
             "WHERE p.aktif ORDER BY p.nama, p.merek, p.id"
         ).fetchall()
     daftar_kategori = sorted({r["kategori"] for r in semua})
     q = cari.strip().lower()
-    terfilter = [
-        {
+    terfilter = []
+    for r in semua:
+        st = _status_produk(float(r["tersedia"]), float(r["stok_minimum"]))
+        if q and q not in f"{r['nama']} {r['merek']} {r['kategori']}".lower():
+            continue
+        if kategori and r["kategori"] != kategori:
+            continue
+        if status and st != status:
+            continue
+        terfilter.append({
             "id": r["id"],
             "nama": r["nama"],
             "merek": r["merek"],
             "kategori": r["kategori"],
             "satuan": r["satuan"],
             "harga": int(r["harga"]),
-            "tersedia": float(r["tersedia"]),
-            "stok_minimum": float(r["stok_minimum"]),
-        }
-        for r in semua
-        if (not q or q in f"{r['nama']} {r['merek']} {r['kategori']}".lower())
-        and (not kategori or r["kategori"] == kategori)
-    ]
-    habis = sum(1 for r in semua if float(r["tersedia"]) <= 0)
-    menipis = sum(1 for r in semua if 0 < float(r["tersedia"]) < float(r["stok_minimum"]))
+            "foto_path": r["foto_path"],
+            "status": st,
+        })
+    koordinat = ({"lintang": float(etalase["lintang"]), "bujur": float(etalase["bujur"])}
+                 if etalase["lintang"] is not None and etalase["bujur"] is not None else _koordinat_bawaan())
     return {
         "nama_toko": aturan_toko()["nama_toko"],
+        "penawaran": etalase["penawaran"],
+        "nomor_wa": etalase["nomor_wa_toko"],
+        "foto_toko": etalase["foto_toko"],
         "alamat": info.get("alamat"),
         "jam_buka": info.get("jam_buka"),
         "wilayah_antar": info.get("wilayah_antar"),
-        "ringkasan": {
-            "total_produk": len(semua),
-            "tersedia": len(semua) - habis - menipis,
-            "menipis": menipis,
-            "habis": habis,
-        },
+        "koordinat": koordinat,
         "kategori": daftar_kategori,
         "produk": terfilter,
     }
@@ -127,6 +141,39 @@ def ubah_produk(id: s.Id, isi: s.ProdukUbah, admin: Admin):
             return conn.execute(PRODUK + " WHERE p.id=%s", (id,)).fetchone()
     except UniqueViolation:
         raise Galat("produk_sudah_ada", "Produk dengan nama dan merek ini sudah ada.") from None
+
+
+def _set_foto_produk(id: int, admin_id: int, path: str | None) -> tuple[dict, str | None]:
+    with transaksi() as conn:
+        lama = conn.execute("SELECT foto_path FROM products WHERE id=%s FOR UPDATE", (id,)).fetchone()
+        if not lama:
+            raise tidak_ada("Produk")
+        conn.execute("UPDATE products SET foto_path=%s WHERE id=%s", (path, id))
+        aksi = "ubah_foto_produk" if path else "hapus_foto_produk"
+        catat(conn, f"user:{admin_id}", aksi, "products", id,
+              {"foto_path": lama["foto_path"]}, {"foto_path": path})
+        return conn.execute(PRODUK + " WHERE p.id=%s", (id,)).fetchone(), lama["foto_path"]
+
+
+@router.post("/produk/{id}/foto", tags=["Produk dan stok"], response_model=s.Produk)
+def unggah_foto_produk(id: s.Id, foto: UploadFile, admin: Admin):
+    path = simpan_gambar_admin(foto.file.read(MAKS_BYTE + 1), "produk")
+    try:
+        produk, foto_lama = _set_foto_produk(id, admin["id"], path)
+    except Exception:
+        hapus(path)
+        raise
+    if foto_lama and foto_lama != path:
+        hapus(foto_lama)
+    return produk
+
+
+@router.delete("/produk/{id}/foto", tags=["Produk dan stok"], response_model=s.Produk)
+def hapus_foto_produk(id: s.Id, admin: Admin):
+    produk, foto_lama = _set_foto_produk(id, admin["id"], None)
+    if foto_lama:
+        hapus(foto_lama)
+    return produk
 
 
 @router.get("/ongkir", tags=["Ongkir"], response_model=s.TarifOngkir)

@@ -191,3 +191,104 @@ def test_etalase_menolak_input_tidak_valid(api):
     finally:
         if foto_awal:
             berkas.hapus(foto_awal)
+
+
+def test_unggah_ganti_dan_hapus_foto_produk(api, db):
+    h = api.masuk("admin")
+    supir = api.masuk("supir1")
+    dibuat: list[str] = []
+    try:
+        assert kode(api.post("/api/produk/999999/foto", headers=h, files={"foto": ("a.png", _buat_gambar("PNG"), "image/png")})) == (
+            404,
+            "tidak_ditemukan",
+        )
+        assert kode(api.delete("/api/produk/999999/foto", headers=h)) == (404, "tidak_ditemukan")
+        assert kode(api.post("/api/produk/1/foto", headers=supir, files={"foto": ("a.png", _buat_gambar("PNG"), "image/png")})) == (
+            403,
+            "tidak_berhak",
+        )
+        assert kode(api.post("/api/produk/1/foto", headers=h, files={"foto": ("a.txt", b"jahat", "text/plain")})) == (
+            415,
+            "jenis_file_ditolak",
+        )
+
+        r1 = api.post("/api/produk/1/foto", headers=h, files={"foto": ("p1.png", _buat_gambar("PNG", "RGBA"), "image/png")})
+        assert r1.status_code == 200
+        foto1 = r1.json()["foto_path"]
+        assert foto1 and foto1.startswith("produk/") and (FOLDER_UPLOAD / foto1).is_file()
+        dibuat.append(foto1)
+        assert api.get(f"/api/publik/files/{foto1}").status_code == 200
+
+        # Daftar produk admin ikut mengembalikan foto_path
+        daftar = api.get("/api/produk?cari=Semen+Portland+50+kg&per_halaman=10", headers=h).json()["data"]
+        p1 = next(x for x in daftar if x["id"] == 1)
+        assert p1["foto_path"] == foto1
+
+        # Ganti foto: path baru berbeda dan file lama dihapus
+        r2 = api.post("/api/produk/1/foto", headers=h, files={"foto": ("p2.jpg", _buat_gambar("JPEG"), "image/jpeg")})
+        assert r2.status_code == 200
+        foto2 = r2.json()["foto_path"]
+        assert foto2 and foto2 != foto1 and (FOLDER_UPLOAD / foto2).is_file()
+        assert not (FOLDER_UPLOAD / foto1).exists()
+        dibuat.append(foto2)
+
+        # Hapus foto produk
+        r_del = api.delete("/api/produk/1/foto", headers=h)
+        assert r_del.status_code == 200 and r_del.json()["foto_path"] is None
+        assert not (FOLDER_UPLOAD / foto2).exists()
+
+        logs = api.get("/api/log-admin", headers=h).json()["data"]
+        by_aksi = {x["aksi"]: x["keterangan"] for x in logs}
+        assert by_aksi["ubah_foto_produk"].startswith("Mengunggah foto produk ")
+        assert by_aksi["hapus_foto_produk"].startswith("Menghapus foto produk ")
+    finally:
+        for rel in dibuat:
+            berkas.hapus(rel)
+
+
+def test_beranda_publik_sembunyikan_angka_stok_dan_sertakan_etalase(api, db):
+    h = api.masuk("admin")
+    with db() as c:
+        c.execute("UPDATE stocks SET jumlah_fisik=200, jumlah_ditahan=0, stok_minimum=40 WHERE product_id=1")
+        c.execute("UPDATE stocks SET jumlah_fisik=10, jumlah_ditahan=0, stok_minimum=40 WHERE product_id=2")
+        c.execute("UPDATE stocks SET jumlah_fisik=0, jumlah_ditahan=0 WHERE product_id=3")
+        c.execute("UPDATE products SET aktif=false WHERE id=4")
+
+    # Koordinat fallback ke config_toko.toml bila etalase belum diisi
+    awal = api.get("/api/publik/beranda").json()
+    assert awal["nama_toko"] == "TB Sinar Jaya"
+    assert awal["koordinat"] == {"lintang": -6.5546, "bujur": 106.6016}
+    assert "ringkasan" not in awal
+
+    assert api.put(
+        "/api/info-toko",
+        headers=h,
+        json={"alamat": "Jl. Raya Jambu No.15", "jam_buka": "07.00-16.00", "wilayah_antar": "Leuwisadeng"},
+    ).status_code == 200
+    assert api.put(
+        "/api/etalase",
+        headers=h,
+        json={"penawaran": "Kirim cepat hari ini", "nomor_wa_toko": "081299990000", "lintang": -6.554, "bujur": 106.601},
+    ).status_code == 200
+
+    res = api.get("/api/publik/beranda").json()
+    assert res["penawaran"] == "Kirim cepat hari ini"
+    assert res["nomor_wa"] == "6281299990000"
+    assert res["alamat"] == "Jl. Raya Jambu No.15"
+    assert res["jam_buka"] == "07.00-16.00"
+    assert res["wilayah_antar"] == "Leuwisadeng"
+    assert res["koordinat"] == {"lintang": -6.554, "bujur": 106.601}
+    assert "ringkasan" not in res
+
+    by_id = {p["id"]: p for p in res["produk"]}
+    assert 4 not in by_id
+    assert by_id[1]["status"] == "tersedia"
+    assert by_id[2]["status"] == "terbatas"
+    assert by_id[3]["status"] == "habis"
+    for item in res["produk"]:
+        assert set(item) == {"id", "nama", "merek", "kategori", "satuan", "harga", "foto_path", "status"}
+
+    terbatas = api.get("/api/publik/beranda?status=terbatas").json()["produk"]
+    assert any(p["id"] == 2 for p in terbatas) and all(p["status"] == "terbatas" for p in terbatas)
+    assert api.get("/api/publik/beranda?cari=%25").json()["produk"] == []
+    assert kode(api.get("/api/publik/beranda?status=tidak_valid")) == (422, "input_tidak_valid")

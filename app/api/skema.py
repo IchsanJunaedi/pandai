@@ -485,6 +485,7 @@ class Produk(BaseModel):
     berat_kg: float | None
     harga: int
     aktif: bool
+    foto_path: str | None = None
     jumlah_fisik: float
     jumlah_ditahan: float
     tersedia: float

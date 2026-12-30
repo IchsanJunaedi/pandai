@@ -257,16 +257,26 @@ export function HomePage() {
                   Pesan via WhatsApp
                 </a>
               ) : (
-                <a href="#lokasi" className="btn btn-primary btn-lg">
-                  <MapPin size={18} aria-hidden="true" />
-                  Lihat lokasi toko
-                </a>
+                <button
+                  type="button"
+                  disabled
+                  title="Nomor WhatsApp toko belum diatur"
+                  className="btn btn-primary btn-lg cursor-not-allowed opacity-60"
+                >
+                  <MessageCircle size={18} aria-hidden="true" />
+                  Pesan via WhatsApp
+                </button>
               )}
-              <a href="#katalog" className="btn btn-outline btn-lg">
-                Lihat katalog
-                <ArrowRight size={16} aria-hidden="true" />
+              <a href="#lokasi" className="btn btn-outline btn-lg">
+                <MapPin size={18} aria-hidden="true" />
+                Lihat lokasi toko
               </a>
             </div>
+            {!waUtama ? (
+              <p className="mt-2.5 text-xs text-[var(--color-mute)]">
+                Nomor WhatsApp toko belum diatur.
+              </p>
+            ) : null}
             {data?.jam_buka || data?.wilayah_antar ? (
               <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--color-mute)] sm:text-sm">
                 {data.jam_buka ? (

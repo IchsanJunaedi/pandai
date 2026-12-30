@@ -224,15 +224,23 @@ export function ProductVisual({
 
   return (
     <div
-      className={cn('relative flex shrink-0 items-center justify-center overflow-hidden border border-[var(--color-line)]', height, className)}
-      style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${color} 14%, var(--color-panel2)), var(--color-panel))` }}
+      className={cn(
+        'relative flex shrink-0 items-center justify-center overflow-hidden border border-[var(--color-line)]',
+        height,
+        tampilFoto && (size === 'xs' ? 'bg-white p-0.5' : 'bg-white p-1.5'),
+        className,
+      )}
+      style={
+        tampilFoto
+          ? undefined
+          : { background: `linear-gradient(150deg, color-mix(in srgb, ${color} 14%, var(--color-panel2)), var(--color-panel))` }
+      }
     >
       {tampilFoto && url ? (
         <img
           src={url}
           alt={alt ?? kategori}
-          loading="lazy"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
           onError={() => setGagalPath(fotoPath ?? null)}
         />
       ) : (

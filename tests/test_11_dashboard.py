@@ -95,38 +95,28 @@ def test_ringkasan_sama_dengan_daftarnya(api, db):
 def test_tarif_ongkir_diatur_admin(api, db):
     cid, h = b.customer(db), api.masuk("admin")
     bawaan = aturan_toko()["ongkir"]
+    oid = b.terkonfirmasi(db, cid)  # 10 sak x 50 kg
 
-    def ongkir(oid):
-        return api.get(f"/api/orders/{oid}", headers=h).json()["ongkir"]
+    def saran():
+        return api.get(f"/api/orders/{oid}", headers=h).json()["saran_ongkir"]
 
     assert api.get("/api/ongkir", headers=h).json() == {**bawaan, "diubah_pada": None}
-    lama = b.terkonfirmasi(db, cid)  # 10 sak x 50 kg
-    assert ongkir(lama) == bawaan["dasar"] + bawaan["per_kg"] * 500
+    assert saran() == {"nominal": bawaan["dasar"] + bawaan["per_kg"] * 500, "sumber": "tarif"}
 
     r = api.put("/api/ongkir", headers=h, json={"dasar": 15000, "per_kg": 100})
     assert r.status_code == 200 and (r.json()["dasar"], r.json()["per_kg"]) == (15000, 100) and r.json()["diubah_pada"]
     assert api.get("/api/ongkir", headers=h).json() == r.json()
-    assert ongkir(b.draf(db, cid)) == 15000 + 100 * 500
-    assert ongkir(b.draf(db, cid, pengambilan="ambil")) == 0
-
-    # Yang sudah disetujui customer tidak berubah diam-diam; dihitung ulang hanya kalau admin mengubah pesanannya.
-    assert ongkir(lama) == bawaan["dasar"] + bawaan["per_kg"] * 500
-    assert api.post(f"/api/orders/{lama}/ubah", headers=h, json={"catatan": "tes"}).json()["ongkir"] == 65000
+    assert saran()["nominal"] == 15000 + 100 * 500
+    o = api.get(f"/api/orders/{oid}", headers=h).json()
+    assert (o["ongkir"], o["ongkir_diisi"], o["total"]) == (0, False, 680000)     # tarif hanya saran, tidak pernah masuk sendiri
 
     assert api.put("/api/ongkir", headers=h, json={"dasar": 0, "per_kg": 0}).status_code == 200
-    assert ongkir(b.draf(db, cid)) == 0  # nol adalah tarif sah, bukan "belum diatur"
+    assert saran() == {"nominal": 0, "sumber": "tarif"}
     with db() as c:
         log = c.execute("SELECT aktor, sebelum, sesudah FROM audit_logs WHERE aksi='ubah_tarif_ongkir' ORDER BY id").fetchall()
     assert [(x["aktor"], x["sebelum"], x["sesudah"]) for x in log] == [
         ("user:1", bawaan, {"dasar": 15000, "per_kg": 100}),
         ("user:1", {"dasar": 15000, "per_kg": 100}, {"dasar": 0, "per_kg": 0})]
-
-
-def test_tarif_rata_tidak_melihat_berat(api, db):
-    cid, h = b.customer(db), api.masuk("admin")
-    assert api.put("/api/ongkir", headers=h, json={"dasar": 25000, "per_kg": 0}).status_code == 200
-    for jumlah in (1, 10):
-        assert api.get(f"/api/orders/{b.draf(db, cid, jumlah=jumlah)}", headers=h).json()["ongkir"] == 25000
 
 
 def test_tarif_ongkir_menolak_isian_salah(api, db):
@@ -142,7 +132,7 @@ def test_tarif_ongkir_menolak_isian_salah(api, db):
 def test_info_toko_diisi_admin_dan_dipakai_ai(api, chat, db):
     h = api.masuk("admin")
     kosong = api.get("/api/info-toko", headers=h).json()
-    assert set(kosong) == {*info_toko.ISIAN, "diubah_pada"} and not any(kosong.values())
+    assert set(kosong) == {*info_toko.ISIAN, "diubah_pada", "lokasi_terbaca"} and not any(kosong.values())
     chat.kirim("alamatnya dimana?", "Belum tahu, mau saya tanyakan ke admin?")
     assert "BELUM diisi admin: alamat toko" in chat.llm.dilihat[0] and "Info toko dari admin" not in chat.llm.dilihat[0]
 

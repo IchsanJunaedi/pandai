@@ -22,6 +22,7 @@ import {
   nomorWa,
   rupiah,
   tanggalJam,
+  waTampil,
 } from '../../lib/format'
 import { useAsyncData } from '../../lib/hooks'
 import type { CustomerDetail, MetodeBayar, Order, OrderDetail, OrderStatus, Pengambilan } from '../../lib/types'
@@ -53,7 +54,7 @@ const METODE_URUTAN = Object.keys(METODE) as MetodeBayar[]
 const PENGAMBILAN_URUTAN = Object.keys(PENGAMBILAN) as Pengambilan[]
 
 function namaPembeli(order: Order, customer?: CustomerDetail): string {
-  return customer?.nama?.trim() || (order.customer_id ? `Pelanggan #${order.customer_id}` : 'Pembeli kasir')
+  return customer?.nama?.trim() || (customer?.nomor_wa ? waTampil(customer.nomor_wa) : '') || (order.customer_id ? `Pelanggan #${order.customer_id}` : 'Pembeli kasir')
 }
 
 function tanggalSekarang(): Date {
@@ -537,7 +538,7 @@ export default function TransactionsPage() {
                     checked={hanyaCekMutasi}
                     onChange={(e) => setHanyaCekMutasi(e.target.checked)}
                   />
-                  Hanya yang perlu cek mutasi
+                  Hanya yang perlu cek rekening
                 </label>
               </div>
             ) : null}
@@ -627,7 +628,7 @@ export default function TransactionsPage() {
                             <td className="td">
                               <div className="flex flex-wrap gap-1.5">
                                 <OrderStatusBadge order={order} />
-                                {order.perlu_cek_mutasi ? <Badge tone="amber">Perlu cek mutasi</Badge> : null}
+                                {order.perlu_cek_mutasi ? <Badge tone="amber">Perlu cek rekening</Badge> : null}
                               </div>
                             </td>
                             <td className="td whitespace-nowrap">{METODE[order.metode_bayar]}</td>
@@ -667,7 +668,7 @@ export default function TransactionsPage() {
                       </span>
                       <span className="mt-3 flex flex-wrap gap-1.5">
                         <OrderStatusBadge order={order} />
-                        {order.perlu_cek_mutasi ? <Badge tone="amber">Perlu cek mutasi</Badge> : null}
+                        {order.perlu_cek_mutasi ? <Badge tone="amber">Perlu cek rekening</Badge> : null}
                       </span>
                     </button>
                   )

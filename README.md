@@ -41,6 +41,9 @@ flowchart LR
   membatalkan, dan mengecek status.
 - **Menyusun rencana bertahap.** Untuk tembok bata, agen menyusun langkah, lalu menyusun ulang kalau stok kurang atau lewat
   budget. Tiap langkah dan versinya tersimpan dan bisa ditampilkan di dashboard.
+- **Menyelamatkan penjualan yang hampir tidak jadi.** Barang yang dicari tapi tidak ada dicatat per orang, lalu pelanggannya
+  dikabari begitu barangnya masuk. Barang sisa ditawarkan hanya ke pelanggan yang butuhnya pas, dengan harga terendah dari admin.
+  Pesanan yang tidak dibalas ditanyakan sekali, dan alasan tidak jadinya dicatat untuk owner. Tiap Senin admin menerima perkiraan rupiahnya. Coba dengan `python -m scripts.contoh_penyelamat`.
 - **Manusia tetap memutuskan.** Customer menyetujui ringkasan, admin menyetujui order dan menandai lunas. Agen tidak punya
   tool untuk itu.
 - **Alur toko lengkap.** Pembayaran transfer, bon, atau di toko; link upload bukti bayar; pengiriman dan foto bukti dari
@@ -100,17 +103,17 @@ Salin `.env.example` menjadi `.env`, lalu isi. **Jangan commit file `.env`.** Un
 | `EMBED_MODEL` | Model E5 lokal, tanpa API. Bawaan `intfloat/multilingual-e5-small` (384 dimensi, sama dengan kolom database) |
 | `RAG_BATAS_KEMIRIPAN`, `RAG_BATAS_KATA` | Hasil hitungan `scripts/nilai_rag.py`, lihat bagian RAG |
 | `WA_MODE` | `simulasi` (tidak mengirim apa pun) atau `fonnte` |
-| `FONNTE_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_WA` | Wajib kalau `WA_MODE=fonnte`. Nomor ditulis `62...` |
+| `FONNTE_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_WA` | Wajib kalau `WA_MODE=fonnte`. Nomor ditulis `62...`. `ADMIN_WA` adalah nomor owner: menerima kabar toko dan boleh mencatat barang masuk lewat chat, jadi harus berbeda dari nomor toko yang tersambung ke Fonnte |
 | `PUBLIC_BASE_URL` | Alamat publik server (https) untuk link upload bukti bayar. Kosong = tagihan tanpa link |
 | `LOG_PAYLOAD_WEBHOOK` | `true` sementara saja, untuk melihat payload Fonnte asli di log |
 | `INFO_REKENING`, `QRIS_URL` | Tampil di tagihan customer, tidak pernah dikirim ke LLM |
-| `FRONTEND_ORIGIN` | Origin untuk CORS, pisahkan dengan koma |
+| `FRONTEND_ORIGIN` | Origin untuk CORS, pisahkan dengan koma. Alamat `https://` pertama juga dipakai untuk tautan dashboard di WhatsApp admin |
 | `ADMIN_PASSWORD`, `SUPIR_PASSWORD` | Password awal, dipakai seed |
 | `SHEETS_WEBHOOK_URL`, `SHEETS_WEBHOOK_SECRET` | Opsional, lihat bagian Google Sheets |
 | `OSRM_URL` | Opsional, layanan rute untuk perkiraan jam tiba. Tanpa API key. Kosong = dihitung dari garis lurus |
 
 Ongkir, batas waktu, jatuh tempo, dan rumus kebutuhan material ada di `config_toko.toml`. **Semua angkanya contoh.**
-Tarif ongkir di file itu hanya bawaan; begitu admin mengaturnya lewat dashboard, yang dipakai tarif dari admin.
+Tarif ongkir di file itu hanya angka awal; ongkir tiap pesanan diisi admin saat menyetujui.
 
 ## 5. Cara Menjalankan (Getting Started)
 
@@ -137,6 +140,7 @@ dan job terjadwal hidup di dalam proses.
 .venv/bin/python -m scripts.demo                  # dengan LLM asli
 .venv/bin/python -m scripts.demo --tanpa-openai   # balasan AI memakai naskah tiruan
 .venv/bin/python -m app.simulasi                  # chat manual di terminal
+.venv/bin/python -m app.simulasi --nomor 62...    # isi ADMIN_WA untuk mencoba chat sebagai owner
 ```
 
 Alurnya: tanya -> bandingkan merek -> pesan -> SETUJU -> admin setuju -> foto bukti -> lunas -> siapkan -> supir
@@ -154,11 +158,11 @@ Ringkasan dari uji dengan model asli:
 >
 > **Customer:** oke ganti bata ringan aja
 >
-> **PANDAI:** Sudah diganti dan draf ordernya siap. Kalau sudah sesuai, balas SETUJU.
+> **PANDAI:** Sudah diganti ke bata ringan, Kak. Kalau sudah cocok, balas SETUJU #1.
 >
 > **Customer:** SETUJU
 >
-> **PANDAI:** Order #1 sudah diteruskan ke admin. Statusnya menunggu persetujuan admin.
+> **PANDAI:** Pesanan #1 sudah masuk ke admin. Nanti dikabari setelah dicek.
 
 Di balik layar, versi pertama rencana tercatat `gagal` di langkah budget, lalu versi kedua `selesai`. Lihat dengan
 `GET /api/rencana/{id}`.
@@ -271,6 +275,22 @@ ucapan bot tetap perlu dibaca:
 - Dokumen RAG yang jauh di bawah hasil terbaik tidak dikirim. Batasnya di `app/rag/cari.py`; periksa dengan `nilai_rag`.
 - Tiap panggilan LLM mencatat `pandai.token: masuk=... cache=... keluar=...` di log, tanpa isi chat.
 
+### Chat owner
+
+Dari nomor `ADMIN_WA`, owner bisa chat ke nomor toko. Pesannya dijawab `app/agent/owner.py`, terpisah dari chat pelanggan.
+
+```
+Owner : semen garudaku 50 kg masuk 100
+PANDAI: Barang masuk:
+        - Semen Portland 50 kg (Garudaku): tambah 100 sak, dari 200 jadi 300
+        Kalau betul, balas YA.
+Owner : ya
+PANDAI: Sudah dicatat.
+```
+
+Stok baru berubah setelah YA, dan hanya kalau rincian itu pesan terakhir yang diterima owner. Owner juga bisa bertanya penjualan, bon,
+stok, dan tugas yang menunggu. Harga, pelunasan, pengembalian uang, dan persetujuan pesanan tidak bisa lewat chat.
+
 ### Status order
 
 ```
@@ -360,9 +380,14 @@ Untuk permintaan seperti "siapkan bahan tembok bata 20 m2, budget 2 juta", AI me
 | `GET /ongkir` | Tarif yang berlaku: `dasar`, `per_kg`, dan `diubah_pada` (`null` = masih tarif bawaan) |
 | `PUT /ongkir` | Ganti tarif: `{"dasar": 20000, "per_kg": 0}`. Keduanya wajib diisi; `per_kg` 0 berarti tarif rata |
 
-Tarif baru berlaku untuk draf berikutnya. Pesanan yang ringkasannya sudah dikirim tetap memakai ongkir lama, karena angka
-itu yang dilihat customer. Kalau admin mengubah pesanan itu tanpa mengisi `ongkir`, ongkirnya dihitung ulang dengan tarif
-terbaru dan customer harus menyetujui lagi. Ongkir satu pesanan tetap bisa diubah sendiri lewat `POST /orders/{id}/ubah`.
+Tarif ini hanya **angka awal**. Ongkir sebenarnya diisi admin saat menyetujui pesanan antar:
+`POST /orders/{id}/setujui` dengan `{"ongkir": 10000}` (0 = gratis). Tanpa itu jawabannya 422 `ongkir_belum_diisi`.
+
+- `saran_ongkir` di `GET /orders/{id}` berisi isian awalnya: ongkir terakhir pelanggan itu ke desa yang sama, lalu yang paling
+  sering dipakai ke desa itu, lalu tarif di atas. Yang ditagih selalu angka dari admin.
+- Selama `ongkir_diisi` masih `false`, `total` baru berisi harga barang.
+- Transfer: tagihannya sudah termasuk ongkir. Bon: pesanan kembali ke draf dan customer membalas SETUJU sekali lagi, karena
+  totalnya menjadi utang.
 
 ### Info toko
 
@@ -389,18 +414,20 @@ WhatsApp toko tidak ikut, karena tidak lewat sistem ini.
 
 Saat supir menekan berangkat, customer mendapat pesan seperti ini, sekali saja:
 
-> Order #12 sedang di jalan. Perkiraan tiba sekitar 10.30-11.00 WIB, tergantung lalu lintas.
+> Pesanan #12 sedang di jalan. Kira-kira sampai pukul 10.30-11.00 WIB, tergantung lalu lintas.
 
 - Dihitung dari titik toko ke desa atau kecamatan di alamat customer. Ini bukan pelacakan posisi supir.
-- Mencakup 183 kecamatan di Jabodetabek, tanpa Kepulauan Seribu. Titik desa belum ada untuk sebagian besar Kabupaten
-  Tangerang, jadi di sana dihitung per kecamatan.
+- Mencakup 183 kecamatan di Jabodetabek, tanpa Kepulauan Seribu, beserta hampir semua desanya. Desa yang titiknya
+  tidak ditemukan dihitung dari kecamatannya.
 - **Tanpa jam** kalau tempatnya tidak dikenal, di luar Jabodetabek, atau namanya ada di beberapa tempat, misalnya hanya
   "Cipayung" (ada di Depok dan Jakarta Timur). Juga kalau supir masih membawa kiriman lain.
 - Kalau customer bertanya "sampai mana", AI menyebut perkiraan yang sama. Dashboard bisa membacanya di `tiba_dari` dan
   `tiba_sampai` pada data pengiriman.
 - Alamat customer tidak pernah dikirim ke luar. Layanan rute hanya menerima titik toko dan titik desa atau kecamatannya.
-- Titik toko dan pengalinya ada di `[estimasi_tiba]` di `config_toko.toml`. **Titik yang sekarang hanya contoh.** Cocokkan
-  pengalinya dengan beberapa kiriman sungguhan, karena waktu tempuh dari layanan rute adalah mobil tanpa macet.
+- Titik toko dibaca dari alamat toko yang diisi admin di Pengaturan toko; tulis desa dan kecamatannya. Selama kosong, dipakai
+  titik TB Sinar Jaya dari `[estimasi_tiba]` di `config_toko.toml`, tempat pengalinya juga berada.
+  Cocokkan pengalinya dengan beberapa kiriman sungguhan, karena waktu dari layanan rute adalah mobil tanpa macet.
+- Jarak dan lama jalannya juga terlihat admin sebelum menyetujui order antar (`perjalanan` di `GET /orders/{id}`).
 
 ### Log aktivitas admin
 
@@ -487,6 +514,7 @@ bon baru, sisa bon, jumlah stok menipis, jumlah kiriman tertunda.
 | Waktu | Pekerjaan |
 |---|---|
 | Tiap 5 detik | Kirim antrean notifikasi, ulangi yang gagal (maksimal 5 percobaan) |
-| Tiap 5 menit | Ingatkan atau batalkan order yang tidak diputuskan admin; tandai `perlu_cek_mutasi`; ingatkan barang yang belum diambil |
-| 08.00 | Draf pengingat bon, saran restok |
+| Tiap 5 menit | Ingatkan admin kalau order belum diputuskan 30 menit (jam 07-17 saja) dan 4 jam sebelum batas, lalu batalkan yang lewat batas; tandai `perlu_cek_mutasi`; ingatkan barang yang belum diambil |
+| 08.00 | Draf pengingat bon, saran restok (dari penjualan 30 hari, atau batas minimal kalau datanya belum cukup), kabar ke pelanggan yang menunggu barang |
+| Senin 08.05 | Laporan mingguan: barang dicari tapi tidak ada, pesanan tidak jadi beserta alasannya, yang jadi dibeli setelah dikabari atau ditanya, dan barang sisa yang terjual |
 | 21.00 | Rekap harian ke admin dan Google Sheets |

@@ -36,7 +36,7 @@ def test_customer_batal_setelah_ditanya(chat, siapkan):
     oid = siapkan(db, b.customer(db, NOMOR))
     awal = b.status(db, oid)
     r = chat.kirim("saya mau batal", BATAL(oid), "Baik, mohon dipastikan dulu.")
-    assert f"Balas BATAL #{oid}" in r and b.status(db, oid) == awal
+    assert f"balas BATAL #{oid}" in r and b.status(db, oid) == awal
     chat.kirim(f"BATAL #{oid}", BATAL(oid), "Pesanan sudah dibatalkan.")
     assert b.status(db, oid) == "batal" and b.stok(db) == (200, 0)
     assert len(ke_admin(db, "order_batal")) == (awal != "draf") and ke_admin(db) == []
@@ -145,7 +145,7 @@ def test_batal_dan_persetujuan_admin_bersamaan(db):
     def aksi(siapa):
         with db() as c:
             if siapa == "admin":
-                order.setujui(c, b.ADMIN, oid)
+                order.setujui(c, b.ADMIN, oid, 0)
             else:
                 order.batal_oleh_customer(c, cid, oid, True)
     hasil = serempak(aksi, ["admin", "customer"])
@@ -231,7 +231,7 @@ def test_penggantian_sampai_selesai(db):
             "buat_penggantian", "jadwalkan_penggantian", "kiriman_dikirim", "kiriman_cek_bukti", "selesaikan_penggantian",
             "barang_kembali", "barang_kembali"]
         isi = " ".join(x["isi"] for x in c.execute("SELECT isi FROM notifications WHERE customer_id IS NOT NULL"))
-    assert "Barang pengganti order #1 sedang di jalan" in isi and "Bukti kirim barang pengganti order #1" in isi
+    assert "Barang pengganti pesanan #1 sedang di jalan" in isi and "Bukti kirim barang pengganti order #1" in isi
 
 
 def test_syarat_penggantian(db):

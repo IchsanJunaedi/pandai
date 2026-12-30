@@ -5,6 +5,7 @@ from app.api import skema as s
 from app.auth.akses import Admin
 from app.db import transaksi
 from app.debts import service as bon
+from app.delivery import estimasi
 from app.delivery import service as kirim
 from app.galat import tidak_ada
 from app.orders import nota, service
@@ -30,16 +31,21 @@ def detail(id: s.Id, _: Admin):
         if not o:
             raise tidak_ada("Order")
         cid = o["customer_id"]
-        return {
+        antar = o["pengambilan"] == "antar" and o["status"] not in ("selesai", "batal")
+        toko = estimasi.titik_toko(conn) if antar else None
+        isi = {
             **o,
             "items": nota.daftar_item(conn, id),
             "customer": conn.execute("SELECT id, nomor_wa, nama FROM customers WHERE id=%s", (cid,)).fetchone(),
-            "bon": bon.ringkasan(conn, cid) if cid and o["metode_bayar"] == "bon" else None,
+            "bon": bon.ringkasan(conn, cid, o) if cid and o["metode_bayar"] == "bon" else None,
+            "utang": conn.execute("SELECT jumlah, sisa, jatuh_tempo FROM debts WHERE order_id=%s", (id,)).fetchone(),
+            "saran_ongkir": service.saran_ongkir(conn, o) if antar and o["status"] == "menunggu_admin" else None,
             "pembayaran": conn.execute("SELECT * FROM payments WHERE order_id=%s", (id,)).fetchone(),
             "pengiriman": conn.execute("SELECT * FROM deliveries WHERE order_id=%s ORDER BY id", (id,)).fetchall(),
             "riwayat": conn.execute("SELECT * FROM audit_logs WHERE entitas='orders' AND entitas_id=%s ORDER BY id",
                                     (id,)).fetchall(),
         }
+    return {**isi, "perjalanan": estimasi.perjalanan(o["alamat"], toko)}  # di luar transaksi, karena menunggu layanan rute
 
 
 @router.get("/{id}/nota", response_model=s.Nota)
@@ -78,10 +84,11 @@ def kirim_nota(id: s.Id, admin: Admin, isi: s.KirimNota | None = None):
 
 
 @router.post("/{id}/setujui", response_model=s.Order)
-def setujui(id: s.Id, admin: Admin):
-    """Harga terkunci. Untuk transfer, tagihan dengan kode unik dikirim ke customer."""
+def setujui(id: s.Id, admin: Admin, isi: s.SetujuiOrder | None = None):
+    """Harga dan ongkir terkunci. Untuk transfer, tagihan dengan kode unik dikirim ke customer. Untuk bon yang ongkirnya baru
+    diisi atau berubah, order kembali ke draf sampai customer menyetujui totalnya."""
     with transaksi() as conn:
-        return service.setujui(conn, admin["id"], id)
+        return service.setujui(conn, admin["id"], id, isi.ongkir if isi else None)
 
 
 @router.post("/{id}/tolak", response_model=s.Order)

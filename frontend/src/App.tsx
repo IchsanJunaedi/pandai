@@ -14,10 +14,12 @@ const TransactionDetailPage = lazy(() => import('./pages/admin/TransactionDetail
 const CashierPage = lazy(() => import('./pages/admin/CashierPage'))
 const ChatAdminPage = lazy(() => import('./pages/admin/ChatAdminPage'))
 const ReplacementsPage = lazy(() => import('./pages/admin/ReplacementsPage'))
+const AiResultsPage = lazy(() => import('./pages/admin/AiResultsPage'))
 const PlansPage = lazy(() => import('./pages/admin/PlansPage'))
 const ProductsPageAdmin = lazy(() => import('./pages/admin/ProductsPage'))
 const StockPage = lazy(() => import('./pages/admin/StockPage'))
 const PredictionPage = lazy(() => import('./pages/admin/PredictionPage'))
+const RescuePage = lazy(() => import('./pages/admin/RescuePage'))
 const StoreSettingsPage = lazy(() => import('./pages/admin/StoreSettingsPage'))
 const CashPage = lazy(() => import('./pages/admin/CashPage'))
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage'))
@@ -88,10 +90,12 @@ function App() {
               <Route path="chat" element={<ChatAdminPage />} />
               <Route path="pelanggan" element={<ChatAdminPage />} />
               <Route path="penggantian" element={<ReplacementsPage />} />
+              <Route path="hasil-ai" element={<AiResultsPage />} />
               <Route path="rencana" element={<PlansPage />} />
               <Route path="barang" element={<ProductsPageAdmin />} />
               <Route path="kategori" element={<Navigate to="/admin/barang" replace />} />
               <Route path="stok" element={<StockPage />} />
+              <Route path="penyelamat" element={<RescuePage />} />
               <Route path="restok" element={<PredictionPage />} />
               <Route path="prediksi" element={<Navigate to="/admin/restok" replace />} />
               <Route path="pengaturan" element={<StoreSettingsPage />} />

@@ -1,6 +1,6 @@
 """Isi job terjadwal. Semua aman dijalankan berulang, dan tiap order diproses di transaksinya sendiri."""
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from app.config import ZONA, aturan_toko
 from app.db import transaksi
@@ -9,7 +9,9 @@ from app.format import rupiah
 from app.galat import Galat
 from app.inventory import service as gudang
 from app.orders.service import batalkan
-from app.orders.status import ambil
+from app.orders.status import ambil, pindah
+from app.penyelamat import laporan as penyelamat
+from app.penyelamat import lepas, permintaan
 from app.reports import service as laporan
 from app.reports import sheets
 from app.whatsapp import notifikasi
@@ -47,10 +49,25 @@ def periksa_persetujuan() -> None:
                 (timedelta(hours=w["ingatkan_sebelum_jam"]),), ingatkan)
 
     def batal(conn, o):
-        batalkan(conn, o, "sistem", f"Belum ada persetujuan toko dalam {w['batas_jam']} jam. Silakan pesan lagi.")
+        batalkan(conn, o, "sistem", f"Belum sempat diproses toko dalam {w['batas_jam']} jam. Kalau masih perlu, silakan pesan lagi.")
         notifikasi.ke_admin(conn, "order_kedaluwarsa", f"Order #{o['id']} batal otomatis karena tidak diputuskan.",
                             o["customer_id"], ("order", o["id"]))
     _tiap_order("status='menunggu_admin' AND batas_waktu <= now()", (), batal)
+
+
+def ingatkan_setuju(kini: datetime | None = None) -> None:
+    """Customer menunggu totalnya, jadi admin diingatkan sekali. Digabung satu pesan, dan hanya di jam kerja."""
+    w, kini = aturan_toko()["waktu"], kini or datetime.now(ZONA)
+    if not w["jam_ingatkan"][0] <= kini.hour < w["jam_ingatkan"][1]:
+        return
+    with transaksi() as conn:
+        daftar = conn.execute(
+            "UPDATE orders SET diingatkan_pada=%s WHERE status='menunggu_admin' AND dikonfirmasi_pada <= %s "
+            "AND (diingatkan_pada IS NULL OR diingatkan_pada < dikonfirmasi_pada) RETURNING id, total",
+            (kini, kini - timedelta(minutes=w["ingatkan_setuju_menit"]))).fetchall()
+        if daftar:
+            isi = "\n".join(f"- Order #{o['id']}, {rupiah(o['total'])}" for o in sorted(daftar, key=lambda o: o["id"]))
+            notifikasi.ke_admin(conn, "ingat_setuju", f"{len(daftar)} pesanan menunggu persetujuan:\n{isi}")
 
 
 def periksa_pembayaran() -> None:
@@ -67,25 +84,61 @@ def periksa_pengambilan() -> None:
     def ingatkan(conn, o):
         conn.execute("UPDATE orders SET pengingat_dikirim=true WHERE id=%s", (o["id"],))
         notifikasi.ke_customer(conn, o["customer_id"], "belum_diambil",
-                               f"Order #{o['id']} sudah siap dan menunggu diambil di toko.", ("order", o["id"]))
+                               f"Pesanan #{o['id']} sudah siap dan belum diambil. Ditunggu di toko ya, Kak.", ("order", o["id"]))
         saran = "Sudah lunas, hubungi customer." if o["metode_bayar"] == "transfer" else "Belum dibayar, boleh dibatalkan."
         notifikasi.ke_admin(conn, "belum_diambil", f"Order #{o['id']} belum diambil. {saran}", o["customer_id"], ("order", o["id"]))
     _tiap_order("status='disiapkan' AND pengambilan='ambil' AND NOT pengingat_dikirim AND siap_pada <= now() - %s",
                 (timedelta(hours=aturan_toko()["waktu"]["batas_jam"]),), ingatkan)
 
 
+def tanya_jadi(kini: datetime | None = None) -> None:
+    """Customer yang tidak membalas ringkasan pesanannya ditanya satu kali, hanya di jam kerja."""
+    buka, tutup = aturan_toko()["waktu"]["jam_ingatkan"]
+    if buka <= (kini or datetime.now(ZONA)).hour < tutup:
+        _tiap_order(*lepas.syarat_ditanya(), lepas.tanya)
+
+
+def bersihkan_draf() -> None:
+    """Draf lama tidak menunggu selamanya: harga dan ongkirnya bisa sudah berbeda."""
+    hari = aturan_toko()["waktu"]["masa_draf_hari"]
+
+    def hapus(conn, o):
+        lepas.kedaluwarsa(conn, o["id"])
+        alasan = f"Belum disetujui dalam {hari} hari."
+        if o["dikonfirmasi_pada"]:  # pernah dipesan lalu disesuaikan admin, jadi customer perlu tahu
+            batalkan(conn, o, "sistem", f"{alasan} Silakan pesan lagi kalau masih perlu.")
+        else:
+            pindah(conn, o, "batal", "sistem", alasan_batal=alasan)
+    _tiap_order("status='draf' AND coalesce(ringkasan_dikirim_pada, created_at) < now() - %s", (timedelta(days=hari),), hapus)
+
+
 def pagi() -> None:
+    bersihkan_draf()
     with transaksi() as conn:
         bon.buat_draf_pengingat(conn)
         if saran := gudang.buat_saran_restok(conn):
-            notifikasi.ke_admin(conn, "stok_menipis", f"{len(saran)} produk di bawah stok minimum. Periksa saran restok.")
+            isi = "".join(f"\n- {s['nama']} ({s['merek']}), " + (
+                "tidak cukup untuk hari ini" if s["sisa_hari"] == 0 else f"habis kira-kira {s['sisa_hari']} hari lagi")
+                for s in saran[:5] if s["sisa_hari"] is not None)
+            notifikasi.ke_admin(conn, "stok_menipis", f"{len(saran)} barang perlu dibeli lagi. Periksa saran restok.{isi}\n\n"
+                                "Kalau barangnya sudah datang, balas saja di sini. Contoh: semen garudaku masuk 100.")
+        permintaan.bersihkan(conn)
+        permintaan.kabari_semua(conn)
         conn.execute("DELETE FROM sessions WHERE kedaluwarsa < now()")
+
+
+def mingguan(hari_ini: date | None = None) -> None:
+    """Tujuh hari penuh sebelum hari ini. Dijadwalkan Senin pagi, jadi isinya Senin sampai Minggu."""
+    kini = hari_ini or datetime.now(ZONA).date()
+    with transaksi() as conn:
+        if isi := penyelamat.teks(penyelamat.hitung(conn, kini - timedelta(days=7), kini - timedelta(days=1))):
+            notifikasi.ke_admin(conn, "laporan_mingguan", isi)
 
 
 def malam() -> None:
     with transaksi() as conn:
         r = laporan.rekap(conn, datetime.now(ZONA).date())
-        notifikasi.ke_admin(conn, "rekap_harian", laporan.teks(r))
+        notifikasi.ke_admin(conn, "rekap_harian", laporan.teks(r) + permintaan.teks_hari_ini(conn) + penyelamat.teks_lepas_hari_ini(conn))
     try:
         sheets.ekspor(r)
     except Exception as e:  # ekspor opsional, jangan sampai mengganggu rekap

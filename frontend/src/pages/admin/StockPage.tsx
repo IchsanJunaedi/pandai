@@ -15,10 +15,10 @@ import {
 } from '../../components/ikon'
 import { Alert, Badge, Empty, Modal, PageHead, Ringkas, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
-import { angka, qtyFmt, rupiah, statusStok, tanggalJam } from '../../lib/format'
+import { angka, qtyFmt, rupiah, statusStok, tanggalJam, teksDikabari } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
-import type { LogAdmin, Product, Tone } from '../../lib/types'
+import type { HasilStok, LogAdmin, Product, Tone } from '../../lib/types'
 import { StockBadge } from './shared'
 import { Pilih } from '../../components/Pilih'
 
@@ -41,7 +41,7 @@ interface Pesan {
 const META_RIWAYAT: Record<JenisRiwayat, { label: string; tone: Tone }> = {
   masuk: { label: 'Masuk', tone: 'lime' },
   retur: { label: 'Retur', tone: 'sky' },
-  opname: { label: 'Opname', tone: 'amber' },
+  opname: { label: 'Hitung ulang', tone: 'amber' },
 }
 
 const URUTAN_RIWAYAT: JenisRiwayat[] = ['masuk', 'retur', 'opname']
@@ -104,7 +104,7 @@ function jenisDariLog(log: LogAdmin): JenisRiwayat {
 function formatFisik(value: unknown, satuan: string): string {
   const objek = objekNilai(value)
   const fisik = angkaNilai(objek?.jumlah_fisik)
-  if (fisik !== null) return `Fisik ${qtyFmt(fisik)}${satuan ? ` ${satuan}` : ''}`
+  if (fisik !== null) return `Di toko ${qtyFmt(fisik)}${satuan ? ` ${satuan}` : ''}`
   return ringkasNilai(value)
 }
 
@@ -289,9 +289,11 @@ export default function StockPage() {
       }
       setFormAlert(null)
       try {
-        await jalankanProses(() => api.post<unknown>('/stok/masuk', body))
+        const hasil = await jalankanProses(() => api.post<HasilStok>('/stok/masuk', body))
         setNotice({
-          teks: jenisMasuk === 'retur' ? 'Retur stok berhasil dicatat.' : 'Stok masuk berhasil dicatat.',
+          teks:
+            (jenisMasuk === 'retur' ? 'Retur stok berhasil dicatat.' : 'Stok masuk berhasil dicatat.') +
+            teksDikabari(hasil.pelanggan_dikabari),
           ok: true,
         })
         selesaiModal()
@@ -321,18 +323,18 @@ export default function StockPage() {
       }
       const alasanBersih = alasan.trim()
       if (!alasanBersih) {
-        setFormAlert({ teks: 'Alasan opname wajib diisi.', ok: false })
+        setFormAlert({ teks: 'Alasan wajib diisi.', ok: false })
         return
       }
       if (alasanBersih.length > 500) {
-        setFormAlert({ teks: 'Alasan opname maksimal 500 karakter.', ok: false })
+        setFormAlert({ teks: 'Alasan maksimal 500 karakter.', ok: false })
         return
       }
       const body = { product_id: target.id, jumlah_hitung: hitung, alasan: alasanBersih }
       setFormAlert(null)
       try {
-        await jalankanProses(() => api.post<unknown>('/stok/opname', body))
-        setNotice({ teks: 'Opname stok berhasil disimpan.', ok: true })
+        const hasil = await jalankanProses(() => api.post<HasilStok>('/stok/opname', body))
+        setNotice({ teks: 'Stok sudah disesuaikan.' + teksDikabari(hasil.pelanggan_dikabari), ok: true })
         selesaiModal()
         sumber.reload()
         void refreshRingkasan()
@@ -368,7 +370,7 @@ export default function StockPage() {
   const diBawahDitahan =
     target !== null && mode === 'opname' && hitungAngka !== null && hitungAngka < target.jumlah_ditahan
   const judulModal =
-    mode === 'masuk' ? 'Tambah stok masuk' : mode === 'opname' ? 'Koreksi stok fisik' : 'Atur stok minimum'
+    mode === 'masuk' ? 'Tambah stok masuk' : mode === 'opname' ? 'Hitung ulang stok' : 'Atur batas minimal'
 
   return (
     <>
@@ -484,23 +486,22 @@ export default function StockPage() {
             <>
               <div className="card hidden overflow-hidden md:block">
                 <div className="overflow-x-auto p-3">
-                  <table className="w-full min-w-[1020px] text-left">
+                  <table className="w-full min-w-[820px] text-left">
                     <thead>
                       <tr>
                         <th className="th">Produk</th>
                         <th className="th" style={{ textAlign: 'right' }}>
-                          Fisik
+                          Di toko
                         </th>
                         <th className="th" style={{ textAlign: 'right' }}>
-                          Ditahan
+                          Dipesan
                         </th>
                         <th className="th" style={{ textAlign: 'right' }}>
-                          Tersedia
+                          Bisa dijual
                         </th>
                         <th className="th" style={{ textAlign: 'right' }}>
-                          Minimum
+                          Batas minimal
                         </th>
-                        <th className="th">Status</th>
                         <th className="th" style={{ textAlign: 'right' }}>
                           Aksi
                         </th>
@@ -510,7 +511,10 @@ export default function StockPage() {
                       {daftarProduk.map((p) => (
                         <tr key={p.id} className="row-hover">
                           <td className="td">
-                            <div className="font-medium">{p.nama}</div>
+                            <div className="flex flex-wrap items-center gap-2 font-medium">
+                              {p.nama}
+                              {statusStok(p).kritis ? <StockBadge product={p} /> : null}
+                            </div>
                             <div className="mt-0.5 text-xs text-[var(--color-mute)]">
                               {p.merek}, {p.kategori}, {p.satuan}
                             </div>
@@ -522,36 +526,33 @@ export default function StockPage() {
                           </td>
                           <td className="tnum td text-right whitespace-nowrap">{qtyFmt(p.stok_minimum)}</td>
                           <td className="td">
-                            <StockBadge product={p} />
-                          </td>
-                          <td className="td">
-                            <div className="flex flex-wrap items-center justify-end gap-1">
+                            <div className="flex items-center justify-end">
                               <button
                                 type="button"
-                                className="btn btn-ghost btn-sm"
+                                className="btn btn-ghost btn-sm !px-2.5 whitespace-nowrap"
                                 onClick={() => bukaMasuk(p)}
                                 aria-label={`Tambah stok ${p.nama}`}
                                 disabled={memproses}
                               >
-                                <PackagePlus size={14} aria-hidden="true" /> Masuk
+                                Barang masuk
                               </button>
                               <button
                                 type="button"
-                                className="btn btn-ghost btn-sm"
+                                className="btn btn-ghost btn-sm !px-2.5 whitespace-nowrap"
                                 onClick={() => bukaOpname(p)}
-                                aria-label={`Opname stok ${p.nama}`}
+                                aria-label={`Hitung ulang stok ${p.nama}`}
                                 disabled={memproses}
                               >
-                                <ClipboardCheck size={14} aria-hidden="true" /> Opname
+                                Hitung ulang
                               </button>
                               <button
                                 type="button"
-                                className="btn btn-ghost btn-sm"
+                                className="btn btn-ghost btn-sm !px-2.5 whitespace-nowrap"
                                 onClick={() => bukaMinimum(p)}
                                 aria-label={`Atur stok minimum ${p.nama}`}
                                 disabled={memproses}
                               >
-                                <SlidersHorizontal size={14} aria-hidden="true" /> Minimum
+                                Batas
                               </button>
                             </div>
                           </td>
@@ -576,19 +577,19 @@ export default function StockPage() {
                     </div>
                     <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] text-[var(--color-dim)]">Fisik</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Di toko</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.jumlah_fisik)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] text-[var(--color-dim)]">Ditahan</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Dipesan</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.jumlah_ditahan)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] text-[var(--color-dim)]">Tersedia</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Bisa dijual</div>
                         <div className={cn('tnum mt-1 font-semibold', warnaTersedia(p))}>{qtyFmt(p.tersedia)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] text-[var(--color-dim)]">Min</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Batas minimal</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.stok_minimum)}</div>
                       </div>
                     </div>
@@ -600,16 +601,16 @@ export default function StockPage() {
                         aria-label={`Tambah stok ${p.nama}`}
                         disabled={memproses}
                       >
-                        <PackagePlus size={14} aria-hidden="true" /> Masuk
+                        Barang masuk
                       </button>
                       <button
                         type="button"
                         className="btn btn-outline btn-sm flex-1"
                         onClick={() => bukaOpname(p)}
-                        aria-label={`Opname stok ${p.nama}`}
+                        aria-label={`Hitung ulang stok ${p.nama}`}
                         disabled={memproses}
                       >
-                        <ClipboardCheck size={14} aria-hidden="true" /> Opname
+                        Hitung ulang
                       </button>
                       <button
                         type="button"
@@ -635,7 +636,7 @@ export default function StockPage() {
                     <History size={18} className="text-[var(--color-sky)]" aria-hidden="true" /> Riwayat stok
                   </h2>
                   <p className="mt-1 text-sm text-[var(--color-mute)]">
-                    Riwayat stok masuk dan opname dari log admin, terbaru lebih dulu.
+                    Barang masuk dan hasil hitung ulang, terbaru di atas.
                   </p>
                 </div>
                 <Badge tone="neutral">{angka(semuaRiwayat.length)} catatan</Badge>
@@ -812,24 +813,24 @@ export default function StockPage() {
                   {formAlert ? <Alert message={formAlert.teks} ok={formAlert.ok} /> : null}
                   <div className="mb-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                      <div className="text-[11px] text-[var(--color-dim)]">Fisik</div>
+                      <div className="text-[11px] text-[var(--color-dim)]">Di toko</div>
                       <div className="tnum mt-1 font-semibold">
                         {qtyFmt(target.jumlah_fisik)}{' '}
                         <span className="text-xs font-normal text-[var(--color-mute)]">{target.satuan}</span>
                       </div>
                     </div>
                     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                      <div className="text-[11px] text-[var(--color-dim)]">Ditahan</div>
+                      <div className="text-[11px] text-[var(--color-dim)]">Dipesan</div>
                       <div className="tnum mt-1 font-semibold">{qtyFmt(target.jumlah_ditahan)}</div>
                     </div>
                     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                      <div className="text-[11px] text-[var(--color-dim)]">Tersedia</div>
+                      <div className="text-[11px] text-[var(--color-dim)]">Bisa dijual</div>
                       <div className={cn('tnum mt-1 font-semibold', warnaTersedia(target))}>
                         {qtyFmt(target.tersedia)}
                       </div>
                     </div>
                     <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                      <div className="text-[11px] text-[var(--color-dim)]">Minimum</div>
+                      <div className="text-[11px] text-[var(--color-dim)]">Batas minimal</div>
                       <div className="tnum mt-1 font-semibold">{qtyFmt(target.stok_minimum)}</div>
                     </div>
                   </div>
@@ -885,6 +886,11 @@ export default function StockPage() {
                             disabled={memproses}
                           />
                         </div>
+                        {jenisMasuk === 'masuk' ? (
+                          <p className="text-xs text-[var(--color-mute)]">
+                            Bisa juga lewat WhatsApp: dari nomor owner, chat ke nomor toko, misalnya &ldquo;semen garudaku masuk 100&rdquo;.
+                          </p>
+                        ) : null}
                       </>
                     ) : null}
 
@@ -955,7 +961,7 @@ export default function StockPage() {
                         </div>
                         <div>
                           <label className="label" htmlFor="stok-alasan">
-                            Alasan opname
+                            Alasan
                           </label>
                           <input
                             id="stok-alasan"
@@ -1013,7 +1019,7 @@ export default function StockPage() {
                               ? 'Simpan retur'
                               : 'Tambah stok'
                             : mode === 'opname'
-                              ? 'Simpan opname'
+                              ? 'Simpan'
                               : 'Simpan minimum'}
                       </button>
                     </div>

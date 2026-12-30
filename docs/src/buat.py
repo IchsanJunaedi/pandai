@@ -105,7 +105,8 @@ def api() -> str:
     def isian(d) -> str:
         n = []
         for v in d.get("requestBody", {}).get("content", {}).values():
-            s = o["components"]["schemas"][v["schema"]["$ref"].split("/")[-1]]
+            acuan = next(x["$ref"] for x in (v["schema"], *v["schema"].get("anyOf", [])) if "$ref" in x)  # anyOf = isian opsional
+            s = o["components"]["schemas"][acuan.split("/")[-1]]
             n += [k + ("*" if k in s.get("required", []) else "") for k in s["properties"]]
         q = [x["name"] + ("*" if x.get("required") else "") for x in d.get("parameters", [])
              if x["in"] == "query" and x["name"] not in ("halaman", "per_halaman")]
@@ -144,7 +145,11 @@ def library() -> str:
 TES = {1: "Fondasi: migrasi, data awal, dan batasan database", 2: "Aturan bisnis: stok, status, pembayaran, dan pengiriman", 3: "REST API dan hak akses",
        4: "Pencarian pengetahuan", 5: "Agen AI dan penjaganya", 6: "WhatsApp dan Fonnte", 7: "Pekerjaan terjadwal dan rekap",
        8: "Pembatalan dan penggantian barang", 9: "Tautan bukti bayar", 10: "Rencana kerja AI", 11: "Ringkasan, riwayat chat, dan tarif ongkir",
-       12: "Keamanan dan kasus tepi hasil audit", 13: "Log aktivitas admin", 14: "Perkiraan jam tiba"}
+       12: "Keamanan dan kasus tepi hasil audit", 13: "Log aktivitas admin", 14: "Perkiraan jam tiba",
+       15: "Perbaikan logika bisnis", 16: "Ongkir per pesanan", 17: "Hasil kerja AI dan saran restok", 18: "Mutu jawaban AI",
+       19: "Barang dicari, barang sisa, dan laporannya", 20: "Kasir: tunai, transfer, DP, dan diantar", 21: "Pesanan yang tidak jadi dan alasannya",
+       22: "Chat owner: mencatat barang masuk dan bertanya soal toko",
+       23: "Halaman depan: foto barang, foto toko, dan katalog"}
 
 
 def hitung_tes() -> dict[int, int]:

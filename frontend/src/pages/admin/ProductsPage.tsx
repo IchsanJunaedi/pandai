@@ -583,25 +583,15 @@ export default function ProductsPage() {
             <>
               <div className="card hidden overflow-hidden md:block">
                 <div className="overflow-x-auto p-3">
-                  <table className="w-full min-w-[1180px] text-left">
+                  <table className="w-full min-w-[720px] text-left">
                     <thead>
                       <tr>
                         <th className="th">Produk</th>
-                        <th className="th">Satuan</th>
                         <th className="th" style={{ textAlign: 'right' }}>
                           Harga
                         </th>
                         <th className="th" style={{ textAlign: 'right' }}>
-                          Fisik
-                        </th>
-                        <th className="th" style={{ textAlign: 'right' }}>
-                          Ditahan
-                        </th>
-                        <th className="th" style={{ textAlign: 'right' }}>
-                          Tersedia
-                        </th>
-                        <th className="th" style={{ textAlign: 'right' }}>
-                          Min
+                          Bisa dijual
                         </th>
                         <th className="th">Status</th>
                         <th className="th" style={{ textAlign: 'right' }}>
@@ -623,18 +613,14 @@ export default function ProductsPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="td whitespace-nowrap">{p.satuan}</td>
-                          <td className="tnum td text-right whitespace-nowrap">{rupiah(p.harga)}</td>
-                          <td className="tnum td text-right whitespace-nowrap">{qtyFmt(p.jumlah_fisik)}</td>
-                          <td className="tnum td text-right whitespace-nowrap">{qtyFmt(p.jumlah_ditahan)}</td>
+                          <td className="tnum td text-right whitespace-nowrap">{rupiah(p.harga)}<span className="text-[var(--color-mute)]"> / {p.satuan}</span></td>
                           <td className={cn('tnum td text-right font-semibold whitespace-nowrap', warnaTersedia(p))}>
                             {qtyFmt(p.tersedia)}
                           </td>
-                          <td className="tnum td text-right whitespace-nowrap">{qtyFmt(p.stok_minimum)}</td>
                           <td className="td">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <StockBadge product={p} />
-                              <Badge tone={p.aktif ? 'lime' : 'neutral'}>{p.aktif ? 'Aktif' : 'Nonaktif'}</Badge>
+                              {p.aktif ? null : <Badge tone="neutral">Nonaktif</Badge>}
                             </div>
                           </td>
                           <td className="td">
@@ -697,7 +683,7 @@ export default function ProductsPage() {
                         <div className="text-[11px] text-[var(--color-mute)]">per {p.satuan}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
-                        <div className="text-[11px] text-[var(--color-dim)]">Tersedia</div>
+                        <div className="text-[11px] text-[var(--color-dim)]">Bisa dijual</div>
                         <div className={cn('tnum mt-1 font-semibold', warnaTersedia(p))}>
                           {qtyFmt(p.tersedia)} {p.satuan}
                         </div>
@@ -706,19 +692,19 @@ export default function ProductsPage() {
                     </div>
                     <div className="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] text-[var(--color-dim)]">Fisik</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Di toko</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.jumlah_fisik)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] text-[var(--color-dim)]">Ditahan</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Dipesan</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.jumlah_ditahan)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] text-[var(--color-dim)]">Tersedia</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Bisa dijual</div>
                         <div className={cn('tnum mt-1 font-semibold', warnaTersedia(p))}>{qtyFmt(p.tersedia)}</div>
                       </div>
                       <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-2">
-                        <div className="text-[10px] text-[var(--color-dim)]">Min</div>
+                        <div className="text-[10px] text-[var(--color-dim)]">Batas minimal</div>
                         <div className="tnum mt-1 font-semibold">{qtyFmt(p.stok_minimum)}</div>
                       </div>
                     </div>

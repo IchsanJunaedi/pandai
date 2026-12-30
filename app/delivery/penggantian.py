@@ -82,8 +82,7 @@ def buat(conn, admin_id: int, order_id: int, items: list[dict], alasan: str, kes
     catat(conn, f"user:{admin_id}", "buat_penggantian", "replacements", r["id"], None,
           {"order_id": order_id, "alasan": alasan, "items": items})
     notifikasi.ke_customer(conn, o["customer_id"], "penggantian_disetujui",
-                           f"Mohon maaf atas kendala di order #{order_id}. Admin menyetujui penggantian barang. "
-                           "Jadwal kirimnya akan kami kabari.", ("penggantian", r["id"]))
+                           f"Maaf ya Kak, soal pesanan #{order_id}. Barangnya kami ganti, jadwal kirimnya nanti dikabari.", ("penggantian", r["id"]))
     return lihat(conn, r)
 
 
@@ -103,7 +102,7 @@ def jadwalkan(conn, admin_id: int, id: int, hitung_fisik_sesuai: bool, supir_id:
     catat(conn, f"user:{admin_id}", "jadwalkan_penggantian", "replacements", id, None,
           {"supir_id": supir_id, "jadwal": jadwal, "alamat": alamat})
     notifikasi.ke_customer(conn, o["customer_id"], "penggantian_dijadwalkan",
-                           f"Barang pengganti order #{o['id']} dijadwalkan dikirim {waktu}.", ("penggantian", id))
+                           f"Barang pengganti pesanan #{o['id']} akan dikirim {waktu} WIB.", ("penggantian", id))
     return lihat(conn, r)
 
 
@@ -140,7 +139,7 @@ def terima_bukti(conn, admin_id: int, id: int) -> dict:
     r = conn.execute("UPDATE replacements SET status='selesai', selesai_pada=now() WHERE id=%s RETURNING *", (id,)).fetchone()
     catat(conn, f"user:{admin_id}", "selesaikan_penggantian", "replacements", id, {"status": "diproses"}, {"status": "selesai"})
     notifikasi.ke_customer(conn, o["customer_id"], "penggantian_selesai",
-                           f"Barang pengganti order #{o['id']} sudah diterima. Terima kasih!", ("penggantian", id))
+                           f"Barang pengganti pesanan #{o['id']} sudah sampai. Terima kasih, Kak.", ("penggantian", id))
     return lihat(conn, r)
 
 
@@ -172,5 +171,5 @@ def batal(conn, admin_id: int, id: int, alasan: str, barang_sudah_dicek: bool) -
     catat(conn, f"user:{admin_id}", "batal_penggantian", "replacements", id, {"status": "diproses"},
           {"status": "batal", "alasan": alasan})
     notifikasi.ke_customer(conn, o["customer_id"], "penggantian_batal",
-                           f"Penggantian barang order #{o['id']} dibatalkan. Alasan: {alasan}", ("penggantian", id))
+                           f"Penggantian barang pesanan #{o['id']} dibatalkan. Alasannya: {alasan}", ("penggantian", id))
     return lihat(conn, r)

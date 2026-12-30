@@ -30,9 +30,23 @@ def terkonfirmasi(db, cid, **k):
 
 def disetujui(db, cid, **k):
     oid = terkonfirmasi(db, cid, **k)
-    with db() as c:
-        order.setujui(c, ADMIN, oid)
+    setujui(db, cid, oid)
     return oid
+
+
+def setujui(db, cid, oid):
+    """Ongkir memakai tarif pengaturan. Bon yang diantar perlu persetujuan customer sekali lagi atas ongkirnya."""
+    with db() as c:
+        o = c.execute("SELECT * FROM orders WHERE id=%s", (oid,)).fetchone()
+        ongkir = tarif(c, oid) if o["pengambilan"] == "antar" else None
+        if order.setujui(c, ADMIN, oid, ongkir)["status"] == "draf":
+            order.konfirmasi(c, cid, oid)
+            order.setujui(c, ADMIN, oid)
+
+
+def tarif(c, oid):
+    return order.hitung_ongkir(c, c.execute("SELECT i.jumlah, p.berat_kg FROM order_items i JOIN products p "
+                                            "ON p.id=i.product_id WHERE order_id=%s", (oid,)).fetchall(), "antar")
 
 
 def lunas(db, cid, ref=None, **k):

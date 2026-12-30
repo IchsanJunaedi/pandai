@@ -23,7 +23,7 @@ import {
 import { Alert, Badge, Modal, PageHead, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, hariKey, jam, qtyFmt, rupiah, tanggalJam, waTampil } from '../../lib/format'
-import { useActionLoading, useAsyncData } from '../../lib/hooks'
+import { useActionLoading, useAsyncData, useKunciTransaksi } from '../../lib/hooks'
 import { cetakNotaPdf, cetakStrukThermal, type DataNotaPdf, type InfoTokoNota } from '../../lib/notaPdf'
 import { usePandai } from '../../lib/store'
 import type { CustomerDetail, HasilKasir, Order, OrderItem, Pengambilan, Product, TarifOngkir } from '../../lib/types'
@@ -184,7 +184,7 @@ export default function CashierPage() {
     () => cartRows.reduce((total, { product, qty }) => total + subtotalItem(qty, product.harga), 0),
     [cartRows],
   )
-  const ongkirBawaan = ongkirSumber.data?.dasar ?? 20000
+  const ongkirBawaan = ongkirSumber.data?.dasar ?? null
   const ongkirNilai = useMemo(() => {
     if (pengambilan === 'ambil') return 0
     const bersih = ongkirInput.trim()
@@ -411,6 +411,8 @@ export default function CashierPage() {
     setNotice(null)
   }
 
+  const kunciJual = useKunciTransaksi()
+
   function buatDataNotaReceipt(): DataNotaPdf | null {
     if (!receipt) return null
     const { hasil, nominalDp } = receipt
@@ -519,7 +521,10 @@ export default function CashierPage() {
     if (nomorWa.trim()) payload.nomor_wa = nomorWa.trim()
 
     try {
-      const hasil = await jalankanJual(() => api.post<HasilKasir>('/kasir/penjualan', payload))
+      const hasil = await jalankanJual(() =>
+        api.post<HasilKasir>('/kasir/penjualan', { ...payload, kunci: kunciJual.ambil(payload) }),
+      )
+      kunciJual.selesai()
       const waPel = pelangganDipilih?.nomor_wa ?? (nomorWa.trim() || null)
       const namaPel = pelangganDipilih?.nama ?? (namaCustomer.trim() || null)
       setReceipt({
@@ -571,7 +576,7 @@ export default function CashierPage() {
       />
 
       <div className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
-        <section className="card p-5">
+        <section className="card min-w-0 p-5">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <h2 className="display text-xl font-semibold">Pilih barang</h2>
           </div>
@@ -717,7 +722,7 @@ export default function CashierPage() {
           </div>
         </section>
 
-        <section className="card p-5">
+        <section className="card min-w-0 p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <ShoppingCart size={18} className="text-[var(--color-lime)]" aria-hidden="true" />
@@ -896,7 +901,7 @@ export default function CashierPage() {
                     className="input"
                     value={alamat}
                     onChange={(e) => setAlamat(e.target.value)}
-                    placeholder="Contoh: Jl. Merdeka No. 10, Dramaga"
+                    placeholder="Contoh: Jl. Raya Leuwisadeng No. 10"
                     disabled={menjual}
                   />
                 </div>
@@ -911,7 +916,7 @@ export default function CashierPage() {
                     className="input tnum"
                     value={ongkirInput}
                     onChange={(e) => setOngkirInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 10))}
-                    placeholder={`Default: ${ongkirBawaan}`}
+                    placeholder={ongkirBawaan === null ? 'Contoh: 20000' : `Kosongkan untuk ${rupiah(ongkirBawaan)}`}
                     disabled={menjual}
                   />
                 </div>
@@ -944,8 +949,7 @@ export default function CashierPage() {
                     </button>
                   ) : null}
                 </div>
-                <select
-                  className="input text-sm"
+                <Pilih
                   value={customerId}
                   onChange={(e) => {
                     const id = e.target.value
@@ -960,14 +964,14 @@ export default function CashierPage() {
                   disabled={menjual}
                   aria-label="Pilih pelanggan terdaftar"
                 >
-                  <option value="">— Pembeli baru / umum —</option>
+                  <option value="">Pembeli baru</option>
                   {(pelangganSumber.data ?? []).map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.nama ? `${c.nama} (${waTampil(c.nomor_wa)})` : waTampil(c.nomor_wa)}
-                      {c.limit_bon > 0 ? ` · Limit ${rupiah(c.limit_bon)}` : ''}
+                      {c.limit_bon > 0 ? `, limit bon ${rupiah(c.limit_bon)}` : ''}
                     </option>
                   ))}
-                </select>
+                </Pilih>
                 {!customerId ? (
                   <div className="grid gap-2 sm:grid-cols-2">
                     <input
@@ -1199,7 +1203,7 @@ export default function CashierPage() {
         title="Transaksi berhasil"
         desc={
           receipt
-            ? `Order #${receipt.hasil.id} · ${receipt.hasil.pengambilan === 'antar' ? 'Masuk antrean pengantaran' : 'Selesai'}`
+            ? `Order #${receipt.hasil.id}, ${receipt.hasil.pengambilan === 'antar' ? 'masuk antrean pengantaran' : 'selesai'}`
             : undefined
         }
       >
@@ -1210,7 +1214,7 @@ export default function CashierPage() {
               <div className="min-w-0">
                 <div className="mono text-lg font-semibold">Order #{receipt.hasil.id}</div>
                 <div className="text-xs text-[var(--color-mute)]">
-                  {receipt.hasil.pengambilan === 'antar' ? 'Disiapkan (jadwalkan supir)' : 'Selesai'} ·{' '}
+                  {receipt.hasil.pengambilan === 'antar' ? 'Disiapkan, tinggal jadwalkan supir' : 'Selesai'},{' '}
                   {tanggalJam(receipt.hasil.created_at)}
                 </div>
               </div>

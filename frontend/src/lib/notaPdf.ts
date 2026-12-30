@@ -55,6 +55,9 @@ function nomorDokumen(id: number): string {
 }
 
 function jenisDokumen(d: DataNotaPdf): { judul: string; statusTeks: string; statusKelas: string; labelTotal: string } {
+  if (d.statusOrder === 'batal' && d.statusBayar !== 'refund') {
+    return { judul: 'Pesanan Dibatalkan', statusTeks: 'Batal', statusKelas: '', labelTotal: 'Total Pesanan' }
+  }
   if (d.metodeBayar === 'bon') {
     const lunas = d.sisaBon !== undefined && d.sisaBon !== null && d.sisaBon <= 0
     return {
@@ -85,7 +88,7 @@ function bangunHtmlA4(d: DataNotaPdf): string {
   const doc = jenisDokumen(d)
   const subtotalBarang = d.items.reduce((acc, i) => acc + Math.round(i.jumlah * i.harga_satuan), 0)
   const kodeUnik = d.kodeUnik ?? 0
-  const grandTotal = d.metodeBayar === 'bon' && d.sisaBon !== undefined && d.sisaBon !== null
+  const grandTotal = d.metodeBayar === 'bon' && doc.statusTeks !== 'Batal' && d.sisaBon !== undefined && d.sisaBon !== null
     ? d.sisaBon
     : d.total + kodeUnik
 
@@ -142,7 +145,9 @@ function bangunHtmlA4(d: DataNotaPdf): string {
   }
 
   const catatanKiri =
-    d.metodeBayar === 'bon'
+    doc.statusTeks === 'Batal'
+      ? '<div class="note-section">Pesanan ini sudah dibatalkan dan tidak perlu dibayar.</div>'
+      : d.metodeBayar === 'bon'
       ? `
         <div class="note-section">
           <div class="note-title">Informasi Pelunasan Bon</div>
@@ -407,7 +412,7 @@ export function dataNotaDariOrder(
   opts?: { supirNama?: string | null; adminNama?: string | null; bon?: Debt | null },
 ): DataNotaPdf {
   const pay = detail.pembayaran
-  const bonRow = opts?.bon
+  const bonRow = opts?.bon ?? detail.utang
   return {
     orderId: detail.id,
     createdAt: detail.created_at,

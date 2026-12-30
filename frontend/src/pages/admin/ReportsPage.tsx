@@ -125,6 +125,7 @@ function RekapTanggal({ rekap }: { rekap: Rekap }) {
           { label: 'Uang masuk', nilai: rupiah(rekap.uang_masuk.total) },
           { label: 'Bon baru', nilai: rupiah(rekap.bon.baru) },
           { label: 'Refund', nilai: rupiah(rekap.refund), awas: rekap.refund > 0 },
+          ...(rekap.bon.koreksi > 0 ? [{ label: 'Bon dikurangi', nilai: rupiah(rekap.bon.koreksi), awas: true }] : []),
         ]}
       />
 

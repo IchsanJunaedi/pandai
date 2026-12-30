@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 import {
   BarChart3,
   Bell,
+  Bot,
   Brain,
   Calendar,
   CheckSquare,
@@ -389,9 +390,11 @@ export function AdminLayout() {
       title: 'AI & inventaris',
       icon: Sparkles,
       items: [
+        { to: '/admin/hasil-ai', label: 'Hasil kerja AI', icon: Bot },
         { to: '/admin/rencana', label: 'Rencana AI', icon: Brain },
         { to: '/admin/barang', label: 'Barang', icon: Package },
         { to: '/admin/stok', label: 'Stok', icon: Store, badge: ringkasan?.stok_menipis ?? 0 },
+        { to: '/admin/penyelamat', label: 'Penyelamat jualan', icon: Search },
         {
           to: '/admin/restok',
           label: 'Saran restok',
@@ -416,7 +419,7 @@ export function AdminLayout() {
       items: [
         { to: '/admin/pengaturan', label: 'Ongkir & info toko', icon: Settings },
         { to: '/admin/notifikasi', label: 'Notifikasi', icon: Bell, badge: notifBadge },
-        { to: '/admin/log', label: 'Log & aktivitas', icon: FileText },
+        { to: '/admin/log', label: 'Riwayat aktivitas', icon: FileText },
       ],
     },
   ]

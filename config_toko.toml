@@ -6,19 +6,52 @@ nama_toko = "TB Sinar Jaya"
 [waktu]
 batas_jam = 24            # persetujuan admin, pembayaran, dan pengambilan
 ingatkan_sebelum_jam = 4  # admin diingatkan sekian jam sebelum batas
+ingatkan_setuju_menit = 30   # admin diingatkan kalau order belum diputuskan selama ini
+jam_ingatkan = [7, 17]       # pengingat di atas hanya dikirim di antara jam ini
 jatuh_tempo_hari = 30     # jatuh tempo bon sejak barang diterima
 ingatkan_bon_hari = 3     # draf pengingat dibuat sekian hari sebelum jatuh tempo
 jeda_pengingat_hari = 7   # jarak minimum antar pengingat untuk bon yang sama
+masa_draf_hari = 3        # draf yang tidak dibalas SETUJU selama ini tidak berlaku lagi
+jeda_restok_hari = 7      # barang yang saran restoknya baru diputuskan tidak disarankan lagi selama ini
+
+# Pelindung saldo AI dari orang iseng, di luar batas 10 pesan per menit per nomor. Sesudah batasnya tercapai, customer diberi
+# tahu sekali bahwa chatnya dilanjutkan admin, dan admin dikabari sekali. Besoknya AI menjawab lagi.
+[batas_ai]
+per_nomor_sehari = 60      # pesan teks dari satu nomor; sesudahnya chat dilanjutkan admin
+seluruh_toko_sehari = 1000 # semua nomor, supaya banyak nomor sekaligus pun tidak menghabiskan saldo
+
+# Chat dari nomor owner (ADMIN_WA): mencatat barang masuk dan bertanya soal toko.
+[owner]
+usulan_jam = 12     # catatan barang masuk yang tidak dibalas YA selama ini tidak berlaku lagi
+pesan_sehari = 150
+
+[restok]
+data_hari = 30        # penjualan yang dilihat
+minimal_hari = 7      # sebelum toko punya penjualan selama ini, saran hanya memakai batas minimal
+minimal_penjualan = 3 # barang yang baru terjual kurang dari ini juga memakai batas minimal
+ingatkan_hari = 7     # disarankan kalau stoknya diperkirakan habis dalam sekian hari
+cukup_hari = 14       # jumlah saran cukup untuk sekian hari, ditambah batas minimal
+
+[penyelamat]
+masa_tunggu_hari = 30      # barang yang dicari customer berhenti ditunggu setelah sekian hari
+maks_per_orang = 5         # satu nomor paling banyak menunggu sekian barang
+hitung_beli_hari = 14      # pembelian dihitung "jadi dibeli" kalau terjadi dalam sekian hari setelah dikabari
+sisa_minimal = 0.6         # harga sisa berlaku kalau customer mengambil paling sedikit 60% dari sisanya
+tanya_jadi_jam = 20         # pesanan yang tidak dibalas SETUJU selama ini ditanyakan sekali, jadi atau tidak
+jeda_tanya_hari = 7         # satu nomor paling sering ditanya sekali dalam sekian hari
+lama_tidak_laku_hari = 60  # barang yang tidak terjual selama ini diusulkan jadi barang sisa
 
 [ongkir]
-# ongkir = dasar + per_kg x berat total. Ini tarif bawaan: begitu admin mengaturnya lewat PUT /api/ongkir,
-# angka di sini tidak dipakai lagi. Admin juga bisa mengubah ongkir per order.
+# Ongkir diisi admin saat menyetujui order. Ini angka awalnya untuk daerah yang belum pernah dikirimi:
+# dasar + per_kg x berat total. Begitu admin mengaturnya lewat PUT /api/ongkir, angka di sini tidak dipakai lagi.
 dasar = 20000
 per_kg = 0  # 0 = tarif rata per kiriman, tanpa hitung berat
 
 # Perkiraan jam tiba di pesan "sedang di jalan". Hapus bagian ini kalau tidak mau dipakai.
-# Titik toko: di Google Maps, tekan lama lokasi toko lalu salin dua angkanya. Titik TB Sinar Jaya.
-# Jam tiba = waktu tempuh mobil tanpa macet x pengali. Naikkan pengalinya kalau supir sering tiba lebih lambat.
+# Titik toko dibaca dari alamat toko yang diisi admin di Pengaturan toko. Dua angka di bawah, titik TB Sinar Jaya di Google
+# Maps, dipakai selama alamat itu kosong atau desa dan kecamatannya tidak terbaca.
+# Jam tiba = waktu tempuh mobil tanpa macet x pengali. Dengan 1,6 sampai 2,6, kecepatan rata-ratanya sekitar 20 sampai 40
+# km/jam: Jasinga ke Stasiun Bogor (49 km) menjadi 67 sampai 109 menit. Naikkan kalau supir sering tiba lebih lambat.
 [estimasi_tiba]
 toko_lintang = -6.562735
 toko_bujur = 106.6088609
@@ -74,6 +107,46 @@ keterangan = "Lantai keramik 40x40, 1 dus isi 1 m2"
 input = ["luas_m2"]
 cadangan = 0.10
 bahan = [
-  { nama = "keramik 40x40", koefisien = 1.0, satuan = "dus" },
+  { nama = "keramik 40x40", koefisien = 1.0, satuan = "dus", produk = "Keramik Lantai 40x40" },
   { nama = "semen", koefisien = 0.2, satuan = "sak 50 kg" },
+]
+
+[kebutuhan.keramik_dinding]
+keterangan = "Keramik dinding, 1 dus isi 1 m2, belum termasuk semen atau perekatnya"
+input = ["luas_m2"]
+cadangan = 0.10
+bahan = [ { nama = "keramik dinding", koefisien = 1.0, satuan = "dus" } ]
+
+# SNI 7394:2008 butir 6.7, beton K-225 per m3: semen 371 kg, pasir 698 kg, kerikil 1.047 kg. Berat isi dari SNI yang sama:
+# pasir 1.400 kg/m3, kerikil 1.350 kg/m3. Angka di bawah untuk 1 m2 setebal 1 cm, jadi dibagi 100.
+[kebutuhan.cor_beton]
+keterangan = "Cor beton campuran K-225, belum termasuk besi dan papan cetakan"
+input = ["luas_m2", "tebal_cm"]
+cadangan = 0.05
+bahan = [
+  { nama = "semen", koefisien = 0.0742, satuan = "sak 50 kg" },
+  { nama = "pasir cor", koefisien = 0.004986, satuan = "m3" },
+  { nama = "batu split", koefisien = 0.007756, satuan = "m3" },
+]
+
+# Perwal Yogyakarta 121/2016, pasangan dinding batako 10 cm per m2: batako 12,5 buah, semen 12,13 kg. Pasirnya tertulis
+# 0,388 m3, yang mustahil untuk tembok setebal 10 cm, jadi dipakai 0,0388.
+[kebutuhan.dinding_batako]
+keterangan = "Pasangan dinding batako 40x20x10"
+input = ["luas_m2"]
+cadangan = 0.05
+bahan = [
+  { nama = "batako 40x20x10", koefisien = 12.5, satuan = "buah" },
+  { nama = "semen", koefisien = 0.2426, satuan = "sak 50 kg" },
+  { nama = "pasir pasang", koefisien = 0.0388, satuan = "m3" },
+]
+
+# Jumlah paving dari ukurannya: 1 / (0,21 x 0,105). Pasir alas 0,05 m3 per m2 dari Perwal Yogyakarta 121/2016.
+[kebutuhan.paving]
+keterangan = "Paving bata 21x10,5 cm di atas pasir alas 5 cm"
+input = ["luas_m2"]
+cadangan = 0.05
+bahan = [
+  { nama = "paving 21x10,5x6", koefisien = 45.35, satuan = "buah" },
+  { nama = "pasir urug", koefisien = 0.05, satuan = "m3" },
 ]

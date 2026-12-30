@@ -1,4 +1,6 @@
 """Menyiapkan barang, tugas supir, dan pemeriksaan bukti."""
+from datetime import datetime, timedelta
+
 from app.audit import catat
 from app.config import ZONA
 from app.delivery import estimasi
@@ -17,6 +19,8 @@ def buat_tugas(conn, order_id: int, supir_id: int, jadwal, alamat: str, replacem
     """Jadwal lama yang belum berangkat digantikan. Mengembalikan jadwal dalam bentuk teks WIB."""
     if not conn.execute("SELECT 1 FROM users WHERE id=%s AND role='supir' AND aktif", (supir_id,)).fetchone():
         raise tidak_ada("Supir")
+    if jadwal < datetime.now(ZONA) - timedelta(hours=1):  # longgar sedikit, karena admin bisa mengisi "sekarang"
+        raise Galat("jadwal_lampau", "Jadwal kirimnya sudah lewat. Pilih waktu yang akan datang.", 422)
     lama = conn.execute("UPDATE deliveries SET status='batal' WHERE order_id=%s AND status='dijadwalkan' "
                         "RETURNING supir_id", (order_id,)).fetchone()
     d = conn.execute("INSERT INTO deliveries (order_id, supir_id, jadwal, status, replacement_id) "
@@ -39,10 +43,15 @@ def siapkan(conn, admin_id: int, order_id: int, hitung_fisik_sesuai: bool, supir
     if o["pengambilan"] == "antar":
         if not supir_id or not jadwal:
             raise Galat("supir_jadwal_wajib", "Pilih supir dan jadwal untuk order yang diantar.", 422)
-        buat_tugas(conn, order_id, supir_id, jadwal, o["alamat"])
+        lama = conn.execute("SELECT jadwal FROM deliveries WHERE order_id=%s AND status='dijadwalkan'", (order_id,)).fetchone()
+        waktu = buat_tugas(conn, order_id, supir_id, jadwal, o["alamat"])
+        if not lama or lama["jadwal"] != jadwal:  # ganti supir saja tidak perlu dikabarkan
+            notifikasi.ke_customer(conn, o["customer_id"], "jadwal_kirim", f"Pesanan #{order_id} akan dikirim {waktu} WIB."
+                                   if not lama else f"Jadwal kirim pesanan #{order_id} berubah jadi {waktu} WIB.",
+                                   ("order", order_id))
     elif not o["siap_pada"]:
         notifikasi.ke_customer(conn, o["customer_id"], "siap_diambil",
-                               f"Order #{order_id} siap diambil di toko.", ("order", order_id))
+                               f"Pesanan #{order_id} sudah siap, tinggal diambil di toko.", ("order", order_id))
     baru = conn.execute("UPDATE orders SET siap_pada=coalesce(siap_pada, now()) WHERE id=%s RETURNING *",
                         (order_id,)).fetchone()
     catat(conn, f"user:{admin_id}", "siapkan", "orders", order_id, None, {"supir_id": supir_id, "jadwal": jadwal})
@@ -91,7 +100,7 @@ def berangkat(conn, supir_id: int, delivery_id: int, tiba=None) -> dict:
     """tiba: rentang jam dari estimasi.hitung(), dihitung pemanggil sebelum transaksi ini."""
     o, d = _tugas(conn, supir_id, delivery_id, "dijadwalkan")
     _pindah(conn, o, d, "dikirim", supir_id)
-    sebut = _sebut(d)
+    sebut = _sebut(d).replace("order #", "pesanan #")
     notifikasi.ke_customer(conn, o["customer_id"], "dikirim",
                            f"{sebut[0].upper()}{sebut[1:]} sedang di jalan.{estimasi.kalimat(tiba)}", ("order", o["id"]))
     conn.execute("UPDATE deliveries SET tiba_dari=%s, tiba_sampai=%s WHERE id=%s", (*(tiba or (None, None)), delivery_id))
@@ -131,7 +140,7 @@ def terima_bukti(conn, admin_id: int, order_id: int) -> dict:
     o = pindah(conn, o, "selesai", f"user:{admin_id}")
     catat(conn, f"user:{admin_id}", "terima_bukti_kirim", "orders", order_id)
     notifikasi.ke_customer(conn, o["customer_id"], "order_selesai",
-                           f"Order #{order_id} selesai. Terima kasih! Kalau ada barang yang tidak sesuai, hubungi admin.",
+                           f"Pesanan #{order_id} sudah sampai. Terima kasih, Kak. Kalau ada yang kurang atau tidak sesuai, kabari di sini ya.",
                            ("order", order_id))
     return o
 
@@ -153,5 +162,5 @@ def putuskan_gagal(conn, admin_id: int, order_id: int, aksi: str, alasan: str, b
     # siap_pada dikosongkan: hitung fisik dan jadwal harus dikonfirmasi lagi
     o = pindah(conn, o, "disiapkan", f"user:{admin_id}", siap_pada=None)
     notifikasi.ke_customer(conn, o["customer_id"], "kirim_ulang",
-                           f"Pengiriman order #{order_id} akan dijadwalkan ulang.", ("order", order_id))
+                           f"Maaf Kak, pesanan #{order_id} belum berhasil dikirim. Jadwal barunya nanti dikabari.", ("order", order_id))
     return o

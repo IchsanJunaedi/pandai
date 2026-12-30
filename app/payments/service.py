@@ -80,8 +80,8 @@ def tandai_lunas(conn, admin_id: int, order_id: int, nominal_masuk: int, ref_mut
         o = pindah(conn, o, "cek_bayar", aktor)
     o = pindah(conn, o, "disiapkan", aktor, perlu_cek_mutasi=False, alasan_batal=None)
     notifikasi.ke_customer(conn, o["customer_id"], "pembayaran_lunas",
-                           f"Pembayaran order #{order_id} sudah kami terima, pesanan disiapkan. "
-                           f"Balas NOTA {order_id} kalau perlu nota.", ("order", order_id))
+                           f"Pembayaran pesanan #{order_id} sudah masuk. Terima kasih, Kak, barangnya kami siapkan. "
+                           f"Kalau perlu nota, balas NOTA {order_id}.", ("order", order_id))
     return o
 
 
@@ -97,10 +97,10 @@ def tolak_bukti(conn, admin_id: int, order_id: int, alasan: str) -> dict:
     o = pindah(conn, o, "menunggu_bayar", f"user:{admin_id}", perlu_cek_mutasi=False)
     from app.payments import link  # di sini supaya tidak impor melingkar
     url = link.buat(conn, order_id)
-    ulang = f"Unggah bukti yang benar di link baru ini:\n{url}" if url else "Silakan kirim bukti yang benar."
+    ulang = f"Kirim lagi bukti yang benar lewat link baru ini ya:\n{url}" if url else "Kirim lagi bukti yang benar ke sini ya."
     notifikasi.ke_customer(conn, o["customer_id"], "pembayaran_ditolak",
-                           f"Bukti bayar order #{order_id} belum bisa kami terima. Alasan: {alasan}\n"
-                           f"Tagihan tetap {rupiah(p['nominal'])}. {ulang}", ("order", order_id))
+                           f"Bukti bayar pesanan #{order_id} belum bisa diterima, Kak. Alasannya: {alasan}\n"
+                           f"Tagihannya tetap {rupiah(p['nominal'])}. {ulang}", ("order", order_id))
     return o
 
 
@@ -119,6 +119,9 @@ def refund(conn, admin_id: int, order_id: int, alasan: str, kesalahan_toko: bool
         wajib_status(o, "disiapkan", "selesai")
         if conn.execute("SELECT 1 FROM replacements WHERE order_id=%s AND status='diproses'", (order_id,)).fetchone():
             raise Galat("penggantian_berjalan", "Barang pengganti sedang diproses. Batalkan dulu kalau mau refund.")
+        if conn.execute("SELECT 1 FROM replacements WHERE order_id=%s AND status='selesai'", (order_id,)).fetchone():
+            raise Galat("sudah_diganti", "Barang order ini sudah diganti, jadi uangnya tidak bisa dikembalikan juga. "
+                                         "Kalau penggantinya bermasalah, buat penggantian lagi.")
     else:
         wajib_status(o, "batal")
         if not nominal_masuk or not ref_mutasi:
@@ -132,6 +135,6 @@ def refund(conn, admin_id: int, order_id: int, alasan: str, kesalahan_toko: bool
         from app.orders.service import batalkan  # di sini supaya tidak impor melingkar
         o = batalkan(conn, o, f"user:{admin_id}", alasan)
     notifikasi.ke_customer(conn, o["customer_id"], "refund",
-                           f"Refund order #{order_id} sebesar {rupiah(jumlah)} disetujui admin. Alasan: {alasan}",
+                           f"Uang pesanan #{order_id} sebesar {rupiah(jumlah)} dikembalikan. Alasannya: {alasan}",
                            ("order", order_id))
     return o

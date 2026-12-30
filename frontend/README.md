@@ -73,6 +73,7 @@ Contoh di README backend memakai `admin-demo` dan `supir-demo`. Frontend tidak l
 - `/admin/barang` — katalog (`GET/POST/PATCH /produk`).
 - `/admin/stok` — stok masuk, opname, minimum, dan riwayat aktivitas dari `/log-admin`.
 - `/admin/restok` — saran restok (`/restok`, `/restok/{id}/setujui|tolak`), tambah stok.
+- `/admin/hasil-ai` — hasil kerja AI (`GET /kinerja-ai`).
 - `/admin/pengaturan` — tarif ongkir (`GET/PUT /ongkir`) dan info toko (`GET/PUT /info-toko`).
 - `/admin/kas` — bon, pembayaran bon, dan pengingat (`/bon`, `/pengingat`).
 - `/admin/laporan` — rekap harian/periode dari `GET /rekap?tanggal=`.

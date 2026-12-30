@@ -5,7 +5,8 @@ from decimal import Decimal
 from typing import Annotated, Any, Generic, Literal, TypeVar
 
 from fastapi import Path, Query
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import (AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, field_validator,
+                      model_validator)
 
 T = TypeVar("T")
 Id = Annotated[int, Path(ge=1, le=2**63 - 1)]
@@ -16,6 +17,10 @@ Jumlah = Annotated[Decimal, Field(gt=0, le=10**7, max_digits=11, decimal_places=
 Teks = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 StatusOrder = Literal["draf", "menunggu_admin", "menunggu_bayar", "cek_bayar", "disiapkan", "dikirim",
                       "cek_bukti", "selesai", "batal"]
+
+
+Kunci = Annotated[Annotated[str, StringConstraints(min_length=8, max_length=100)] | None, Field(
+    description="Kode acak dari dashboard, satu per transaksi. Kiriman ulang dengan kunci sama hanya tercatat sekali")]
 
 
 class Masukan(BaseModel):
@@ -61,14 +66,22 @@ class Item(Masukan):
     jumlah: Jumlah
 
 
+class ItemUbah(Item):
+    harga: RupiahPositif | None = Field(None, description="Harga khusus per satuan untuk order ini. Kosong = harga toko")
+
+
 class UbahOrder(Masukan):
     """Isi hanya yang berubah. Customer akan diminta konfirmasi ulang."""
-    items: Annotated[list[Item], Field(min_length=1, max_length=50)] | None = None
+    items: Annotated[list[ItemUbah], Field(min_length=1, max_length=50)] | None = None
     ongkir: Rupiah | None = None
     metode_bayar: Literal["transfer", "bon", "toko"] | None = None
     pengambilan: Literal["antar", "ambil"] | None = None
     alamat: Teks | None = None
     catatan: Teks | None = None
+
+
+class SetujuiOrder(Masukan):
+    ongkir: Rupiah | None = Field(None, description="Wajib untuk order antar yang ongkirnya belum diisi. 0 = gratis")
 
 
 class BatalOrder(Alasan):
@@ -183,6 +196,7 @@ class InfoTokoBaru(Masukan):
 
 class InfoToko(InfoTokoBaru):
     diubah_pada: datetime | None = Field(description="null = belum pernah diisi")
+    lokasi_terbaca: str | None = Field(description="Tempat yang terbaca dari alamat, dipakai menghitung jarak kirim")
 
 
 class Koordinat(BaseModel):
@@ -253,6 +267,7 @@ class Penjualan(Masukan):
     nomor_wa: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
     ref_mutasi: Teks | None = None
     nominal_dp: RupiahPositif | None = None
+    kunci: Kunci = None
 
 
 class KirimNota(Masukan):
@@ -261,6 +276,12 @@ class KirimNota(Masukan):
 
 class BayarBon(Masukan):
     jumlah: RupiahPositif
+    kunci: Kunci = None
+
+
+class KoreksiBon(Alasan):
+    jumlah: RupiahPositif
+    kesalahan_toko: bool = Field(False, description="Wajib true")
 
 
 class UbahPelanggan(Masukan):
@@ -305,6 +326,7 @@ class Order(BaseModel):
     pengambilan: str
     alamat: str | None
     ongkir: int
+    ongkir_diisi: bool = Field(description="false = admin belum mengisi ongkirnya, jadi total baru berisi harga barang")
     total: int = Field(description="Barang + ongkir, belum termasuk kode_unik")
     kode_unik: int | None
     batas_waktu: datetime | None
@@ -322,6 +344,7 @@ class ItemKeluar(BaseModel):
     satuan: str
     jumlah: float
     harga_satuan: int
+    harga_khusus: bool = Field(False, description="Harga yang disepakati admin untuk order ini, bukan harga toko")
 
 
 class PelangganRingkas(BaseModel):
@@ -352,6 +375,8 @@ class RingkasanBon(BaseModel):
     limit_bon: int
     tunggakan: int
     lewat_jatuh_tempo: int
+    belum_selesai: int = Field(description="Total order bon lain yang masih berjalan, belum jadi utang")
+    lewat_limit: int = Field(description="Kelebihan dari limit kalau order ini ikut dihitung. 0 = masih dalam limit")
 
 
 class Pembayaran(BaseModel):
@@ -422,13 +447,36 @@ class RencanaDetail(Rencana):
     langkah: list[LangkahRencana] = Field(description="Semua versi, urut versi lalu urutan")
 
 
+class Perjalanan(BaseModel):
+    """Perkiraan dari toko ke desa atau kecamatan tujuan."""
+    tujuan: str = Field(description="Tempat yang terbaca dari alamat, misalnya Desa Karehkel, Kecamatan Leuwiliang")
+    km: int
+    menit_dari: Annotated[int, BeforeValidator(round)]
+    menit_sampai: Annotated[int, BeforeValidator(round)]
+
+
+class SaranOngkir(BaseModel):
+    nominal: int
+    sumber: Literal["pelanggan", "daerah", "tarif"] = Field(
+        description="Ongkir terakhir pelanggan ini, yang paling sering ke daerah itu, atau tarif di pengaturan")
+
+
+class UtangOrder(BaseModel):
+    jumlah: int
+    sisa: int
+    jatuh_tempo: date
+
+
 class OrderDetail(Order):
     items: list[ItemKeluar]
     customer: PelangganRingkas | None
     bon: RingkasanBon | None = Field(description="Bahan keputusan admin untuk metode bon")
+    utang: UtangOrder | None = Field(description="Bon yang tercatat untuk order ini. Sisanya dipakai di nota")
     pembayaran: Pembayaran | None
     pengiriman: list[Pengiriman]
     riwayat: list[Riwayat]
+    saran_ongkir: SaranOngkir | None = Field(description="Angka awal untuk admin. null kecuali order antar yang menunggu admin")
+    perjalanan: Perjalanan | None = Field(description="Untuk order antar yang belum selesai. null = daerahnya tidak terbaca")
 
 
 class OrderDiserahkan(Order):
@@ -497,6 +545,7 @@ class Stok(BaseModel):
     jumlah_fisik: float
     jumlah_ditahan: float
     stok_minimum: float
+    pelanggan_dikabari: int = Field(0, description="Pelanggan yang menunggu barang ini dan baru saja dikabari")
 
 
 class Bon(BaseModel):
@@ -525,6 +574,9 @@ class SaranRestok(BaseModel):
     product_id: int
     jumlah_saran: float
     status: str
+    terjual: float | None = Field(description="Terjual selama hari_data. null = data penjualan belum cukup, saran memakai batas minimal")
+    hari_data: int | None
+    sisa_hari: int | None = Field(description="Perkiraan habis dalam sekian hari, dihitung saat saran dibuat atau diperbarui pagi itu")
 
 
 class Notifikasi(BaseModel):

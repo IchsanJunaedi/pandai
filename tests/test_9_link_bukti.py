@@ -64,7 +64,7 @@ def test_dari_tagihan_sampai_lunas(web):
     oid = b.disetujui(web.db, b.customer(web.db))
     url, nominal = jalur(web.db), bukti(web.db, oid)["nominal"]
     r = web.get(url)
-    assert r.status_code == 200 and f"Order #{oid}" in r.text and f"Rp{nominal:,}".replace(",", ".") in r.text
+    assert r.status_code == 200 and f"Pesanan #{oid}" in r.text and f"Rp{nominal:,}".replace(",", ".") in r.text
     assert "6281111111111" not in r.text and "Jl." not in r.text and "Semen" not in r.text
     assert r.headers["cache-control"] == "no-store" and r.headers["referrer-policy"] == "no-referrer"
 
@@ -237,7 +237,7 @@ def test_tanpa_public_base_url_seperti_semula(db):
     with db() as c:
         bayar.terima_bukti(c, oid, "bukti/x.jpg")
         bayar.tolak_bukti(c, b.ADMIN, oid, "Buram")
-    assert "Silakan kirim bukti yang benar." in pesan(db, "pembayaran_ditolak")[0]
+    assert "Kirim lagi bukti yang benar ke sini" in pesan(db, "pembayaran_ditolak")[0]
 
 
 def b_gagal(kode):

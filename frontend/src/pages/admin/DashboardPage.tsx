@@ -64,7 +64,7 @@ function rekapKosong(tanggal: string): Rekap {
     penjualan: { jumlah_order: 0, total: 0, kasir: 0, whatsapp: 0, ongkir: 0 },
     uang_masuk: { transfer: 0, toko: 0, pelunasan_bon: 0, total: 0, kode_unik: 0, selisih_lain: 0 },
     refund: 0,
-    bon: { baru: 0, sisa_semua: 0, lewat_jatuh_tempo: 0 },
+    bon: { baru: 0, koreksi: 0, sisa_semua: 0, lewat_jatuh_tempo: 0 },
     stok_menipis: [],
     kiriman_tertunda: [],
   }
@@ -161,7 +161,7 @@ export default function DashboardPage() {
     { label: 'Persetujuan order', nilai: r.order_menunggu_admin, to: '/admin/persetujuan', Icon: CheckSquare },
     { label: 'Bukti bayar dicek', nilai: r.bukti_bayar_perlu_dicek, to: '/admin/persetujuan', Icon: Wallet },
     { label: 'Bukti kirim dicek', nilai: r.bukti_kirim_perlu_dicek, to: '/admin/persetujuan', Icon: Truck },
-    { label: 'Perlu cek mutasi', nilai: r.order_perlu_cek_mutasi, to: '/admin/persetujuan', Icon: AlertTriangle },
+    { label: 'Perlu cek rekening', nilai: r.order_perlu_cek_mutasi, to: '/admin/persetujuan', Icon: AlertTriangle },
     { label: 'Pertanyaan belum dibalas', nilai: r.pertanyaan_belum_dibalas, to: '/admin/notifikasi', Icon: Bell },
     { label: 'Penggantian diproses', nilai: r.penggantian_diproses, to: '/admin/penggantian', Icon: RefreshCw },
     { label: 'Pengingat bon menunggu', nilai: r.pengingat_menunggu, to: '/admin/kas', Icon: ClipboardList },
@@ -198,7 +198,7 @@ export default function DashboardPage() {
             {r.order_menunggu_admin > 0 ? <Link to="/admin/persetujuan" className="chip chip-on">{r.order_menunggu_admin} persetujuan</Link> : null}
             {r.bukti_bayar_perlu_dicek > 0 ? <Link to="/admin/persetujuan" className="chip chip-on">{r.bukti_bayar_perlu_dicek} cek bayar</Link> : null}
             {r.bukti_kirim_perlu_dicek > 0 ? <Link to="/admin/persetujuan" className="chip chip-on">{r.bukti_kirim_perlu_dicek} cek bukti</Link> : null}
-            {r.order_perlu_cek_mutasi > 0 ? <Link to="/admin/persetujuan" className="chip chip-on">{r.order_perlu_cek_mutasi} cek mutasi</Link> : null}
+            {r.order_perlu_cek_mutasi > 0 ? <Link to="/admin/persetujuan" className="chip chip-on">{r.order_perlu_cek_mutasi} cek rekening</Link> : null}
             {perluTindakLain > 0 ? <Link to="/admin/notifikasi" className="chip chip-on">{perluTindakLain} lainnya</Link> : null}
           </div>
         </div>
@@ -220,7 +220,7 @@ export default function DashboardPage() {
         <Stat
           label="Order menunggu admin"
           value={r.order_menunggu_admin}
-          sub={`${r.order_perlu_cek_mutasi} perlu cek mutasi`}
+          sub={`${r.order_perlu_cek_mutasi} perlu cek rekening`}
           tone="amber"
         />
         <Stat
@@ -356,7 +356,7 @@ export default function DashboardPage() {
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                         <span className="text-[var(--color-mute)]">
                           {order.sumber === 'kasir' ? 'Kasir' : 'WhatsApp'}, {order.pengambilan === 'antar' ? 'Diantar' : 'Ambil sendiri'}
-                          {order.perlu_cek_mutasi ? ', perlu cek mutasi' : ''}
+                          {order.perlu_cek_mutasi ? ', perlu cek rekening' : ''}
                         </span>
                         <span className="tnum font-semibold">{rupiah(orderTotal(order))}</span>
                       </div>

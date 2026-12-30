@@ -5,6 +5,7 @@ import type {
   OrderStatus,
   PaymentInfo,
   PaymentStatus,
+  Perjalanan,
   Product,
   Tone,
 } from './types'
@@ -22,6 +23,11 @@ export function rupiah(n: number): string {
 
 export function angka(n: number): string {
   return nf.format(Math.round(n * 1000) / 1000)
+}
+
+/** Tambahan pesan sesudah stok berubah, kalau ada pelanggan yang menunggu barangnya. */
+export function teksDikabari(jumlah: number): string {
+  return jumlah > 0 ? ` ${angka(jumlah)} pelanggan yang menunggu sudah dikabari.` : ''
 }
 
 export function qtyFmt(n: number): string {
@@ -294,4 +300,20 @@ export async function kompresGambar(file: File, maksSisi = 1600): Promise<File> 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82))
   if (!blob) return file
   return new File([blob], `${file.name.replace(/\.[^.]+$/, '') || 'foto'}.jpg`, { type: 'image/jpeg' })
+}
+
+/** "sekitar 12 km, 30-50 menit", atau "2-3 jam" untuk yang jauh. */
+export function teksPerjalanan(p: Perjalanan): string {
+  const lama =
+    p.menit_sampai < 120
+      ? `${p.menit_dari}-${p.menit_sampai} menit`
+      : `${angka(Math.round(p.menit_dari / 30) / 2)}-${angka(Math.round(p.menit_sampai / 30) / 2)} jam`
+  return `sekitar ${p.km} km, ${lama}`
+}
+
+/** 45 -> "45 detik", 150 -> "3 menit", 5400 -> "1,5 jam" */
+export function lamaWaktu(detik: number): string {
+  if (detik < 60) return `${angka(Math.round(detik))} detik`
+  if (detik < 3570) return `${angka(Math.round(detik / 60))} menit`
+  return `${angka(Math.round(detik / 360) / 10)} jam`
 }

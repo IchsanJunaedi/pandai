@@ -43,14 +43,14 @@ def cari(conn, token: str) -> dict:
         "WHERE p.link_hash=%s AND p.link_kedaluwarsa > now() AND o.status IN ('menunggu_bayar','cek_bayar')",
         (_hash(token),)).fetchone()
     if not r:
-        raise Galat("link_tidak_berlaku", "Link ini tidak berlaku atau sudah kedaluwarsa. "
-                                          "Hubungi admin lewat WhatsApp untuk meminta link baru.", 404)
+        raise Galat("link_tidak_berlaku", "Link ini sudah tidak bisa dipakai. "
+                                          "Minta link baru ke admin lewat WhatsApp ya.", 404)
     return r
 
 
 def _wajib_menunggu(status: str) -> None:
     if status != "menunggu_bayar":
-        raise Galat("sedang_dicek", "Bukti sudah kami terima dan sedang dicek admin.")
+        raise Galat("sedang_dicek", "Buktinya sudah masuk dan sedang dicek admin.")
 
 
 def hitung_percobaan(token: str) -> None:
@@ -59,7 +59,7 @@ def hitung_percobaan(token: str) -> None:
         _wajib_menunggu(cari(conn, token)["status"])
         if not conn.execute("UPDATE payments SET link_percobaan=link_percobaan+1 WHERE link_hash=%s "
                             "AND link_percobaan < %s RETURNING id", (_hash(token), MAKS_PERCOBAAN)).fetchone():
-            raise Galat("terlalu_banyak_percobaan", "Terlalu banyak percobaan. Hubungi admin untuk meminta link baru.", 429)
+            raise Galat("terlalu_banyak_percobaan", "Sudah terlalu sering dicoba. Minta link baru ke admin ya.", 429)
 
 
 def unggah(token: str, isi: bytes) -> None:
@@ -89,6 +89,6 @@ def kirim_ulang(conn, admin_id: int, order_id: int) -> dict:
     p = conn.execute("SELECT id, nominal FROM payments WHERE order_id=%s", (order_id,)).fetchone()
     catat(conn, f"user:{admin_id}", "link_bukti_baru", "payments", p["id"])
     notifikasi.ke_customer(conn, o["customer_id"], "link_bukti",
-                           f"Link baru untuk bukti bayar order #{order_id}, tagihan {rupiah(p['nominal'])}:\n{url}\n"
-                           "Link sebelumnya tidak berlaku lagi.", ("order", order_id))
+                           f"Ini link baru untuk mengirim bukti bayar pesanan #{order_id} ({rupiah(p['nominal'])}):\n{url}\n"
+                           "Link yang lama sudah tidak bisa dipakai.", ("order", order_id))
     return o

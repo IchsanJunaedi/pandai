@@ -73,7 +73,8 @@ def test_alur_lewat_api_sampai_selesai(api, db):
     admin, s1, s2 = api.masuk("admin"), api.masuk("supir1"), api.masuk("supir2")
     oid = b.terkonfirmasi(db, b.customer(db))
     assert api.get("/api/orders?status=menunggu_admin", headers=admin).json()["total"] == 1
-    assert api.post(f"/api/orders/{oid}/setujui", headers=admin).json()["status"] == "menunggu_bayar"
+    assert kode(api.post(f"/api/orders/{oid}/setujui", headers=admin)) == (422, "ongkir_belum_diisi")
+    assert api.post(f"/api/orders/{oid}/setujui", headers=admin, json={"ongkir": 45000}).json()["status"] == "menunggu_bayar"
     assert kode(api.post(f"/api/orders/{oid}/setujui", headers=admin)) == (409, "status_tidak_sesuai")
     d = api.get(f"/api/orders/{oid}", headers=admin).json()
     assert d["pembayaran"]["nominal"] == d["total"] + d["kode_unik"]

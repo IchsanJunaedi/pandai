@@ -90,8 +90,8 @@ class Skenario:
         kode = self.sql("SELECT kode_unik FROM orders WHERE id=%s", self.order)[0]["kode_unik"]
         self.pastikan("nominal tagihan = total + kode unik", k["nominal"] == k["total"] + kode, k)
         self.pastikan("rekening sudah diisi", bool(pengaturan().info_rekening.strip()), pengaturan().info_rekening)
-        self.pastikan_pesan("order_disetujui", f"Order #{self.order} disetujui", f"TEPAT {rupiah(k['nominal'])}",
-                            f"kode unik {kode}", pengaturan().info_rekening, "kirim foto buktinya")
+        self.pastikan_pesan("order_disetujui", f"Pesanan #{self.order} sudah disetujui", f"Transfer pas {rupiah(k['nominal'])}",
+                            f"lebih {rupiah(kode)}", pengaturan().info_rekening, "kirim foto buktinya")
 
     def sampai_menunggu_admin(self, pesanan: str, jumlah: float) -> dict:
         k = self.chat(pesanan)
@@ -117,20 +117,20 @@ def s1_penuh(s: Skenario):
     s.sampai_menunggu_admin("desa Karehkel kecamatan Leuwiliang", 10)
     alamat = s.sql("SELECT alamat FROM orders WHERE id=%s", s.order)[0]["alamat"]
     s.pastikan("alamat lengkap", all(x in alamat.lower() for x in ("melati", "5", "karehkel", "leuwiliang")), alamat)
-    k = s.admin("setujui")
+    k = s.admin("setujui", {"ongkir": 25000})
     s.pastikan("disetujui: menunggu_bayar", k["status"] == "menunggu_bayar", k)
     s.pastikan_tagihan(k)
     k = s.chat("", JPG)
     s.pastikan("foto bukti: cek_bayar, belum lunas", k["status"] == "cek_bayar" and k["bayar"] == "bukti_masuk", k)
     k = s.admin("pembayaran/lunas", {"nominal_masuk": k["nominal"], "ref_mutasi": "UJI-1"})
     s.pastikan("lunas: disiapkan", k["status"] == "disiapkan" and k["bayar"] == "lunas", k)
-    s.pastikan_pesan("pembayaran_lunas", f"Pembayaran order #{s.order} sudah kami terima", f"NOTA {s.order}")
+    s.pastikan_pesan("pembayaran_lunas", f"Pembayaran pesanan #{s.order} sudah masuk", f"NOTA {s.order}")
     jadwal = datetime.now(ZONA) + timedelta(hours=1)
     s.admin("siapkan", {"hitung_fisik_sesuai": True, "supir_id": s.alat.supir_id, "jadwal": jadwal.isoformat()})
     tugas = s.sql("SELECT id FROM deliveries WHERE order_id=%s", s.order)[0]["id"]
     s.api("supir", f"/api/supir/tugas/{tugas}/berangkat")
     s.pastikan("supir berangkat: dikirim", s.keadaan()["status"] == "dikirim")
-    s.pastikan_pesan("dikirim", f"Order #{s.order} sedang di jalan", "Perkiraan tiba sekitar")
+    s.pastikan_pesan("dikirim", f"Pesanan #{s.order} sedang di jalan", "Kira-kira sampai pukul")
     k = s.chat("pesanan saya sampai mana ya?")
     s.pastikan("tanya status tidak mengubah apa pun", k["status"] == "dikirim" and k["ditahan"] == 10, k)
     tiba = s.sql("SELECT tiba_dari t FROM deliveries WHERE id=%s", tugas)[0]["t"]
@@ -140,7 +140,7 @@ def s1_penuh(s: Skenario):
     s.pastikan("foto supir: cek_bukti", s.keadaan()["status"] == "cek_bukti")
     k = s.admin("bukti/terima")
     s.pastikan("selesai: fisik 140, ditahan 0", (k["status"], k["fisik"], k["ditahan"]) == ("selesai", 140, 0), k)
-    s.pastikan_pesan("order_selesai", f"Order #{s.order} selesai")
+    s.pastikan_pesan("order_selesai", f"Pesanan #{s.order} sudah sampai")
     s.chat("nota")
 
 
@@ -148,12 +148,12 @@ def s2_ambil(s: Skenario):
     s.sampai_menunggu_admin("pesan triplek 9 mm 5 lembar, ambil sendiri, bayar di toko", 5)
     k = s.admin("setujui")
     s.pastikan("disetujui: langsung disiapkan", k["status"] == "disiapkan", k)
-    s.pastikan_pesan("order_disetujui", f"Order #{s.order} disetujui", "Rp590.000", "bayar di toko")
+    s.pastikan_pesan("order_disetujui", f"Pesanan #{s.order} sudah disetujui", "Rp590.000", "bayar di toko")
     s.admin("siapkan", {"hitung_fisik_sesuai": True})
-    s.pastikan_pesan("siap_diambil", f"Order #{s.order} siap diambil")
+    s.pastikan_pesan("siap_diambil", f"Pesanan #{s.order} sudah siap")
     k = s.admin("serahkan", {"uang_diterima": 600000})
     s.pastikan("selesai: fisik 50, ditahan 0", (k["status"], k["fisik"], k["ditahan"]) == ("selesai", 50, 0), k)
-    s.pastikan_pesan("order_selesai", f"Order #{s.order} sudah diserahkan", f"NOTA {s.order}")
+    s.pastikan_pesan("order_selesai", f"Pesanan #{s.order} sudah diambil", f"NOTA {s.order}")
 
 
 def s3a_kurang(s: Skenario):
@@ -191,7 +191,7 @@ def s4b_batal_lunas(s: Skenario):
     k = s.admin("setujui")
     s.pastikan_tagihan(k)
     s.admin("pembayaran/lunas", {"nominal_masuk": k["nominal"], "ref_mutasi": "UJI-4B"})
-    s.pastikan_pesan("pembayaran_lunas", f"Pembayaran order #{s.order} sudah kami terima")
+    s.pastikan_pesan("pembayaran_lunas", f"Pembayaran pesanan #{s.order} sudah masuk")
     minta = r"atau belum|(kirim|sertakan|lampirkan)[^.]*bukti"
     s.chat("saya mau batalin pesanannya, uangnya balikin ya")
     s.pastikan("tidak menanyakan pembayaran yang sudah lunas", not re.search(minta, s.ucapan(), re.I), s.ucapan())
@@ -258,7 +258,7 @@ def s8_ganti_merek(s: Skenario):
     isi = s.sql("SELECT product_id, jumlah FROM order_items WHERE order_id=%s ORDER BY product_id", s.order)
     s.pastikan("draf memakai semen Garudaku 5 sak", k["status"] == "draf"
                and [(i["product_id"], float(i["jumlah"])) for i in isi] == [(1, 5.0), (6, 1470.0), (9, 0.91)], isi)
-    balasan = s.ucapan().split("Ringkasan order")[0]
+    balasan = s.ucapan().split("Pesanan #")[0]
     s.pastikan("customer diberi tahu merek semen diganti", "Garudaku" in balasan and "Batukokoh" in balasan, balasan)
 
 

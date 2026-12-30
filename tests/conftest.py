@@ -26,6 +26,13 @@ os.environ.update(
 aturan_toko()["ongkir"].update(dasar=20000, per_kg=50)
 
 
+@pytest.fixture(autouse=True)
+def tanpa_gabung(monkeypatch):
+    """Tiap pesan dijawab sendiri. Penggabungan pesan beruntun diuji di test_18_mutu_ai.py."""
+    from app.whatsapp import masuk
+    monkeypatch.setattr(masuk, "JEDA_GABUNG_DETIK", 0)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def hash_seed_sekali():
     """Argon2 sengaja lambat. Hash password seed dihitung sekali saja, tetap dengan argon2 asli."""

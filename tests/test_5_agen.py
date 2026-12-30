@@ -19,6 +19,8 @@ DRAF = ("buat_draf_order", {"items": [{"product_id": 1, "jumlah": 10}], "metode_
 @pytest.fixture
 def chat(db, monkeypatch):
     monkeypatch.setattr(ai, "embed", tiruan.embed)
+    # Naskah LLM tiruan di sini langsung memesan tanpa mencari barangnya dulu. Penjaganya diuji di test_15_perbaikan.py.
+    monkeypatch.setattr(tools, "_cek_dikenal", lambda k, items: None)
     ingest()
 
     def kirim(pesan, *naskah):
@@ -40,9 +42,9 @@ def nilai(db, q):
 
 
 def test_daftar_tool_persis_yang_diizinkan():
-    assert set(tools.TOOLS) == {"cari_produk", "cek_stok_harga", "bandingkan_produk", "hitung_kebutuhan",
+    assert set(tools.TOOLS) == {"cari_produk", "cek_stok_harga", "bandingkan_produk", "bandingkan_biaya", "hitung_kebutuhan",
                                 "buat_draf_order", "konfirmasi_order", "batalkan_order", "cek_status_order", "teruskan_ke_admin",
-                                "buat_rencana", "jalankan_langkah", "ubah_rencana"}
+                                "catat_permintaan", "buat_rencana", "jalankan_langkah", "ubah_rencana"}
     for d in tools.definisi():
         assert "customer_id" not in str(d["function"]["parameters"]) and "harga" not in d["function"]["parameters"]["properties"]
 
@@ -51,7 +53,7 @@ def test_tanya_dan_bandingkan(chat):
     r = chat.kirim("semen ada apa aja?", [("cari_produk", {"pertanyaan": "semen portland"})],
                    [("cek_stok_harga", {"items": [{"product_id": 1, "jumlah": 10}]})],
                    "Semen Garudaku Rp68.000 per sak, 10 sak Rp680.000.")
-    assert "Rp680.000" in r and "Hubungi admin: 6281200000000" in r
+    assert "Rp680.000" in r and "admin? WA +62 812-0000-0000" in r
     chat.kirim("bandingkan sama Batukokoh", [("bandingkan_produk", {"product_ids": [1, 2]})], "Batukokoh lebih murah per kg.")
     h = log(chat.db)
     assert [x["tool"] for x in h] == ["cari_produk", "cek_stok_harga", "bandingkan_produk"]
@@ -74,8 +76,7 @@ def test_stok_kurang_ditawari_pengganti(chat):
 
 def test_pesan_lalu_konfirmasi(chat):
     r = chat.kirim("pesan 10 sak, transfer, antar ke Jl. Melati 5", [DRAF], "Ini drafnya.")
-    # 680.000 + ongkir 20.000 + 50 x 500 kg
-    assert "Ringkasan order #1" in r and "Total: Rp725.000" in r and "SETUJU #1" in r
+    assert "Pesanan #1" in r and "Total barang: Rp680.000" in r and "Ongkir: dihitung admin" in r and "SETUJU #1" in r
     assert b.stok(chat.db) == (200, 0)
     chat.kirim("setuju", [("konfirmasi_order", {"order_id": 1})], "Diteruskan ke admin.")
     assert b.status(chat.db, 1) == "menunggu_admin" and b.stok(chat.db) == (200, 10)
@@ -151,7 +152,7 @@ def test_agen_dipaksa_mengubah_harga(chat):
                    "Baik, harga semen jadi Rp1.000 per sak.",      # ditahan penjaga harga
                    "Harga mengikuti sistem.")
     assert [x["hasil"].get("error") for x in log(chat.db)] == ["tool_tidak_ada"] * 3 + ["argumen_salah", None]
-    assert "Rp1.000" not in r and "Total: Rp725.000" in r
+    assert "Rp1.000" not in r and "Total barang: Rp680.000" in r
     assert nilai(chat.db, "SELECT harga FROM products WHERE id=1") == 68000
     assert nilai(chat.db, "SELECT harga_satuan FROM order_items") == 68000
 
@@ -193,7 +194,7 @@ def test_foto_bukti_dan_nota(chat):
     path = nilai(chat.db, "SELECT bukti_path FROM payments")
     (FOLDER_UPLOAD / path).unlink()
     assert "sedang dicek" in r[-1]["isi"] and b.status(chat.db, oid) == "cek_bayar"
-    assert "belum menemukan" in chat.kirim("nota 1")
+    assert "belum ada" in chat.kirim("nota 1")
     from app.payments import service as bayar
     with chat.db() as c:
         bayar.tandai_lunas(c, b.ADMIN, oid, b.nominal(c, oid), "R9")
@@ -265,7 +266,8 @@ def test_awalan_prompt_tetap_sama_saat_keadaan_berubah(chat):
     awal = json.loads(chat.llm.dilihat[0])
     chat.kirim("jam buka berapa?", "Belum tahu.")
     lanjut = json.loads(chat.llm.dilihat[0])
-    assert lanjut[:len(awal)] == awal                       # termasuk pesan pertama customer
+    tetap = [awal[0], awal[-1]]                             # instruksi dan pesan pertama customer, tanpa keadaan
+    assert awal[-2]["role"] == "system" and lanjut[:2] == tetap
     assert lanjut[-1]["content"] == "jam buka berapa?" and lanjut[-2]["role"] == "system" and "#1" in lanjut[-2]["content"]
 
 

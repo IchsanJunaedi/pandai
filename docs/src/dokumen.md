@@ -89,14 +89,14 @@ Angka waktu dan ongkir di bawah berasal dari `config_toko.toml`. Semuanya masih 
 | AB‑05 | Bon diputuskan admin. Sistem menampilkan limit dan tunggakan, tetapi tidak menolak otomatis. |
 | AB‑06 | Tagihan transfer ditambah kode unik 1 sampai 99 (lebih besar hanya kalau yang kecil habis), supaya nominalnya berbeda dari pesanan lain. |
 | AB‑07 | Foto bukti tidak pernah membuat pesanan lunas. Hanya admin yang menandai lunas setelah mencocokkan mutasi. |
-| AB‑08 | Admin punya 24 jam untuk memutuskan dan diingatkan 4 jam sebelum batas. Lewat dari itu, pesanan batal otomatis. |
+| AB‑08 | Admin punya 24 jam untuk memutuskan dan diingatkan setelah 30 menit (pukul 07.00–17.00) dan 4 jam sebelum batas. Lewat dari itu, pesanan batal otomatis. |
 | AB‑09 | Batas bayar 24 jam. Pesanan yang lewat batas tidak dibatalkan otomatis; admin diminta memeriksa mutasi dulu. |
 | AB‑10 | Barang tidak boleh keluar sebelum hitungan fisiknya dinyatakan sesuai. |
 | AB‑11 | Pelanggan hanya bisa membatalkan sendiri sebelum ada bukti bayar dan sebelum lewat batas bayar. Selain itu keputusan admin. |
 | AB‑12 | Pesanan lunas tidak bisa dibatalkan begitu saja. Jalannya lewat refund, dan hanya untuk kesalahan toko. |
 | AB‑13 | Penggantian barang hanya untuk pesanan selesai dan karena kesalahan toko, dengan produk yang sama. |
 | AB‑14 | Utang bon tercatat saat pesanan selesai, dengan jatuh tempo 30 hari. Draf pengingat dibuat 3 hari sebelumnya, berjarak minimal 7 hari. |
-| AB‑15 | Ongkir rata Rp20.000 per kiriman, tanpa hitung berat. Admin bisa mengubahnya per pesanan, lalu pelanggan menyetujui ulang. Tarif dasar dan tarif per kg juga bisa diatur admin lewat API, dan berlaku untuk draf berikutnya. |
+| AB‑15 | Ongkir diisi admin per pesanan saat menyetujui. Sistem hanya mengisi angka awal dari kiriman sebelumnya ke desa yang sama, atau dari tarif di Pengaturan (bawaan Rp20.000). Untuk bon, pelanggan menyetujui lagi total yang sudah termasuk ongkir. |
 | AB‑16 | Hitungan bahan selalu disebut perkiraan. Jumlahnya tidak dikurangi demi mengejar anggaran. |
 
 # SRS: Kebutuhan Perangkat Lunak
@@ -232,7 +232,8 @@ Pekerjaan terjadwal berjalan menurut WIB:
 |---|---|
 | Tiap 5 detik | Mengirim antrean notifikasi |
 | Tiap 5 menit | Memeriksa batas persetujuan, pembayaran, dan pengambilan |
-| 08.00 | Membuat draf pengingat bon dan saran restok |
+| 08.00 | Membuat draf pengingat bon dan saran restok, mengabari pelanggan yang menunggu barang |
+| Senin 08.05 | Mengirim laporan mingguan penjualan yang hampir hilang |
 | 21.00 | Mengirim rekap harian |
 
 Pemasangan di server publik (VPS dan domain) {belum}. Selama ini aplikasi dijalankan di komputer pengembang.
@@ -294,11 +295,12 @@ Model menerima aturan tetap, paling banyak 12 pesan teks dari 24 jam terakhir, d
 | `cek_stok_harga` | Membaca stok, harga, subtotal, dan produk pengganti |
 | `bandingkan_produk` | Membandingkan 2 sampai 4 produk |
 | `hitung_kebutuhan` | Menghitung perkiraan bahan dari rumus toko |
-| `buat_draf_order` | Membuat draf; harga dan ongkir dihitung kode |
+| `buat_draf_order` | Membuat draf; harga dihitung kode, ongkir diisi admin |
 | `konfirmasi_order` | Meneruskan ke admin setelah pelanggan setuju |
-| `batalkan_order` | Membatalkan setelah pelanggan ditanya dan memastikan |
+| `batalkan_order` | Membatalkan setelah pelanggan ditanya dan memastikan, dan mencatat alasannya kalau disebut |
 | `cek_status_order` | Melihat status pesanan milik pelanggan itu |
 | `teruskan_ke_admin` | Meminta bantuan admin |
+| `catat_permintaan` | Mencatat barang yang tidak ada, setelah pelanggan menyebut jumlah dan mau dikabari |
 | `buat_rencana` | Menyusun rencana tembok bata |
 | `jalankan_langkah` | Menjalankan langkah rencana |
 | `ubah_rencana` | Menyusun ulang rencana sebagai versi baru |

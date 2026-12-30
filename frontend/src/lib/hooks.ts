@@ -71,3 +71,23 @@ export function useBeforeUnload(aktif: boolean): void {
     return () => window.removeEventListener('beforeunload', handler)
   }, [aktif])
 }
+
+/** Kunci acak per transaksi. Isi yang sama memakai kunci yang sama sampai berhasil, jadi klik dobel atau
+ *  kirim ulang saat sinyal putus hanya tercatat sekali di server. */
+export function useKunciTransaksi() {
+  const simpan = useRef<{ isi: string; kunci: string } | null>(null)
+  return {
+    ambil(isi: unknown): string {
+      const teks = JSON.stringify(isi)
+      if (simpan.current?.isi !== teks) {
+        // getRandomValues, bukan randomUUID, karena yang kedua tidak ada di alamat http biasa.
+        const acak = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('')
+        simpan.current = { isi: teks, kunci: acak }
+      }
+      return simpan.current.kunci
+    },
+    selesai() {
+      simpan.current = null
+    },
+  }
+}

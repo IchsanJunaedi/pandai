@@ -29,6 +29,7 @@ import {
   rupiah,
   sisaWaktu,
   tanggalJam,
+  teksPerjalanan,
   waLink,
   waTampil,
 } from '../../lib/format'
@@ -43,7 +44,16 @@ import type {
   Pengambilan,
   User,
 } from '../../lib/types'
-import { DeliveryBadge, ItemRows, OrderStatusBadge, PaymentBadge } from './shared'
+import {
+  DeliveryBadge,
+  IsianOngkir,
+  ItemRows,
+  OrderStatusBadge,
+  PaymentBadge,
+  isiSetujui,
+  kabarSetujui,
+  ongkirAwal,
+} from './shared'
 import { Pilih } from '../../components/Pilih'
 
 type Tab = 'setuju' | 'bayar' | 'bukti' | 'refund'
@@ -60,6 +70,13 @@ interface EditItem {
   satuan: string
   jumlah: string
   harga_satuan: number
+  harga_khusus: boolean
+  /** Isian harga admin. Dikirim hanya kalau berbeda, supaya harga toko tetap dibaca dari server. */
+  harga: string
+}
+
+function hargaItem(item: EditItem): number {
+  return /^\d+$/.test(item.harga.trim()) ? Number(item.harga) : 0
 }
 
 const TABS: { id: Tab; label: string; icon: TipeIkon }[] = [
@@ -106,8 +123,8 @@ function namaPelanggan(order: Order, detail?: OrderDetail, peta?: Map<number, Cu
   const namaDetail = detail?.customer?.nama?.trim()
   if (namaDetail) return namaDetail
   if (order.customer_id !== null) {
-    const namaPeta = peta?.get(order.customer_id)?.nama?.trim()
-    if (namaPeta) return namaPeta
+    const c = peta?.get(order.customer_id)
+    if (c) return c.nama?.trim() || waTampil(c.nomor_wa)
     return `Pelanggan #${order.customer_id}`
   }
   return order.sumber === 'kasir' ? 'Pembeli kasir' : 'Pelanggan WhatsApp'
@@ -341,7 +358,8 @@ export default function ApprovalsPage() {
 
   const [editTarget, setEditTarget] = useState<OrderDetail | null>(null)
   const [editItems, setEditItems] = useState<EditItem[]>([])
-  const [editOngkir, setEditOngkir] = useState('0')
+  const [editOngkir, setEditOngkir] = useState('')
+  const [isiOngkir, setIsiOngkir] = useState<Record<number, string>>({})
   const [editMetode, setEditMetode] = useState<MetodeBayar>('transfer')
   const [editPengambilan, setEditPengambilan] = useState<Pengambilan>('antar')
   const [editAlamat, setEditAlamat] = useState('')
@@ -402,12 +420,17 @@ export default function ApprovalsPage() {
 
   async function prosesSetujui(detail: OrderDetail) {
     setNotice(null)
-    const hasil = await prosesAksi(() => api.post<Order>(`/orders/${detail.id}/setujui`))
+    const isi = isiSetujui(detail, isiOngkir[detail.id] ?? ongkirAwal(detail))
+    if (!isi) {
+      setNotice({ teks: `Isi ongkir order #${detail.id} dulu. Kalau gratis, isi 0.`, ok: false })
+      return
+    }
+    const hasil = await prosesAksi(() => api.post<Order>(`/orders/${detail.id}/setujui`, isi))
     if (!hasil.ok) {
       setNotice({ teks: hasil.error, ok: false })
       return
     }
-    setNotice({ teks: `Order #${detail.id} disetujui.`, ok: true })
+    setNotice({ teks: kabarSetujui(hasil.data), ok: true })
     muatUlang()
   }
 
@@ -421,9 +444,11 @@ export default function ApprovalsPage() {
         satuan: item.satuan,
         jumlah: String(item.jumlah),
         harga_satuan: item.harga_satuan,
+        harga_khusus: item.harga_khusus ?? false,
+        harga: String(item.harga_satuan),
       })),
     )
-    setEditOngkir(String(detail.ongkir))
+    setEditOngkir(ongkirAwal(detail))
     setEditMetode(detail.metode_bayar)
     setEditPengambilan(detail.pengambilan)
     setEditAlamat(detail.alamat ?? '')
@@ -441,7 +466,7 @@ export default function ApprovalsPage() {
     () =>
       editItems.reduce((total, item) => {
         const n = parseDesimal(item.jumlah)
-        return total + (n !== null && n > 0 ? n : 0) * item.harga_satuan
+        return total + (n !== null && n > 0 ? n : 0) * hargaItem(item)
       }, 0),
     [editItems],
   )
@@ -454,7 +479,7 @@ export default function ApprovalsPage() {
     ev.preventDefault()
     if (!editTarget) return
     setEditError('')
-    const items: { product_id: number; jumlah: number }[] = []
+    const items: { product_id: number; jumlah: number; harga?: number }[] = []
     for (const item of editItems) {
       const n = parseDesimal(item.jumlah)
       if (n === null || n <= 0) {
@@ -465,13 +490,19 @@ export default function ApprovalsPage() {
         setEditError(`Jumlah ${item.nama} maksimal 3 angka desimal.`)
         return
       }
-      items.push({ product_id: item.product_id, jumlah: bulat3(n) })
+      const harga = hargaItem(item)
+      if (harga <= 0) {
+        setEditError(`Harga ${item.nama} harus bilangan bulat lebih dari 0.`)
+        return
+      }
+      const khusus = item.harga_khusus || harga !== item.harga_satuan
+      items.push({ product_id: item.product_id, jumlah: bulat3(n), ...(khusus ? { harga } : {}) })
     }
     if (items.length === 0) {
       setEditError('Order harus memiliki minimal satu barang.')
       return
     }
-    if (!editOngkirValid) {
+    if (editPengambilan === 'antar' && !editOngkirValid) {
       setEditError('Ongkir harus bilangan bulat minimal 0.')
       return
     }
@@ -486,7 +517,7 @@ export default function ApprovalsPage() {
     }
     const catatan = editCatatan.trim()
     const body: {
-      items: { product_id: number; jumlah: number }[]
+      items: { product_id: number; jumlah: number; harga?: number }[]
       ongkir: number
       metode_bayar: MetodeBayar
       pengambilan: Pengambilan
@@ -494,7 +525,7 @@ export default function ApprovalsPage() {
       catatan?: string
     } = {
       items,
-      ongkir: editOngkirAngka,
+      ongkir: editOngkirTampil,
       metode_bayar: editMetode,
       pengambilan: editPengambilan,
     }
@@ -584,7 +615,7 @@ export default function ApprovalsPage() {
     }
     const ref = lunasRef.trim()
     if (!ref) {
-      setLunasError('Referensi mutasi wajib diisi.')
+      setLunasError('Nomor referensi transfer wajib diisi.')
       return
     }
     const beda = lunasNominalAngka !== lunasTarget.pembayaran.nominal
@@ -786,7 +817,7 @@ export default function ApprovalsPage() {
         return
       }
       if (!refundRef.trim()) {
-        setRefundError('Referensi mutasi wajib diisi.')
+        setRefundError('Nomor referensi transfer wajib diisi.')
         return
       }
     }
@@ -912,7 +943,7 @@ export default function ApprovalsPage() {
                   const nama = namaPelanggan(order, detail, petaPelanggan)
                   const wa = waPelanggan(order, detail, petaPelanggan)
                   return (
-                    <article key={order.id} className="card flex flex-col p-5">
+                    <article key={order.id} className="card flex min-w-0 flex-col p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -961,6 +992,18 @@ export default function ApprovalsPage() {
                           <dt className="text-[var(--color-mute)]">Alamat</dt>
                           <dd className="text-right">{order.alamat || '-'}</dd>
                         </div>
+                        {order.pengambilan === 'antar' ? (
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-[var(--color-mute)]">Jarak dari toko</dt>
+                            <dd className="text-right">
+                              {detail.perjalanan ? (
+                                teksPerjalanan(detail.perjalanan)
+                              ) : (
+                                <span className="text-[var(--color-amber)]">Belum terbaca, cek alamatnya</span>
+                              )}
+                            </dd>
+                          </div>
+                        ) : null}
                         <div className="flex justify-between gap-3">
                           <dt className="text-[var(--color-mute)]">Batas waktu</dt>
                           <dd className="text-right">
@@ -975,6 +1018,14 @@ export default function ApprovalsPage() {
                               {detail.bon.lewat_jatuh_tempo > 0
                                 ? `, lewat tempo ${rupiah(detail.bon.lewat_jatuh_tempo)}`
                                 : ''}
+                              {detail.bon.belum_selesai > 0
+                                ? `, order bon lain ${rupiah(detail.bon.belum_selesai)}`
+                                : ''}
+                              {detail.bon.lewat_limit > 0 ? (
+                                <div className="font-medium text-[var(--color-coral)]">
+                                  Melewati limit {rupiah(detail.bon.lewat_limit)}
+                                </div>
+                              ) : null}
                             </dd>
                           </div>
                         ) : null}
@@ -984,15 +1035,13 @@ export default function ApprovalsPage() {
                         <ItemRows items={detail.items} compact />
                       </div>
 
-                      <div className="mt-4 space-y-1.5 border-t border-[var(--color-line)] pt-3 text-sm">
-                        <div className="flex justify-between gap-3">
-                          <span className="text-[var(--color-mute)]">Ongkir</span>
-                          <span className="tnum">{rupiah(order.ongkir)}</span>
-                        </div>
-                        <div className="flex justify-between gap-3 text-base font-semibold">
-                          <span>Total</span>
-                          <span className="tnum">{rupiah(order.total)}</span>
-                        </div>
+                      <div className="mt-4 border-t border-[var(--color-line)] pt-3">
+                        <IsianOngkir
+                          order={detail}
+                          nilai={isiOngkir[order.id] ?? ongkirAwal(detail)}
+                          onChange={(nilai) => setIsiOngkir((lama) => ({ ...lama, [order.id]: nilai }))}
+                          disabled={memproses}
+                        />
                       </div>
 
                       <div className="mt-auto flex flex-wrap gap-2 pt-4">
@@ -1064,7 +1113,7 @@ export default function ApprovalsPage() {
                   const bisaTolakBukti = order.status === 'cek_bayar' && payment !== null
                   const bisaLink = order.status === 'menunggu_bayar' && payment !== null
                   return (
-                    <article key={order.id} className="card flex flex-col p-5">
+                    <article key={order.id} className="card flex min-w-0 flex-col p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1087,7 +1136,7 @@ export default function ApprovalsPage() {
                       {order.perlu_cek_mutasi ? (
                         <div className="mt-3 flex items-start gap-2 rounded-xl border border-[rgba(240,179,91,.25)] bg-[rgba(240,179,91,.08)] p-3 text-sm text-[var(--color-amber)]">
                           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                          <span>Batas waktu lewat. Cocokkan mutasi rekening secara manual.</span>
+                          <span>Batas waktu lewat. Cek dulu di rekening, uangnya sudah masuk atau belum.</span>
                         </div>
                       ) : null}
 
@@ -1142,7 +1191,7 @@ export default function ApprovalsPage() {
 
                           <dl className="mt-3 grid gap-2 text-sm">
                             <div className="flex justify-between gap-3">
-                              <dt className="text-[var(--color-mute)]">Ref mutasi</dt>
+                              <dt className="text-[var(--color-mute)]">Nomor referensi</dt>
                               <dd className="text-right">{payment.ref_mutasi || '-'}</dd>
                             </div>
                             <div className="flex justify-between gap-3">
@@ -1225,7 +1274,7 @@ export default function ApprovalsPage() {
             ) : (
               <Empty
                 title="Tidak ada pembayaran menunggu verifikasi"
-                desc="Bukti transfer atau order yang perlu dicek mutasinya akan muncul di sini."
+                desc="Bukti transfer atau order yang perlu dicek di rekening akan muncul di sini."
               />
             )
           ) : null}
@@ -1255,7 +1304,7 @@ export default function ApprovalsPage() {
                   const bisaPutuskan =
                     delivery !== null && (delivery.status === 'bukti_masuk' || delivery.status === 'gagal')
                   return (
-                    <article key={order.id} className="card flex flex-col p-5">
+                    <article key={order.id} className="card flex min-w-0 flex-col p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1401,7 +1450,7 @@ export default function ApprovalsPage() {
                   const nama = namaPelanggan(order, detail, petaPelanggan)
                   const wa = waPelanggan(order, detail, petaPelanggan)
                   return (
-                    <article key={order.id} className="card flex flex-col p-5">
+                    <article key={order.id} className="card flex min-w-0 flex-col p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1439,7 +1488,7 @@ export default function ApprovalsPage() {
                               </dd>
                             </div>
                             <div className="flex justify-between gap-3">
-                              <dt className="text-[var(--color-mute)]">Ref mutasi</dt>
+                              <dt className="text-[var(--color-mute)]">Nomor referensi</dt>
                               <dd className="text-right">{payment.ref_mutasi || '-'}</dd>
                             </div>
                             {payment.catatan ? (
@@ -1461,7 +1510,7 @@ export default function ApprovalsPage() {
                       <p className="mt-3 text-sm leading-relaxed text-[var(--color-mute)]">
                         {payment?.status === 'lunas'
                           ? 'Pembayaran sudah lunas. Refund hanya untuk kesalahan toko dan order berstatus disiapkan atau selesai.'
-                          : 'Order dibatalkan. Isi data mutasi uang yang telat masuk untuk mencatat refund.'}
+                          : 'Order dibatalkan. Isi data uang yang telat masuk untuk mencatat refund.'}
                       </p>
 
                       <div className="mt-auto flex flex-wrap gap-2 pt-4">
@@ -1512,27 +1561,48 @@ export default function ApprovalsPage() {
                       </div>
                     </div>
                     <div className="tnum text-sm font-medium">
-                      {rupiah((parseDesimal(item.jumlah) ?? 0) * item.harga_satuan)}
+                      {rupiah((parseDesimal(item.jumlah) ?? 0) * hargaItem(item))}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-3">
-                    <label className="label mb-0" htmlFor={`edit-qty-${item.product_id}`}>
-                      Qty ({item.satuan})
-                    </label>
-                    <input
-                      id={`edit-qty-${item.product_id}`}
-                      type="number"
-                      min="0.001"
-                      step="any"
-                      className="input max-w-36"
-                      value={item.jumlah}
-                      onChange={(e) =>
-                        setEditItems((rows) =>
-                          rows.map((row, i) => (i === index ? { ...row, jumlah: e.target.value } : row)),
-                        )
-                      }
-                      required
-                    />
+                  <div className="mt-3 grid max-w-sm grid-cols-2 gap-3">
+                    <div>
+                      <label className="label" htmlFor={`edit-qty-${item.product_id}`}>
+                        Qty ({item.satuan})
+                      </label>
+                      <input
+                        id={`edit-qty-${item.product_id}`}
+                        type="number"
+                        min="0.001"
+                        step="any"
+                        className="input tnum"
+                        value={item.jumlah}
+                        onChange={(e) =>
+                          setEditItems((rows) =>
+                            rows.map((row, i) => (i === index ? { ...row, jumlah: e.target.value } : row)),
+                          )
+                        }
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="label" htmlFor={`edit-harga-${item.product_id}`}>
+                        Harga / {item.satuan}
+                      </label>
+                      <input
+                        id={`edit-harga-${item.product_id}`}
+                        type="number"
+                        min="1"
+                        step="1"
+                        className="input tnum"
+                        value={item.harga}
+                        onChange={(e) =>
+                          setEditItems((rows) =>
+                            rows.map((row, i) => (i === index ? { ...row, harga: e.target.value } : row)),
+                          )
+                        }
+                        required
+                      />
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1578,12 +1648,15 @@ export default function ApprovalsPage() {
                   className="input"
                   value={editOngkir}
                   onChange={(e) => setEditOngkir(e.target.value)}
-                  required
+                  disabled={editPengambilan === 'ambil'}
+                  required={editPengambilan === 'antar'}
                 />
                 {editPengambilan === 'ambil' ? (
                   <p className="mt-1 text-xs text-[var(--color-mute)]">
-                    Ongkir diabaikan dan disimpan 0 untuk ambil sendiri.
+                    Ambil sendiri, tanpa ongkir.
                   </p>
+                ) : editTarget.perjalanan ? (
+                  <p className="mt-1 text-xs text-[var(--color-mute)]">Jaraknya {teksPerjalanan(editTarget.perjalanan)}.</p>
                 ) : null}
               </div>
               <div>
@@ -1710,14 +1783,14 @@ export default function ApprovalsPage() {
               required
             />
             <label className="label mt-3" htmlFor="lunas-ref">
-              Referensi mutasi
+              Nomor referensi transfer
             </label>
             <input
               id="lunas-ref"
               className="input"
               value={lunasRef}
               onChange={(e) => setLunasRef(e.target.value)}
-              placeholder="Nomor referensi di mutasi rekening"
+              placeholder="Lihat di m-banking atau buku rekening"
               required
             />
             {lunasBeda ? (
@@ -1745,7 +1818,7 @@ export default function ApprovalsPage() {
               required={lunasCatatanWajib}
             />
             <p className="mt-2 text-xs text-[var(--color-mute)]">
-              Cocokkan dengan mutasi rekening sebelum menandai lunas. Satu referensi hanya untuk satu order.
+              Pastikan uangnya sudah masuk rekening sebelum menandai lunas.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" className="btn btn-ghost" onClick={tutupLunas} disabled={memproses}>
@@ -1960,7 +2033,7 @@ export default function ApprovalsPage() {
               <>
                 <div className="flex items-start gap-3 rounded-xl border border-[rgba(112,196,255,.2)] bg-[rgba(112,196,255,.07)] p-3 text-sm text-[var(--color-sky)]">
                   <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>Order batal. Isi nominal dan referensi mutasi uang yang telat masuk.</span>
+                  <span>Order batal. Isi jumlah dan nomor referensi uang yang telat masuk.</span>
                 </div>
                 <label className="label mt-3" htmlFor="refund-nominal">
                   Nominal masuk
@@ -1976,14 +2049,14 @@ export default function ApprovalsPage() {
                   required
                 />
                 <label className="label mt-3" htmlFor="refund-ref">
-                  Referensi mutasi
+                  Nomor referensi transfer
                 </label>
                 <input
                   id="refund-ref"
                   className="input"
                   value={refundRef}
                   onChange={(e) => setRefundRef(e.target.value)}
-                  placeholder="Nomor referensi di mutasi rekening"
+                  placeholder="Lihat di m-banking atau buku rekening"
                   required
                 />
               </>

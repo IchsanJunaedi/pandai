@@ -26,7 +26,7 @@ import {
   waLink,
   waTampil,
 } from '../../lib/format'
-import { useActionLoading, useAsyncData } from '../../lib/hooks'
+import { useActionLoading, useAsyncData, useKunciTransaksi } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
 import type { Debt, OrderDetail, Reminder, Tone } from '../../lib/types'
 
@@ -175,6 +175,44 @@ export default function CashPage() {
   const [umpanPengingat, setUmpanPengingat] = useState<Pesan | null>(null)
   const { loading: memprosesPengingat, jalankan: jalankanPengingat } = useActionLoading()
 
+  const kunciBayar = useKunciTransaksi()
+
+  const [koreksiBon, setKoreksiBon] = useState<Debt | null>(null)
+  const [jumlahKoreksi, setJumlahKoreksi] = useState('')
+  const [alasanKoreksi, setAlasanKoreksi] = useState('')
+  const [umpanKoreksi, setUmpanKoreksi] = useState<Pesan | null>(null)
+  const { loading: menyimpanKoreksi, jalankan: jalankanKoreksi } = useActionLoading()
+
+  function bukaKoreksi(bon: Debt) {
+    setKoreksiBon(bon)
+    setJumlahKoreksi('')
+    setAlasanKoreksi('')
+    setUmpanKoreksi(null)
+  }
+
+  async function kirimKoreksi(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!koreksiBon) return
+    const nilai = /^\d+$/.test(jumlahKoreksi.trim()) ? Number(jumlahKoreksi) : 0
+    if (nilai <= 0 || nilai > koreksiBon.sisa) {
+      setUmpanKoreksi({ teks: `Isi jumlah antara Rp1 dan ${rupiah(koreksiBon.sisa)}.`, ok: false })
+      return
+    }
+    const target = koreksiBon
+    try {
+      await jalankanKoreksi(() =>
+        api.post<Debt>(`/bon/${target.id}/koreksi`, { jumlah: nilai, alasan: alasanKoreksi.trim(), kesalahan_toko: true }),
+      )
+      setKoreksiBon(null)
+      setNotice({ teks: `Bon order #${target.order_id} dikurangi ${rupiah(nilai)}. Pelanggan sudah dikabari.`, ok: true })
+      bonSumber.reload()
+      pengingatSumber.reload()
+      void refreshRingkasan()
+    } catch (galat) {
+      setUmpanKoreksi({ teks: pesanError(galat), ok: false })
+    }
+  }
+
   function bukaBayar(bon: Debt) {
     setTargetBon(bon)
     setJumlahBayar(String(bon.sisa))
@@ -210,7 +248,9 @@ export default function CashPage() {
     const target = targetBon
     setUmpanBayar(null)
     try {
-      await jalankanBayar(() => api.post<Debt>(`/bon/${target.id}/bayar`, { jumlah: nilai }))
+      const kunci = kunciBayar.ambil([target.id, target.sisa, nilai])
+      await jalankanBayar(() => api.post<Debt>(`/bon/${target.id}/bayar`, { jumlah: nilai, kunci }))
+      kunciBayar.selesai()
       tutupBayar()
       setNotice({
         teks: `Pembayaran ${rupiah(nilai)} untuk bon order #${target.order_id} berhasil dicatat.`,
@@ -426,6 +466,11 @@ export default function CashPage() {
                               <MessageCircle size={14} aria-hidden="true" /> WhatsApp
                             </a>
                             {bon.sisa > 0 ? (
+                              <button type="button" className="btn btn-outline btn-sm" onClick={() => bukaKoreksi(bon)}>
+                                Kurangi
+                              </button>
+                            ) : null}
+                            {bon.sisa > 0 ? (
                               <button
                                 type="button"
                                 className="btn btn-primary btn-sm"
@@ -610,6 +655,63 @@ export default function CashPage() {
           </>
         )}
       </div>
+
+      {koreksiBon ? (
+        <Modal
+          open
+          onClose={() => {
+            if (!menyimpanKoreksi) setKoreksiBon(null)
+          }}
+          title="Kurangi bon"
+          desc={`${namaPelanggan(koreksiBon)}, Order #${koreksiBon.order_id}. Sisa ${rupiah(koreksiBon.sisa)}`}
+        >
+          {umpanKoreksi ? <Alert message={umpanKoreksi.teks} ok={umpanKoreksi.ok} /> : null}
+          <form onSubmit={kirimKoreksi} className="space-y-4" noValidate>
+            <p className="text-sm text-[var(--color-mute)]">
+              Hanya untuk kesalahan toko, misalnya barang salah kirim atau kurang. Tidak dihitung sebagai uang masuk.
+            </p>
+            <div>
+              <label className="label" htmlFor="jumlah-koreksi">
+                Dikurangi berapa (Rp)
+              </label>
+              <input
+                id="jumlah-koreksi"
+                type="number"
+                className="input tnum"
+                min={1}
+                max={koreksiBon.sisa}
+                step={1}
+                inputMode="numeric"
+                value={jumlahKoreksi}
+                onChange={(e) => setJumlahKoreksi(e.target.value)}
+                disabled={menyimpanKoreksi}
+                autoFocus
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="alasan-koreksi">
+                Alasan, ikut dikirim ke pelanggan
+              </label>
+              <input
+                id="alasan-koreksi"
+                className="input"
+                maxLength={300}
+                value={alasanKoreksi}
+                onChange={(e) => setAlasanKoreksi(e.target.value)}
+                disabled={menyimpanKoreksi}
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--color-line)] pt-4">
+              <button type="button" className="btn btn-ghost" onClick={() => setKoreksiBon(null)} disabled={menyimpanKoreksi}>
+                Batal
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={menyimpanKoreksi || !alasanKoreksi.trim()}>
+                {menyimpanKoreksi ? 'Menyimpan…' : 'Kurangi bon'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      ) : null}
 
       {targetBon ? (
         <Modal

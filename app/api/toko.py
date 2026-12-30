@@ -14,6 +14,7 @@ from app.berkas import MAKS_BYTE, hapus, lokasi_aman, simpan_gambar_admin
 from app.config import FOLDER_UPLOAD, aturan_toko
 from app.db import transaksi
 from app.debts import service as bon
+from app.delivery import estimasi
 from app.galat import Galat, tidak_ada
 from app.inventory import service as gudang
 from app.orders import service as order
@@ -185,16 +186,21 @@ def lihat_ongkir(_: Admin):
 
 @router.put("/ongkir", tags=["Ongkir"], response_model=s.TarifOngkir)
 def ubah_ongkir(isi: s.TarifOngkirBaru, admin: Admin):
-    """Berlaku untuk draf berikutnya. Ringkasan yang sudah dikirim ke customer tetap memakai ongkir lama."""
+    """Angka awal untuk daerah yang belum pernah dikirimi. Ongkir sebenarnya diisi admin di tiap order."""
     with transaksi() as conn:
         return order.ubah_tarif_ongkir(conn, admin["id"], isi.dasar, isi.per_kg)
+
+
+def _dengan_lokasi(info: dict) -> dict:
+    tempat = estimasi.cari_tempat(info["alamat"] or "")
+    return {**info, "lokasi_terbaca": tempat and tempat[1]}
 
 
 @router.get("/info-toko", tags=["Info toko"], response_model=s.InfoToko)
 def lihat_info_toko(_: Admin):
     """Isian yang null belum diisi; kalau customer menanyakannya, AI bilang belum tahu dan menawarkan ke admin."""
     with transaksi() as conn:
-        return info_toko.baca(conn)
+        return _dengan_lokasi(info_toko.baca(conn))
 
 
 def _koordinat_bawaan() -> dict | None:
@@ -208,7 +214,7 @@ def _koordinat_bawaan() -> dict | None:
 def ubah_info_toko(isi: s.InfoTokoBaru, admin: Admin):
     """Kirim formulir LENGKAP: isian yang tidak dikirim menjadi kosong. Langsung dipakai AI di balasan berikutnya."""
     with transaksi() as conn:
-        return info_toko.ubah(conn, admin["id"], {k: v or None for k, v in isi.model_dump().items()})
+        return _dengan_lokasi(info_toko.ubah(conn, admin["id"], {k: v or None for k, v in isi.model_dump().items()}))
 
 
 @router.get("/etalase", tags=["Etalase"], response_model=s.Etalase)
@@ -249,11 +255,7 @@ def hapus_foto_toko(admin: Admin):
 @router.post("/stok/masuk", tags=["Produk dan stok"], response_model=s.Stok)
 def stok_masuk(isi: s.StokMasuk, admin: Admin):
     with transaksi() as conn:
-        baru = gudang.barang_masuk(conn, admin["id"], **isi.model_dump())
-        catat(conn, f"user:{admin['id']}", "stok_masuk", "stocks", isi.product_id,
-              {"jumlah_fisik": baru["jumlah_fisik"] - isi.jumlah},
-              {"jumlah_fisik": baru["jumlah_fisik"], **isi.model_dump(include={"jenis", "jumlah", "catatan"})})
-        return baru
+        return gudang.catat_masuk(conn, admin["id"], **isi.model_dump())
 
 
 @router.post("/stok/opname", tags=["Produk dan stok"], response_model=s.Stok)
@@ -299,23 +301,34 @@ def penjualan(isi: s.Penjualan, admin: Admin):
             nomor_wa=isi.nomor_wa,
             ref_mutasi=isi.ref_mutasi,
             nominal_dp=isi.nominal_dp,
+            kunci=isi.kunci,
         )
+
+
+BON = "SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.customer_id"
 
 
 @router.get("/bon", tags=["Kasir dan bon"], response_model=s.Halaman[s.Bon])
 def daftar_bon(_: Admin, p: s.Paginasi, belum_lunas: bool = True, customer_id: int | None = None):
     with transaksi() as conn:
-        return s.halaman(conn, p, "SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.customer_id "
-                         "WHERE (NOT %s OR d.sisa > 0) AND (%s::bigint IS NULL OR d.customer_id=%s)",
+        return s.halaman(conn, p, BON + " JOIN orders o ON o.id=d.order_id WHERE o.status <> 'batal' "  # DP yang batal bukan bon lunas
+                         "AND (NOT %s OR d.sisa > 0) AND (%s::bigint IS NULL OR d.customer_id=%s)",
                          (belum_lunas, customer_id, customer_id), "jatuh_tempo, id")
 
 
 @router.post("/bon/{id}/bayar", tags=["Kasir dan bon"], response_model=s.Bon)
 def bayar_bon(id: s.Id, isi: s.BayarBon, admin: Admin):
     with transaksi() as conn:
-        bon.bayar(conn, admin["id"], id, isi.jumlah)
-        return conn.execute("SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.customer_id "
-                            "WHERE d.id=%s", (id,)).fetchone()
+        bon.bayar(conn, admin["id"], id, isi.jumlah, isi.kunci)
+        return conn.execute(BON + " WHERE d.id=%s", (id,)).fetchone()
+
+
+@router.post("/bon/{id}/koreksi", tags=["Kasir dan bon"], response_model=s.Bon)
+def koreksi_bon(id: s.Id, isi: s.KoreksiBon, admin: Admin):
+    """Mengurangi bon karena kesalahan toko, misalnya salah kirim. Tidak dihitung sebagai uang masuk."""
+    with transaksi() as conn:
+        bon.koreksi(conn, admin["id"], id, **isi.model_dump())
+        return conn.execute(BON + " WHERE d.id=%s", (id,)).fetchone()
 
 
 @router.get("/pengingat", tags=["Kasir dan bon"], response_model=s.Halaman[s.Pengingat])
@@ -374,7 +387,7 @@ def daftar_notifikasi(_: Admin, p: s.Paginasi, jenis: str | None = None, status_
                       belum_dibalas: bool = False):
     """`belum_dibalas=true`: hanya foto dan pertanyaan customer yang masih menunggu jawaban admin."""
     with transaksi() as conn:
-        return s.halaman(conn, p, "SELECT * FROM notifications WHERE (%s::text IS NULL OR jenis=%s) "
+        return s.halaman(conn, p, "SELECT * FROM notifications WHERE (jenis=%s OR (%s::text IS NULL AND jenis <> 'balasan_owner')) "
                          "AND (%s::text IS NULL OR status_kirim=%s) "
                          f"AND (NOT %s OR {notifikasi.BELUM_DIBALAS})",
                          (jenis, jenis, status_kirim, status_kirim, belum_dibalas))
@@ -388,7 +401,7 @@ def balas(id: s.Id, isi: s.Balasan, admin: Admin):
                          "AND jenis IN ('foto_customer','diteruskan') RETURNING *", (id,)).fetchone()
         if not n:
             raise Galat("tidak_bisa_dibalas", "Notifikasi ini bukan pertanyaan atau foto dari customer.")
-        notifikasi.ke_customer(conn, n["customer_id"], "balasan_admin", f"Jawaban admin: {isi.pesan}", ("notifikasi", id))
+        notifikasi.ke_customer(conn, n["customer_id"], "balasan_admin", f"Dari admin: {isi.pesan}", ("notifikasi", id))
         catat(conn, f"user:{admin['id']}", "balas_customer", "notifications", id, None, {"pesan": isi.pesan})
         return n
 

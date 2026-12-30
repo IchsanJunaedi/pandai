@@ -113,6 +113,8 @@ export interface Order {
   pengambilan: Pengambilan
   alamat: string | null
   ongkir: number
+  /** false = ongkir belum diisi admin, jadi total baru berisi harga barang. */
+  ongkir_diisi: boolean
   total: number
   kode_unik: number | null
   batas_waktu: string | null
@@ -130,6 +132,7 @@ export interface OrderItem {
   satuan: string
   jumlah: number
   harga_satuan: number
+  harga_khusus?: boolean
 }
 
 export interface PaymentInfo {
@@ -162,15 +165,34 @@ export interface OrderDetail extends Order {
   items: OrderItem[]
   customer: { id: number; nomor_wa: string; nama: string | null } | null
   bon: RingkasanBon | null
+  /** Bon yang tercatat untuk order ini, dipakai di nota. */
+  utang: Pick<Debt, 'jumlah' | 'sisa' | 'jatuh_tempo'> | null
   pembayaran: PaymentInfo | null
   pengiriman: Delivery[]
   riwayat: AuditLog[]
+  perjalanan: Perjalanan | null
+  saran_ongkir: SaranOngkir | null
+}
+
+export interface SaranOngkir {
+  nominal: number
+  sumber: 'pelanggan' | 'daerah' | 'tarif'
+}
+
+/** Perkiraan dari toko ke desa atau kecamatan tujuan. */
+export interface Perjalanan {
+  tujuan: string
+  km: number
+  menit_dari: number
+  menit_sampai: number
 }
 
 export interface RingkasanBon {
   limit_bon: number
   tunggakan: number
   lewat_jatuh_tempo: number
+  belum_selesai: number
+  lewat_limit: number
 }
 
 export interface Customer {
@@ -316,6 +338,116 @@ export interface RestockSuggestion {
   product_id: number
   jumlah_saran: number
   status: 'draf' | 'disetujui' | 'ditolak'
+  /** null = data penjualan belum cukup, saran memakai batas minimal. */
+  terjual: number | null
+  hari_data: number | null
+  sisa_hari: number | null
+}
+
+export interface BarangDicari {
+  id: number
+  barang: string
+  /** null = belum dijual toko. */
+  product_id: number | null
+  tersedia: number | null
+  satuan: string | null
+  jumlah: number | null
+  /** null = belum ada harganya. */
+  nilai: number | null
+  orang: {
+    id: number
+    created_at: string
+    customer_id: number
+    nama: string | null
+    nomor_wa: string
+    jumlah: number
+    satuan: string
+    belanja: number
+  }[]
+}
+
+export interface BarangSisa {
+  id: number
+  product_id: number
+  nama: string
+  merek: string
+  satuan: string
+  harga_biasa: number
+  harga: number
+  tersedia: number
+}
+
+export interface LamaTidakLaku {
+  product_id: number
+  nama: string
+  merek: string
+  satuan: string
+  harga_biasa: number
+  tersedia: number
+  nilai: number
+  terakhir_laku: string | null
+}
+
+export interface LaporanPenyelamat {
+  dicari: { orang: number; barang: number; nilai: number; tanpa_harga: number }
+  jadi_beli: { pesanan: number; nilai: number }
+  sisa: { pesanan: number; nilai: number }
+  jadi_ditanya: { pesanan: number; nilai: number }
+  tidak_jadi: { pesanan: number; nilai: number; alasan: { alasan: AlasanLepas; pesanan: number; nilai: number }[] }
+  diselamatkan: number
+}
+
+export type AlasanLepas =
+  | 'ongkir'
+  | 'harga'
+  | 'beli_lain'
+  | 'belum_butuh'
+  | 'terlalu_lama'
+  | 'salah_pesan'
+  | 'lain'
+  | 'belum_disebut'
+  | 'tidak_menjawab'
+
+/** Pesanan yang tidak jadi. kata = tulisan pelanggan apa adanya. */
+export interface PesananLepas {
+  id: number
+  pada: string
+  order_id: number
+  alasan: AlasanLepas
+  kata: string | null
+  barang: string
+  total: number
+  customer_id: number
+  nama: string | null
+  nomor_wa: string
+  belanja: number
+  lepas: number
+}
+
+export interface HasilStok {
+  /** Pelanggan yang menunggu barang ini dan baru saja dikabari. */
+  pelanggan_dikabari: number
+}
+
+export interface KinerjaAI {
+  hari: number
+  jam_kerja: [number, number]
+  percakapan: number
+  dijawab_sendiri: number
+  ditanyakan: number
+  pesan: number
+  pesan_luar_jam: number
+  detik_ai: number | null
+  admin: { pertanyaan: number; dibalas: number; detik: number | null }
+  pesanan: {
+    masuk: number
+    langsung: number
+    diubah: number
+    ditolak: number
+    belum: number
+    selesai: number
+    nilai_selesai: number
+  }
 }
 
 export interface Notification {
@@ -376,9 +508,10 @@ export interface InfoToko {
   pesan_barang: string | null
   isi_angkutan: string | null
   diubah_pada: string | null
+  lokasi_terbaca: string | null
 }
 
-export type InfoTokoKey = Exclude<keyof InfoToko, 'diubah_pada'>
+export type InfoTokoKey = Exclude<keyof InfoToko, 'diubah_pada' | 'lokasi_terbaca'>
 
 export interface RekapPenjualan {
   jumlah_order: number
@@ -399,6 +532,7 @@ export interface RekapUangMasuk {
 
 export interface RekapBon {
   baru: number
+  koreksi: number
   sisa_semua: number
   lewat_jatuh_tempo: number
 }

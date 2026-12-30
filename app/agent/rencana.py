@@ -8,7 +8,9 @@ from app.agent import kebutuhan, penjaga
 from app.config import aturan_toko
 from app.format import angka, bulat, rupiah
 from app.galat import Galat
+from app.orders import nota
 from app.orders import service as order
+from app.penyelamat import sisa
 
 URUTAN = ("lengkapi_data", "hitung_bahan", "cek_stok", "cari_pengganti", "sesuaikan_budget", "buat_draf")
 RUMUS = {"bata_merah": "dinding_bata_merah", "bata_ringan": "dinding_bata_ringan"}
@@ -20,19 +22,24 @@ CATATAN_OTOMATIS = ("Sistem melampirkan catatan bahwa ini baru perkiraan di BAWA
 
 # --- Data dari customer ---
 
+def baca_angka(teks: str) -> set[Decimal]:
+    teks = re.sub(r"(?<=[\dm])\s*[x×*]\s*(?=\d)", " x ", teks, flags=re.I)
+    hasil = set()
+    for a in re.findall(r"(?<![\w.,])\d+(?:[.,]\d+)*", teks):
+        if a.count(".") + a.count(",") <= 1:
+            hasil.add(Decimal(a.replace(",", ".")))
+        if re.fullmatch(r"\d+|\d{1,3}(?:[.,]\d{3})+", a):
+            hasil.add(Decimal(re.sub(r"[.,]", "", a)))
+    return hasil
+
+
 def _tertulis(conn, k) -> tuple[set[Decimal], set[int]]:
     """Angka dan nominal yang benar-benar ditulis customer dalam 24 jam terakhir."""
     teks = "\n".join(r["isi"] for r in conn.execute(
         "SELECT isi FROM chat_messages WHERE customer_id=%s AND arah='masuk' AND jenis='teks' AND created_at <= %s "
         "AND created_at > %s - interval '24 hours'", (k.customer_id, k.waktu_pesan, k.waktu_pesan)))
-    teks = re.sub(r"(?<=[\dm])\s*[x×*]\s*(?=\d)", " x ", teks, flags=re.I)
-    biasa, uang = set(), penjaga._nominal(teks)
-    for a in re.findall(r"(?<![\w.,])\d+(?:[.,]\d+)*", teks):
-        if a.count(".") + a.count(",") <= 1:
-            biasa.add(Decimal(a.replace(",", ".")))
-        if re.fullmatch(r"\d+|\d{1,3}(?:[.,]\d{3})+", a):
-            biasa.add(Decimal(re.sub(r"[.,]", "", a)))
-    return biasa, uang | {int(x) for x in biasa if x >= 1000 and x == int(x)}
+    biasa = baca_angka(teks)
+    return biasa, penjaga._nominal(teks) | {int(x) for x in biasa if x >= 1000 and x == int(x)}
 
 
 def _wajib_tertulis(nama: str, nilai: Decimal, sumber: set) -> None:
@@ -205,7 +212,7 @@ def _biaya(conn, barang: list[dict], pengambilan: str | None) -> dict:
     produk = {p["id"]: p for p in conn.execute(
         "SELECT p.*, s.jumlah_fisik - s.jumlah_ditahan AS tersedia FROM products p JOIN stocks s ON s.product_id=p.id "
         "WHERE p.id = ANY(%s)", ([b["product_id"] for b in barang],))}
-    items = [{**produk[b["product_id"]], "jumlah": Decimal(b["jumlah"])} for b in barang]
+    items = sisa.pasang(conn, [{**produk[b["product_id"]], "jumlah": Decimal(b["jumlah"])} for b in barang])
     ongkir = order.hitung_ongkir(conn, items, pengambilan) if pengambilan else 0
     return {"total": order._total(items, ongkir), "ongkir": ongkir, "barang": [
         {"nama": i["nama"], "merek": i["merek"], "jumlah": angka(i["jumlah"]), "satuan": i["satuan"],
@@ -214,7 +221,7 @@ def _biaya(conn, barang: list[dict], pengambilan: str | None) -> dict:
 
 def _tampil_biaya(b: dict, pengambilan: str | None) -> dict:
     return {"barang": b["barang"], "total": rupiah(b["total"]),
-            "ongkir": rupiah(b["ongkir"]) if pengambilan else "belum dihitung, cara ambil belum diketahui"}
+            "perkiraan_ongkir": (f"{rupiah(b['ongkir'])}, pastinya dihitung admin" if b["ongkir"] else "tidak ada") if pengambilan else "belum dihitung, cara ambil belum diketahui"}
 
 
 def _beda_merek(conn, lama: list[dict], baru: list[dict]) -> list[str]:
@@ -237,7 +244,7 @@ def _opsi_bata_lain(conn, r: dict) -> list[dict]:
 
 
 def catatan(dinding: bool = True) -> str:
-    teks = "Catatan: jumlah bahan ini baru ESTIMASI (perkiraan), bukan angka pasti. Kebutuhan di lapangan bisa berbeda."
+    teks = "Jumlah bahan ini baru ESTIMASI, kebutuhan di lapangan bisa berbeda."
     return teks + (f" Belum termasuk {aturan_toko()['rencana']['belum_termasuk']}." if dinding else "")
 
 
@@ -323,7 +330,7 @@ def _buat_draf(conn, k, r):
         return "gagal", {"stok_kurang": e.pesan, "pesan": _urutan_ubah(r)}
     _simpan(conn, r, status="selesai", order_id=o["id"])
     k.draf_baru = o["id"]
-    return "selesai", {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": rupiah(o["ongkir"]),
+    return "selesai", {"order_id": o["id"], "total": rupiah(o["total"]), "ongkir": nota.teks_ongkir(o),
                        "catatan": "Ringkasan resmi dilampirkan otomatis di bawah balasanmu. Minta customer memeriksa lalu "
                                   "membalas SETUJU."}
 

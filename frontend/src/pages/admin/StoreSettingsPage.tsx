@@ -58,7 +58,7 @@ const FIELDS_INFO: FieldInfo[] = [
   {
     key: 'alamat',
     label: 'Alamat toko',
-    bantuan: 'Alamat lengkap toko yang dapat disebutkan ke pelanggan dan tampil di halaman depan.',
+    bantuan: 'Tampil di halaman depan dan disebutkan ke pelanggan. Contoh: Jl. Raya No. 10, Desa Sibanteng, Kecamatan Leuwisadeng.',
     placeholder: 'Tulis alamat lengkap toko',
     panjang: true,
     penuh: true,
@@ -228,7 +228,7 @@ export default function StoreSettingsPage() {
       ongkirSumber.setData(hasil)
       setSuntinganTarif(null)
       setUmpanOngkir({
-        teks: 'Tarif ongkir disimpan dan berlaku untuk pesanan berikutnya.',
+        teks: 'Tersimpan. Angka ini muncul sebagai isian awal saat menyetujui pesanan.',
         ok: true,
       })
     } catch (galat) {
@@ -410,7 +410,7 @@ export default function StoreSettingsPage() {
               {umpanOngkir ? <Alert message={umpanOngkir.teks} ok={umpanOngkir.ok} /> : null}
               <form onSubmit={simpanOngkir} noValidate>
                 <label className="label" htmlFor="ongkir-tarif">
-                  Tarif ongkir sekali antar (Rp)
+                  Ongkir awal untuk daerah baru (Rp)
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -489,6 +489,19 @@ export default function StoreSettingsPage() {
                               aria-describedby={`${bantuanId} ${hitungId}`}
                             />
                           )}
+                          {field.key === 'alamat' && suntinganInfo.alamat === undefined ? (
+                            info.lokasi_terbaca ? (
+                              <p className="mt-1.5 text-xs text-[var(--color-positive)]">
+                                Jarak kirim dihitung dari {info.lokasi_terbaca}.
+                              </p>
+                            ) : (
+                              <p className="mt-1.5 text-xs text-[var(--color-amber)]">
+                                {info.alamat
+                                  ? 'Desa atau kecamatannya belum terbaca. Tulis lengkap seperti contoh, supaya jarak kirimnya tepat.'
+                                  : 'Belum diisi. Untuk sementara jarak kirim dihitung dari titik bawaan toko.'}
+                              </p>
+                            )
+                          ) : null}
                           <div className="mt-1.5 flex items-start justify-between gap-3">
                             <p id={bantuanId} className="text-xs leading-relaxed text-[var(--color-mute)]">
                               {field.bantuan}

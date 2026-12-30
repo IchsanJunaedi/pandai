@@ -77,7 +77,7 @@ def test_foto_tanpa_file_mengabari_admin_tanpa_llm(hook, monkeypatch):
     with hook.db() as c:
         admin = c.execute("SELECT isi FROM notifications WHERE jenis='foto_customer'").fetchone()["isi"]
         balasan = c.execute("SELECT isi FROM notifications WHERE jenis='balasan_ai'").fetchone()["isi"]
-    assert f"menunggu bayar: #{oid}." in admin and DASAR["sender"] in admin and "admin sudah kami kabari" in balasan
+    assert f"menunggu bayar: #{oid}." in admin and DASAR["sender"] in admin and "admin sudah dikabari" in balasan
     assert b.status(hook.db, oid) == "menunggu_bayar"
 
 
@@ -85,7 +85,6 @@ def test_yang_diabaikan(hook):
     hook.masuk(sender="120363000@g.us", inboxid=1)
     hook.masuk(member="62812", inboxid=2)
     hook.masuk(sender=DASAR["device"], inboxid=3)
-    hook.masuk(sender="6281200000000", inboxid=4)       # nomor admin
     hook.masuk(sender="status@broadcast", inboxid=5)
     assert hook.post(URL, content=b"[]").status_code == 200
     with hook.db() as c:
@@ -129,7 +128,7 @@ def test_rate_limit_per_nomor(hook):
 def test_voice_note_diminta_ketik(hook):
     hook.masuk(url="https://x.test/a.ogg", extension="ogg", message="")
     selesai(hook.db, 1)
-    tunggu(hook.db, "SELECT count(*) FROM chat_messages WHERE isi LIKE '%Mohon ketik%'", 1)
+    tunggu(hook.db, "SELECT count(*) FROM chat_messages WHERE isi LIKE '%Tolong diketik%'", 1)
 
 
 def test_foto_bukti_dari_url(hook, monkeypatch):

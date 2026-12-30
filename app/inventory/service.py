@@ -1,10 +1,13 @@
 """Stok. Tersedia = fisik - ditahan. Baris stok selalu dikunci (FOR UPDATE), urut product_id
 supaya dua transaksi tidak saling mengunci (deadlock)."""
+from datetime import timedelta
 from decimal import Decimal
 
 from app.audit import catat
+from app.config import aturan_toko
 from app.format import angka
 from app.galat import Galat, tidak_ada
+from app.penyelamat import permintaan, sisa
 
 SATUAN_BOLEH_PECAHAN = {"kg", "m3"}
 ISI = {"order": ("order_items", "order_id"), "penggantian": ("replacement_items", "replacement_id")}
@@ -60,10 +63,22 @@ def _kunci(conn, product_id: int) -> dict:
 
 def barang_masuk(conn, user_id: int, product_id: int, jumlah: Decimal, jenis="masuk", catatan=None,
                  ref=(None, None)) -> dict:
+    """Pelanggan yang menunggu barang ini langsung dikabari."""
     _kunci(conn, product_id)
     _gerak(conn, product_id, jenis, jumlah, user_id, *ref, catatan)
-    return conn.execute("UPDATE stocks SET jumlah_fisik = jumlah_fisik + %s WHERE product_id=%s RETURNING *",
+    if jenis == "masuk":
+        sisa.berhenti_karena_masuk(conn, product_id)
+    baru = conn.execute("UPDATE stocks SET jumlah_fisik = jumlah_fisik + %s WHERE product_id=%s RETURNING *",
                         (jumlah, product_id)).fetchone()
+    return {**baru, "pelanggan_dikabari": permintaan.kabari(conn, product_id)}
+
+
+def catat_masuk(conn, user_id: int, product_id: int, jumlah: Decimal, jenis="masuk", catatan=None) -> dict:
+    """Barang masuk yang dicatat admin, dari dashboard atau lewat chat owner, beserta riwayatnya."""
+    baru = barang_masuk(conn, user_id, product_id, jumlah, jenis, catatan)
+    catat(conn, f"user:{user_id}", "stok_masuk", "stocks", product_id, {"jumlah_fisik": baru["jumlah_fisik"] - jumlah},
+          {"jumlah_fisik": baru["jumlah_fisik"], "jenis": jenis, "jumlah": jumlah, "catatan": catatan})
+    return baru
 
 
 def opname(conn, user_id: int, product_id: int, jumlah_hitung: Decimal, alasan: str) -> dict:
@@ -75,23 +90,60 @@ def opname(conn, user_id: int, product_id: int, jumlah_hitung: Decimal, alasan: 
     _gerak(conn, product_id, "koreksi", jumlah_hitung - s["jumlah_fisik"], user_id, catatan=alasan)
     catat(conn, f"user:{user_id}", "opname", "stocks", product_id,
           {"jumlah_fisik": s["jumlah_fisik"]}, {"jumlah_fisik": jumlah_hitung, "alasan": alasan})
-    return conn.execute("UPDATE stocks SET jumlah_fisik=%s WHERE product_id=%s RETURNING *",
+    baru = conn.execute("UPDATE stocks SET jumlah_fisik=%s WHERE product_id=%s RETURNING *",
                         (jumlah_hitung, product_id)).fetchone()
+    return {**baru, "pelanggan_dikabari": permintaan.kabari(conn, product_id)}
+
+
+# Laju jual = barang yang keluar karena order. Barang pengganti dan koreksi hitungan tidak ikut, karena bukan permintaan.
+PERLU_RESTOK = """
+WITH awal AS (
+  SELECT least(%(data_hari)s, current_date - min(created_at)::date + 1) AS hari FROM stock_movements
+  WHERE jenis='keluar' AND ref_type='order'),
+jual AS (
+  SELECT product_id, -sum(jumlah) AS terjual FROM stock_movements, awal
+  WHERE jenis='keluar' AND ref_type='order' AND created_at >= current_date - (hari - 1) AND hari >= %(minimal_hari)s
+  GROUP BY product_id HAVING count(DISTINCT ref_id) >= %(minimal_penjualan)s),
+barang AS (
+  SELECT p.id AS product_id, p.nama, p.merek, s.stok_minimum, s.jumlah_fisik - s.jumlah_ditahan AS tersedia, j.terjual,
+    CASE WHEN j.terjual IS NOT NULL THEN hari END AS hari_data
+  FROM stocks s JOIN products p ON p.id=s.product_id CROSS JOIN awal LEFT JOIN jual j ON j.product_id=p.id WHERE p.aktif)
+SELECT product_id, nama, merek, terjual, hari_data, floor(tersedia * hari_data / terjual)::int AS sisa_hari,
+  ceil(round(coalesce(terjual * %(cukup_hari)s / hari_data, stok_minimum), 3) + stok_minimum - tersedia) AS jumlah_saran
+FROM barang WHERE tersedia < stok_minimum OR tersedia * hari_data < terjual * %(ingatkan_hari)s
+ORDER BY sisa_hari NULLS LAST, nama, product_id"""
 
 
 def buat_saran_restok(conn) -> list[dict]:
-    """Draf saran untuk produk yang tersedianya di bawah minimum. Saran: isi sampai 2x minimum."""
-    return conn.execute(
-        "INSERT INTO restock_suggestions (product_id, jumlah_saran) "
-        "SELECT product_id, 2*stok_minimum - (jumlah_fisik - jumlah_ditahan) FROM stocks "
-        "JOIN products p ON p.id = product_id "
-        "WHERE p.aktif AND jumlah_fisik - jumlah_ditahan < stok_minimum "
-        "ON CONFLICT (product_id) WHERE status='draf' DO NOTHING RETURNING *").fetchall()
+    """Draf saran untuk barang yang di bawah batas minimal atau diperkirakan segera habis menurut penjualannya. Tanpa data
+    penjualan yang cukup, sarannya mengisi sampai 2x batas minimal. Mengembalikan saran yang baru, paling mendesak dulu.
+    Yang baru diputuskan tidak dibuat lagi: yang disetujui menunggu barangnya masuk, yang ditolak menunggu jeda."""
+    perlu = conn.execute(PERLU_RESTOK, aturan_toko()["restok"]).fetchall()
+    # Draf kemarin disesuaikan dengan keadaan hari ini, atau dihapus kalau stoknya sudah cukup.
+    conn.execute("DELETE FROM restock_suggestions WHERE status='draf' AND NOT product_id = ANY(%s)",
+                 ([b["product_id"] for b in perlu],))
+    baru = []
+    for b in perlu:
+        if conn.execute("UPDATE restock_suggestions SET jumlah_saran=%(jumlah_saran)s, terjual=%(terjual)s, hari_data=%(hari_data)s, "
+                        "sisa_hari=%(sisa_hari)s WHERE status='draf' AND product_id=%(product_id)s", b).rowcount:
+            continue
+        r = conn.execute(
+            "INSERT INTO restock_suggestions (product_id, jumlah_saran, terjual, hari_data, sisa_hari) "
+            "SELECT %(product_id)s, %(jumlah_saran)s, %(terjual)s, %(hari_data)s, %(sisa_hari)s "
+            "WHERE NOT EXISTS (SELECT 1 FROM restock_suggestions r WHERE r.product_id=%(product_id)s AND r.status <> 'draf' "
+            "  AND r.diputuskan_pada > now() - %(jeda)s AND (r.status='ditolak' OR NOT EXISTS ("
+            "    SELECT 1 FROM stock_movements m WHERE m.product_id=r.product_id AND m.jenis='masuk' "
+            "    AND m.created_at >= r.diputuskan_pada))) "
+            "ON CONFLICT (product_id) WHERE status='draf' DO NOTHING RETURNING *",
+            {**b, "jeda": timedelta(days=aturan_toko()["waktu"]["jeda_restok_hari"])}).fetchone()
+        if r:
+            baru.append({**r, "nama": b["nama"], "merek": b["merek"]})
+    return baru
 
 
 def putuskan_restok(conn, user_id: int, saran_id: int, status: str) -> dict:
     """Hanya mencatat keputusan. Sistem tidak pernah memesan ke supplier sendiri."""
-    r = conn.execute("UPDATE restock_suggestions SET status=%s, diputuskan_oleh=%s "
+    r = conn.execute("UPDATE restock_suggestions SET status=%s, diputuskan_oleh=%s, diputuskan_pada=now() "
                      "WHERE id=%s AND status='draf' RETURNING *", (status, user_id, saran_id)).fetchone()
     if not r:
         raise Galat("bukan_draf", "Saran tidak ditemukan atau sudah diputuskan.")

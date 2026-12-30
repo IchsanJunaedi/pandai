@@ -497,15 +497,6 @@ export default function ChatAdminPage() {
     return { total: pelanggan.length, totalTunggakan, menunggak }
   }, [pelanggan])
 
-  const daftarPelanggan = useMemo(() => {
-    const kueri = cari.trim().toLowerCase()
-    return pelanggan
-      .filter((item) => cocokCari(item, kueri))
-      .sort((a, b) =>
-        namaPelanggan(a).localeCompare(namaPelanggan(b), 'id', { sensitivity: 'base' }),
-      )
-  }, [pelanggan, cari])
-
   const pendingPerPelanggan = useMemo(() => {
     const peta = new Map<number, number>()
     for (const item of notifList) {
@@ -514,6 +505,16 @@ export default function ChatAdminPage() {
     }
     return peta
   }, [notifList])
+
+  const daftarPelanggan = useMemo(() => {
+    const kueri = cari.trim().toLowerCase()
+    return pelanggan
+      .filter((item) => cocokCari(item, kueri))
+      .sort((a, b) =>
+        Number(pendingPerPelanggan.has(b.id)) - Number(pendingPerPelanggan.has(a.id)) ||
+        namaPelanggan(a).localeCompare(namaPelanggan(b), 'id', { sensitivity: 'base' }),
+      )
+  }, [pelanggan, cari, pendingPerPelanggan])
 
   const notifPelanggan = useMemo(() => {
     if (!terpilih) return []
@@ -938,9 +939,11 @@ export default function ChatAdminPage() {
                                   </span>
                                 ) : null}
                               </div>
-                              <div className="mt-0.5 truncate text-xs text-[var(--color-mute)]">
-                                {waTampil(item.nomor_wa)}
-                              </div>
+                              {item.nama?.trim() ? (
+                                <div className="mt-0.5 truncate text-xs text-[var(--color-mute)]">
+                                  {waTampil(item.nomor_wa)}
+                                </div>
+                              ) : null}
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                 <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] bg-[var(--color-panel2)] px-2 py-0.5 text-[11px] text-[var(--color-mute)]">
                                   <Receipt size={11} className="shrink-0" />{' '}

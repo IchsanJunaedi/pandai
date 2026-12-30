@@ -30,8 +30,8 @@ def tugas(supir: Supir, p: s.Paginasi, status: str | None = None):
 def berangkat(id: s.Id, supir: Supir):
     """Customer dikabari, dengan perkiraan jam tiba kalau desa atau kecamatannya dikenali."""
     with transaksi() as conn:
-        alamat = kirim.tujuan_sendirian(conn, supir["id"], id)
-    tiba = estimasi.hitung(alamat)  # di luar transaksi, karena menunggu layanan rute
+        alamat, toko = kirim.tujuan_sendirian(conn, supir["id"], id), estimasi.titik_toko(conn)
+    tiba = estimasi.hitung(alamat, toko)  # di luar transaksi, karena menunggu layanan rute
     with transaksi() as conn:
         return kirim.berangkat(conn, supir["id"], id, tiba)
 

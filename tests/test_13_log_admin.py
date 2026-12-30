@@ -1,12 +1,14 @@
 """Log aktivitas admin: semua tindakan harus tercatat, satu tindakan satu baris, dan hanya admin yang bisa melihat."""
 import io
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from PIL import Image
 
 from app.config import ZONA, pengaturan
 from app.delivery import service as kirim
 from app.payments import service as bayar
+from app.penyelamat import lepas, permintaan
 from app.whatsapp import notifikasi
 from tests import bantu as b
 from tests.test_3_api import api, kode  # noqa: F401  (api = fixture)
@@ -47,7 +49,7 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
         assert teks and x["keterangan"] == teks, path
         assert {k: (x["sesudah"] or {}).get(k) for k in sesudah} == sesudah, (path, x)
         dicoba.add((metode, path))
-        return r.json()
+        return r.json() if r.content else None
 
     def supir_antar(oid):
         with db() as c:
@@ -62,7 +64,9 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
     lakukan("POST", "/orders/{id}/batal", dibatalkan, {"alasan": "dobel"}, f"Membatalkan order #{dibatalkan}", alasan="dobel")
 
     o = b.terkonfirmasi(db, cid)
-    lakukan("POST", "/orders/{id}/setujui", o, None, f"Menyetujui order #{o}", metode_bayar="transfer")
+    lakukan("POST", "/orders/{id}/setujui", o, {"ongkir": 25000}, f"Menyetujui order #{o}", metode_bayar="transfer", ongkir=25000)
+    diantar = b.terkonfirmasi(db, cid, metode="bon")
+    lakukan("POST", "/orders/{id}/setujui", diantar, {"ongkir": 25000}, f"Mengisi ongkir order #{diantar}", ongkir=25000)
     lakukan("POST", "/orders/{id}/pembayaran/link", o, None, f"Mengirim link bukti bayar baru untuk order #{o}")
     with db() as c:
         bayar.terima_bukti(c, o, "bukti/x.jpg")
@@ -92,8 +96,11 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
     g = lakukan("POST", "/orders/{id}/penggantian", o, baru, f"Membuat penggantian barang order #{o}")["id"]
     lakukan("POST", "/penggantian/{id}/batal", g, {"alasan": "tidak jadi"}, f"Membatalkan penggantian barang order #{o}",
             alasan="tidak jadi")
-    lakukan("POST", "/orders/{id}/pembayaran/refund", o, {"alasan": "salah kirim", "kesalahan_toko": True},
-            f"Mencatat refund order #{o}", nominal=tagihan, alasan="salah kirim")
+    r = b.lunas(db, cid, ref="TRX-REFUND")
+    with db() as c:
+        tagihan = b.nominal(c, r)
+    lakukan("POST", "/orders/{id}/pembayaran/refund", r, {"alasan": "salah kirim", "kesalahan_toko": True},
+            f"Mencatat refund order #{r}", nominal=tagihan, alasan="salah kirim")
 
     utang = b.terkonfirmasi(db, cid, metode="bon", pengambilan="ambil")
     lakukan("POST", "/orders/{id}/setujui", utang, None, f"Menyetujui order #{utang}", metode_bayar="bon")
@@ -106,6 +113,8 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
                             (p,)).fetchone()["id"] for p in (2, 3)]
         tanya = notifikasi.ke_admin(c, "diteruskan", "Customer bertanya", cid)
     lakukan("POST", "/bon/{id}/bayar", bon, {"jumlah": 1000}, f"Mencatat pembayaran bon order #{utang}")
+    lakukan("POST", "/bon/{id}/koreksi", bon, {"jumlah": 500, "alasan": "salah kirim", "kesalahan_toko": True},
+            f"Mengurangi bon order #{utang}", alasan="salah kirim")
     lakukan("POST", "/pengingat/{id}/setujui", ingat, None, f"Menyetujui pengingat bon order #{utang}")
 
     kasir = daftar(api, h)["data"][0]["id"]
@@ -137,6 +146,19 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
             f"Menyamakan stok {semen} dengan hitungan fisik", alasan="sak sobek")
     lakukan("POST", "/restok/{id}/setujui", restok[0], None, "Menyetujui saran restok Semen Portland 50 kg (Batukokoh)")
     lakukan("POST", "/restok/{id}/tolak", restok[1], None, "Menolak saran restok Semen Portland 40 kg (Garudaku)")
+    with db() as c:
+        minta = [permintaan.catat_baru(c, x, "shower", None, Decimal(2), "buah")["id"] for x in (cid, b.customer(db, "6282222222222"))]
+        minta.append(permintaan.catat_baru(c, cid, "Lem Kayu Kuning", None, Decimal(1), "kaleng")["id"])
+    lakukan("POST", "/permintaan/{id}/abaikan", minta[1], None, "Mengeluarkan satu pencari shower dari hitungan", jumlah="2 buah")
+    lakukan("POST", "/permintaan/{id}/tutup", minta[0], None, "Memutuskan tidak menyediakan shower", orang=1)
+    lakukan("POST", "/permintaan/{id}/hubungkan", minta[2], {"product_id": pid},
+            "Menghubungkan barang yang dicari ke Lem Kayu (Rekat)", barang="Lem Kayu (Rekat)")
+    sid = lakukan("POST", "/barang-sisa", None, {"product_id": 1, "harga": 60000}, f"Menawarkan barang sisa {semen}", harga=60000)["id"]
+    lakukan("POST", "/barang-sisa/{id}/berhenti", sid, None, f"Berhenti menawarkan barang sisa {semen}")
+    with db() as c:
+        lepas.catat(c, dibatalkan, "ongkir", "kemahalan")
+        lid = c.execute("SELECT id FROM pesanan_lepas").fetchone()["id"]
+    lakukan("POST", "/pesanan-lepas/{id}/abaikan", lid, None, f"Mengeluarkan order #{dibatalkan} dari hitungan pesanan tidak jadi")
     lakukan("PATCH", "/pelanggan/{id}", cid, {"nama": "Pak Budi"}, "Mengubah data pelanggan Pak Budi", nama="Pak Budi")
     lakukan("POST", "/notifikasi/{id}/balas", tanya, {"pesan": "Buka jam 7"}, "Membalas pesan pelanggan Pak Budi", pesan="Buka jam 7")
     lakukan("POST", "/orders/{id}/nota/kirim", o, None, f"Mengirim nota order #{o} ke WhatsApp")

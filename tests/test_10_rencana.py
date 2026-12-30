@@ -52,6 +52,12 @@ def set_stok(db, produk, jumlah):
         gudang.opname(c, b.ADMIN, produk, jumlah, "uji")
 
 
+def total_dengan_tarif(db):
+    """Draf hanya berisi harga barang. Budget dicek dengan perkiraan ongkir dari tarif pengaturan."""
+    with db() as c:
+        return c.execute("SELECT total FROM orders WHERE id=1").fetchone()["total"] + b.tarif(c, 1)
+
+
 def test_lewat_budget_lalu_disusun_ulang_sampai_draf(chat):  # noqa: F811
     r = chat.kirim(PESAN, [buat(budget=2_050_000)], jalan(),
                    "Bata merah Rp2.108.800, lewat Rp58.800. Kalau bata ringan Rp2.000.125. Mau ganti?")
@@ -62,7 +68,8 @@ def test_lewat_budget_lalu_disusun_ulang_sampai_draf(chat):  # noqa: F811
     assert not baris(chat.db, "SELECT 1 FROM orders")
 
     r = chat.kirim("ya ganti bata ringan aja", [ubah(*PENUH[1:], jenis_bata="bata_ringan")], jalan("hitung_bahan"), "Siap, drafnya jadi.")
-    assert "Ringkasan order #1" in r and "Total: Rp2.000.125" in r and "SETUJU #1" in r and "ESTIMASI" in r
+    assert "Pesanan #1" in r and "Ongkir: dihitung admin" in r and "SETUJU #1" in r and "ESTIMASI" in r
+    assert total_dengan_tarif(chat.db) == 2_000_125
     assert status(chat.db, 1) == [(1, "lengkapi_data", "selesai"), (1, "hitung_bahan", "diubah"), (1, "cek_stok", "diubah"),
                                   (1, "sesuaikan_budget", "gagal"), (1, "buat_draf", "diubah")]
     assert status(chat.db, 2) == [(2, j, "selesai") for j in PENUH[1:]]
@@ -146,7 +153,7 @@ def test_pilihan_penting_harus_dari_customer(chat, data):  # noqa: F811
 def test_customer_setuju_lewat_budget(chat):  # noqa: F811
     chat.kirim(PESAN, [buat(budget=2_050_000)], jalan(), "Lewat budget. Boleh?")
     chat.kirim("gapapa lewat dikit", [ubah("buat_draf", abaikan_budget=True)], jalan("buat_draf"), "Ini drafnya.")
-    assert baris(chat.db, "SELECT total FROM orders")[0]["total"] == 2_108_800
+    assert total_dengan_tarif(chat.db) == 2_108_800
 
 
 def test_stok_kurang_ganti_merek(chat):  # noqa: F811
@@ -174,7 +181,7 @@ def test_budget_dicapai_dengan_merek_lebih_murah(chat):  # noqa: F811
     chat.kirim(PESAN.replace("2.050.000", "2.110.000") + ", semen Garudaku", [buat(budget=2_110_000, merek_semen="garudaku")],
                jalan(), "Semen diganti supaya masuk budget.")
     r = baris(chat.db, "SELECT hasil FROM rencana_langkah WHERE jenis='sesuaikan_budget'")[0]["hasil"]
-    assert r["diganti"] == ["semen: Garudaku diganti Batukokoh"] and baris(chat.db, "SELECT total FROM orders")[0]["total"] == 2_108_800
+    assert r["diganti"] == ["semen: Garudaku diganti Batukokoh"] and total_dengan_tarif(chat.db) == 2_108_800
 
 
 def test_stok_habis_sebelum_setuju_membuka_rencana_lagi(chat):  # noqa: F811
@@ -202,7 +209,7 @@ def test_versi_dibatasi(chat):  # noqa: F811
 def test_rencana_customer_lain_tidak_tersentuh(chat):  # noqa: F811
     chat.kirim("bahan tembok bata merah 20 m2", [buat(TANPA_BUDGET)], "ok")
     k = tools.Konteks(b.customer(chat.db, "6289999999999"), "lanjut", baris(chat.db, "SELECT now() n")[0]["n"])
-    assert loop._jalankan(k, "jalankan_langkah", '{"langkah": "lengkapi_data"}')["error"] == "tidak_ada_rencana"
+    assert loop._jalankan(k, "jalankan_langkah", '{"langkah": "lengkapi_data"}', tools.TOOLS)["error"] == "tidak_ada_rencana"
 
 
 def test_tool_rencana_hanya_dikirim_kalau_soal_tembok(chat, monkeypatch):  # noqa: F811
@@ -212,7 +219,7 @@ def test_tool_rencana_hanya_dikirim_kalau_soal_tembok(chat, monkeypatch):  # noq
     chat.kirim("ada semen apa aja?", "Ada dua.")
     chat.kirim("batalin dong", "Yang mana?")
     chat.kirim("mau bikin tmbok", "Luasnya?")
-    assert dilihat == [False, False, True] and len(asli(False)) == 9 and len(asli(True)) == 12
+    assert dilihat == [False, False, True] and len(asli(False)) == 11 and len(asli(True)) == 14
 
 
 def test_keadaan_rencana_diingat_di_pesan_berikutnya(chat):  # noqa: F811
@@ -242,13 +249,13 @@ def test_api_rencana(chat):  # noqa: F811
 def test_catatan_perkiraan_selalu_ditempel_sekali(chat):  # noqa: F811
     """Berlaku juga untuk hitungan biasa, walaupun AI menyebut angkanya pasti."""
     r = chat.kirim("bahan tembok bata merah 20 m2", [buat(TANPA_BUDGET, pengambilan=None)], jalan(), "Butuhnya pasti segini.")
-    assert r.count("bukan angka pasti") == 1 and r.count("kolom praktis") == 1
+    assert r.count("baru ESTIMASI") == 1 and r.count("kolom praktis") == 1
     r = chat.kirim("dinding bata ringan 10 m2 butuh berapa?", [("hitung_kebutuhan", {"jenis": "dinding_bata_ringan", "luas_m2": 10})],
                    "Sekitar 88 bata.")
-    assert r.count("bukan angka pasti") == 1 and "kolom praktis" in r
+    assert r.count("baru ESTIMASI") == 1 and "kolom praktis" in r
     r = chat.kirim("plester 10 m2?", [("hitung_kebutuhan", {"jenis": "plester", "luas_m2": 10})], "2 sak semen.")
-    assert r.count("bukan angka pasti") == 1 and "kolom praktis" not in r
-    assert "bukan angka pasti" not in chat.kirim("makasih", "Sama-sama.")
+    assert r.count("baru ESTIMASI") == 1 and "kolom praktis" not in r
+    assert "baru ESTIMASI" not in chat.kirim("makasih", "Sama-sama.")
 
 
 def test_langkah_lanjut_otomatis(chat):  # noqa: F811

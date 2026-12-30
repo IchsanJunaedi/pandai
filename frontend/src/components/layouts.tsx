@@ -67,12 +67,38 @@ function Logo({ compact = false }: { compact?: boolean }) {
 
 export function PublicLayout() {
   const location = useLocation()
+  const linkNav = [
+    { label: 'Katalog', id: 'katalog' },
+    { label: 'Cara pesan', id: 'cara-pesan' },
+    { label: 'Lokasi', id: 'lokasi' },
+  ]
+
+  function klikBagian(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
+    if (location.pathname !== '/') return
+    const el = document.getElementById(id)
+    if (!el) return
+    e.preventDefault()
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
     <div className="min-h-dvh flex flex-col">
       <a className="skip-link" href="#konten-utama">Lewati ke konten utama</a>
       <header className="surface-blur sticky top-0 z-40 border-b border-[var(--color-line)]">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
           <Logo />
+          <nav aria-label="Navigasi etalase" className="hidden items-center gap-7 text-sm font-medium text-[var(--color-mute)] md:flex">
+            {linkNav.map((item) => (
+              <Link
+                key={item.id}
+                to={`/#${item.id}`}
+                onClick={(e) => klikBagian(e, item.id)}
+                className="transition hover:text-[var(--color-ink)]"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle variant="ghost" />
           </div>
@@ -81,16 +107,51 @@ export function PublicLayout() {
       <main id="konten-utama" key={location.pathname} className="flex-1">
         <Outlet />
       </main>
-      <footer className="mt-16 border-t border-[var(--color-line)]">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-7 text-center sm:flex-row sm:text-left md:px-6">
-          <div className="flex items-center gap-2.5">
+      <footer className="etalase-footer mt-16 border-t border-[var(--color-line)]">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4 md:px-6">
+          <div className="space-y-3">
             <Logo />
+            <p className="text-xs leading-relaxed text-[var(--color-mute)]">
+              Katalog bahan bangunan &amp; perlengkapan proyek dengan pemesanan langsung lewat WhatsApp toko.
+            </p>
           </div>
-          <div className="flex items-center gap-4 text-xs text-[var(--color-mute)]">
+          <div className="space-y-2.5 text-xs">
+            <div className="font-semibold uppercase tracking-[0.14em] text-[var(--color-mute)]">Etalase</div>
+            <ul className="space-y-1.5 text-[var(--color-ink)]/85">
+              {linkNav.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    to={`/#${item.id}`}
+                    onClick={(e) => klikBagian(e, item.id)}
+                    className="transition hover:text-[var(--color-lime)]"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-2.5 text-xs">
+            <div className="font-semibold uppercase tracking-[0.14em] text-[var(--color-mute)]">Cara belanja</div>
+            <ul className="space-y-1.5 text-[var(--color-mute)]">
+              <li>Pilih barang di katalog</li>
+              <li>Konfirmasi stok via WhatsApp</li>
+              <li>Antar armada atau ambil di toko</li>
+            </ul>
+          </div>
+          <div className="space-y-2.5 text-xs">
+            <div className="font-semibold uppercase tracking-[0.14em] text-[var(--color-mute)]">Layanan</div>
+            <p className="leading-relaxed text-[var(--color-mute)]">
+              Cek estimasi stok terkini &amp; harga material langsung dari halaman depan sebelum chat admin toko.
+            </p>
+          </div>
+        </div>
+        <div className="border-t border-[var(--color-line)]/70">
+          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-5 text-center text-xs text-[var(--color-mute)] sm:flex-row sm:text-left md:px-6">
+            <span>© {TAHUN_INI} PANDAI</span>
             <Link className="transition hover:text-[var(--color-ink)]" to="/internal">
               Portal admin &amp; supir
             </Link>
-            <span className="text-[var(--color-dim)]">© {TAHUN_INI} PANDAI</span>
           </div>
         </div>
       </footer>

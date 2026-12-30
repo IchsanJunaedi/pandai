@@ -5,4 +5,3 @@ __pycache__/
 uploads/*
 !uploads/.gitkeep
 .DS_Store
-.superpowers/

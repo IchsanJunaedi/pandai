@@ -1,5 +1,6 @@
 """Produk, stok, kasir, bon, pelanggan, restok, notifikasi, log agen (semua khusus admin)."""
 from fastapi import APIRouter
+from fastapi.responses import FileResponse
 from psycopg import sql
 from psycopg.errors import UniqueViolation
 
@@ -7,7 +8,8 @@ from app import info_toko
 from app.api import skema as s
 from app.audit import catat
 from app.auth.akses import Admin
-from app.config import aturan_toko
+from app.berkas import lokasi_aman
+from app.config import FOLDER_UPLOAD, aturan_toko
 from app.db import transaksi
 from app.debts import service as bon
 from app.galat import Galat, tidak_ada
@@ -64,6 +66,17 @@ def beranda_publik(cari: str = "", kategori: str | None = None):
         "kategori": daftar_kategori,
         "produk": terfilter,
     }
+
+
+@router.get("/publik/files/{path:path}", tags=["Publik"], response_class=FileResponse)
+def file_publik(path: str):
+    """Hanya menyajikan gambar publik di folder produk/ dan toko/ (tanpa login)."""
+    bersih = path.lstrip("/")
+    p = lokasi_aman(bersih)
+    akar = FOLDER_UPLOAD.resolve()
+    if not (p.is_relative_to(akar / "produk") or p.is_relative_to(akar / "toko")):
+        raise tidak_ada("File")
+    return FileResponse(p, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/produk", tags=["Produk dan stok"], response_model=s.Halaman[s.Produk])

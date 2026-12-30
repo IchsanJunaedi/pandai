@@ -112,7 +112,7 @@ def test_rahasia_webhook_pendek_ditolak(monkeypatch):
 
 
 TANPA_LOGIN = {("post", "/api/auth/login"), ("get", "/sehat"), ("post", "/api/simulasi/chat"), ("post", "/api/simulasi/foto"),
-               ("get", "/api/simulasi/pesan"), ("get", "/api/publik/beranda")}
+               ("get", "/api/simulasi/pesan"), ("get", "/api/publik/beranda"), ("get", "/api/publik/files/{path}")}
 
 
 def test_hak_akses_semua_endpoint(api):

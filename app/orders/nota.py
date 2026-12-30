@@ -45,11 +45,20 @@ def tagihan(o: dict, nominal: int, link: str | None = None) -> str:
             f"{p.info_rekening}{qris}\n\n{bukti}")
 
 
+def _status_bon(conn, o: dict) -> str:
+    d = conn.execute("SELECT jumlah, sisa FROM debts WHERE order_id=%s", (o["id"],)).fetchone()
+    if o["status"] == "batal":
+        return "BATAL"
+    if not d or d["sisa"] == d["jumlah"]:
+        return "BON"
+    return f"BON, sudah dibayar {rupiah(d['jumlah'] - d['sisa'])}, sisa {rupiah(d['sisa'])}" if d["sisa"] else "LUNAS"
+
+
 def nota(conn, o: dict) -> str:
     bayar = conn.execute("SELECT nominal_masuk, status FROM payments WHERE order_id=%s", (o["id"],)).fetchone()
     lunas = bayar and bayar["status"] == "lunas"
     status = f"LUNAS, diterima {rupiah(bayar['nominal_masuk'])}" if lunas else (
-        "BON" if o["metode_bayar"] == "bon" else "UANG DIKEMBALIKAN" if bayar and bayar["status"] == "refund" else "BELUM LUNAS")
+        _status_bon(conn, o) if o["metode_bayar"] == "bon" else "UANG DIKEMBALIKAN" if bayar and bayar["status"] == "refund" else "BELUM LUNAS")
     kode = f"\nKode unik: {rupiah(o['kode_unik'])}" if o["kode_unik"] else ""
     waktu = (o["selesai_pada"] or o["created_at"]).astimezone(ZONA)
     return (f"NOTA {aturan_toko()['nama_toko']}\nNo. {o['id']} | {waktu:%d-%m-%Y %H:%M}\n"

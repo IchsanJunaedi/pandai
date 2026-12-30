@@ -189,8 +189,22 @@ def tolak_restok(id: s.Id, admin: Admin):
 @router.post("/kasir/penjualan", tags=["Kasir dan bon"], response_model=s.HasilKasir, status_code=201)
 def penjualan(isi: s.Penjualan, admin: Admin):
     with transaksi() as conn:
-        return order.penjualan_langsung(conn, admin["id"], [i.model_dump() for i in isi.items], isi.uang_diterima,
-                                        isi.kunci)
+        return order.penjualan_langsung(
+            conn,
+            admin["id"],
+            [i.model_dump() for i in isi.items],
+            uang_diterima=isi.uang_diterima,
+            metode_bayar=isi.metode_bayar,
+            pengambilan=isi.pengambilan,
+            ongkir=isi.ongkir,
+            alamat=isi.alamat,
+            customer_id=isi.customer_id,
+            nama_customer=isi.nama_customer,
+            nomor_wa=isi.nomor_wa,
+            ref_mutasi=isi.ref_mutasi,
+            nominal_dp=isi.nominal_dp,
+            kunci=isi.kunci,
+        )
 
 
 BON = "SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.customer_id"
@@ -199,7 +213,8 @@ BON = "SELECT d.*, c.nomor_wa, c.nama FROM debts d JOIN customers c ON c.id=d.cu
 @router.get("/bon", tags=["Kasir dan bon"], response_model=s.Halaman[s.Bon])
 def daftar_bon(_: Admin, p: s.Paginasi, belum_lunas: bool = True, customer_id: int | None = None):
     with transaksi() as conn:
-        return s.halaman(conn, p, BON + " WHERE (NOT %s OR d.sisa > 0) AND (%s::bigint IS NULL OR d.customer_id=%s)",
+        return s.halaman(conn, p, BON + " JOIN orders o ON o.id=d.order_id WHERE o.status <> 'batal' "  # DP yang batal bukan bon lunas
+                         "AND (NOT %s OR d.sisa > 0) AND (%s::bigint IS NULL OR d.customer_id=%s)",
                          (belum_lunas, customer_id, customer_id), "jatuh_tempo, id")
 
 

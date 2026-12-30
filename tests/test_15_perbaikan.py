@@ -290,7 +290,7 @@ def test_transaksi_kembar_hanya_tercatat_sekali(db):
 
     def jual(uang=200_000, items=item):
         with db() as c:
-            return order.penjualan_langsung(c, b.ADMIN, items, uang, "kunci-kasir-1")
+            return order.penjualan_langsung(c, b.ADMIN, items, uang, kunci="kunci-kasir-1")
     with ThreadPoolExecutor(4) as p:
         r = list(p.map(lambda _: jual(), range(4)))
     assert len({x["id"] for x in r}) == 1 and {x["kembalian"] for x in r} == {64_000} and b.stok(db) == (198, 0)

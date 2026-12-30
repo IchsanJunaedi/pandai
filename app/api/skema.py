@@ -210,8 +210,21 @@ class Opname(Masukan):
 
 class Penjualan(Masukan):
     items: Annotated[list[Item], Field(min_length=1, max_length=50)]
-    uang_diterima: Rupiah
+    uang_diterima: Rupiah | None = None
+    metode_bayar: Literal["toko", "transfer", "bon"] = "toko"
+    pengambilan: Literal["ambil", "antar"] = "ambil"
+    ongkir: Rupiah | None = None
+    alamat: Teks | None = None
+    customer_id: IdBody | None = None
+    nama_customer: Teks | None = None
+    nomor_wa: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
+    ref_mutasi: Teks | None = None
+    nominal_dp: RupiahPositif | None = None
     kunci: Kunci = None
+
+
+class KirimNota(Masukan):
+    nomor_wa: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
 
 
 class BayarBon(Masukan):
@@ -401,10 +414,17 @@ class SaranOngkir(BaseModel):
         description="Ongkir terakhir pelanggan ini, yang paling sering ke daerah itu, atau tarif di pengaturan")
 
 
+class UtangOrder(BaseModel):
+    jumlah: int
+    sisa: int
+    jatuh_tempo: date
+
+
 class OrderDetail(Order):
     items: list[ItemKeluar]
     customer: PelangganRingkas | None
     bon: RingkasanBon | None = Field(description="Bahan keputusan admin untuk metode bon")
+    utang: UtangOrder | None = Field(description="Bon yang tercatat untuk order ini. Sisanya dipakai di nota")
     pembayaran: Pembayaran | None
     pengiriman: list[Pengiriman]
     riwayat: list[Riwayat]

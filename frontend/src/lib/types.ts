@@ -116,6 +116,8 @@ export interface OrderDetail extends Order {
   items: OrderItem[]
   customer: { id: number; nomor_wa: string; nama: string | null } | null
   bon: RingkasanBon | null
+  /** Bon yang tercatat untuk order ini, dipakai di nota. */
+  utang: Pick<Debt, 'jumlah' | 'sisa' | 'jatuh_tempo'> | null
   pembayaran: PaymentInfo | null
   pengiriman: Delivery[]
   riwayat: AuditLog[]

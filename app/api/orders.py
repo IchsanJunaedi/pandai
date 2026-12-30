@@ -38,6 +38,7 @@ def detail(id: s.Id, _: Admin):
             "items": nota.daftar_item(conn, id),
             "customer": conn.execute("SELECT id, nomor_wa, nama FROM customers WHERE id=%s", (cid,)).fetchone(),
             "bon": bon.ringkasan(conn, cid, o) if cid and o["metode_bayar"] == "bon" else None,
+            "utang": conn.execute("SELECT jumlah, sisa, jatuh_tempo FROM debts WHERE order_id=%s", (id,)).fetchone(),
             "saran_ongkir": service.saran_ongkir(conn, o) if antar and o["status"] == "menunggu_admin" else None,
             "pembayaran": conn.execute("SELECT * FROM payments WHERE order_id=%s", (id,)).fetchone(),
             "pengiriman": conn.execute("SELECT * FROM deliveries WHERE order_id=%s ORDER BY id", (id,)).fetchall(),
@@ -54,6 +55,32 @@ def lihat_nota(id: s.Id, _: Admin):
         if not o:
             raise tidak_ada("Order")
         return {"nota": nota.nota(conn, o)}
+
+
+@router.post("/{id}/nota/kirim")
+def kirim_nota(id: s.Id, admin: Admin, isi: s.KirimNota | None = None):
+    """Kirim teks nota order ke WhatsApp pelanggan (atau nomor tujuan yang diberikan)."""
+    from app.audit import catat
+    from app.galat import Galat
+    from app.whatsapp import notifikasi
+    from app.whatsapp.webhook import normalkan_nomor
+
+    with transaksi() as conn:
+        o = conn.execute("SELECT * FROM orders WHERE id=%s", (id,)).fetchone()
+        if not o:
+            raise tidak_ada("Order")
+        tujuan = normalkan_nomor(isi.nomor_wa) if isi and isi.nomor_wa else None
+        if isi and isi.nomor_wa and not tujuan:
+            raise Galat("nomor_tidak_valid", "Format nomor WhatsApp tidak valid. Contoh: 6281234567890.")
+        if not tujuan and o["customer_id"]:
+            c = conn.execute("SELECT nomor_wa FROM customers WHERE id=%s", (o["customer_id"],)).fetchone()
+            tujuan = c["nomor_wa"] if c else None
+        if not tujuan:
+            raise Galat("nomor_kosong", "Order ini belum memiliki nomor WhatsApp. Masukkan nomor tujuan terlebih dahulu.")
+        teks = nota.nota(conn, o)
+        notifikasi._antrekan(conn, tujuan, "nota", notifikasi.format_wa(teks) + notifikasi.footer(), o["customer_id"], ("order", id))
+        catat(conn, f"user:{admin['id']}", "kirim_nota", "orders", id, None, {"tujuan": tujuan})
+        return {"ok": True, "tujuan": tujuan}
 
 
 @router.post("/{id}/setujui", response_model=s.Order)

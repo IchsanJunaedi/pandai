@@ -18,10 +18,13 @@ def ringkasan(conn, customer_id: int, order: dict | None = None) -> dict:
         "SELECT c.limit_bon, coalesce(sum(d.sisa),0)::bigint AS tunggakan, "
         "coalesce(sum(d.sisa) FILTER (WHERE d.jatuh_tempo < current_date),0)::bigint AS lewat_jatuh_tempo, "
         "(SELECT coalesce(sum(o.total),0)::bigint FROM orders o WHERE o.customer_id=c.id AND o.metode_bayar='bon' "
-        " AND o.status = ANY(%s) AND o.id IS DISTINCT FROM %s) AS belum_selesai "
+        " AND o.status = ANY(%s) AND o.id IS DISTINCT FROM %s "
+        " AND NOT EXISTS (SELECT 1 FROM debts x WHERE x.order_id=o.id)) AS belum_selesai "
         "FROM customers c LEFT JOIN debts d ON d.customer_id=c.id WHERE c.id=%s GROUP BY c.id",
         (list(BERJALAN), order and order["id"], customer_id)).fetchone())
-    ini = order["total"] if order and order["status"] in ("draf", *BERJALAN) else 0
+    # Order kasir dengan DP utangnya sudah tercatat sejak awal, jadi tidak dihitung dua kali.
+    tercatat = order and conn.execute("SELECT 1 FROM debts WHERE order_id=%s", (order["id"],)).fetchone()
+    ini = order["total"] if order and not tercatat and order["status"] in ("draf", *BERJALAN) else 0
     r["lewat_limit"] = max(0, r["tunggakan"] + r["belum_selesai"] + ini - r["limit_bon"])
     return r
 
@@ -31,6 +34,19 @@ def catat_utang(conn, order: dict) -> None:
     conn.execute("INSERT INTO debts (customer_id, order_id, jumlah, sisa, jatuh_tempo) "
                  "VALUES (%s,%s,%s,%s,current_date + %s::int)",
                  (order["customer_id"], order["id"], order["total"], order["total"], hari))
+
+
+def batalkan_order(conn, order_id: int, aktor: str) -> int:
+    """Order kasir dengan DP sudah punya utang sebelum barangnya sampai. Kalau ordernya batal, sisanya dihapus supaya tidak
+    ditagih. Hasilnya DP yang sudah diterima dan perlu dikembalikan."""
+    d = conn.execute("SELECT * FROM debts WHERE order_id=%s FOR UPDATE", (order_id,)).fetchone()
+    if not d:
+        return 0
+    if d["sisa"]:
+        conn.execute("INSERT INTO debt_corrections (debt_id, jumlah, alasan, user_id) VALUES (%s,%s,'Pesanan dibatalkan',%s)",
+                     (d["id"], d["sisa"], int(aktor.split(":")[1])))
+        _kurangi_sisa(conn, d["id"], d["sisa"])
+    return conn.execute("SELECT coalesce(sum(jumlah),0)::bigint n FROM debt_payments WHERE debt_id=%s", (d["id"],)).fetchone()["n"]
 
 
 def _kunci_bon(conn, debt_id: int) -> dict:

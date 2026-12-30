@@ -7,7 +7,8 @@ def test_migrasi_hanya_sekali(skema):
     assert skema == ["001_awal.sql", "002_batal_dan_penggantian.sql", "003_rag_json.sql",
                      "004_link_bukti.sql", "005_rencana.sql", "006_tarif_ongkir.sql", "007_info_toko.sql",
                      "008_perkiraan_tiba.sql", "009_perbaikan_logika.sql", "010_ongkir_per_order.sql",
-                     "011_restok_dari_penjualan.sql", "012_penyelamat_jualan.sql"]
+                     "011_restok_dari_penjualan.sql", "012_penyelamat_jualan.sql",
+                     "013_kasir_antar.sql"]
     assert jalankan() == []
 
 
@@ -28,7 +29,8 @@ def test_seed_lengkap_dan_aman_diulang(db):
     "UPDATE stocks SET jumlah_fisik = -1 WHERE product_id = 1",
     "UPDATE stocks SET jumlah_ditahan = jumlah_fisik + 1 WHERE product_id = 1",
     # COD: bayar di toko tapi minta diantar
-    "INSERT INTO orders (sumber,status,metode_bayar,pengambilan,alamat,total) VALUES ('kasir','draf','toko','antar','x',1)",
+    "WITH c AS (INSERT INTO customers (nomor_wa) VALUES ('6281300000001') RETURNING id) "
+    "INSERT INTO orders (customer_id,status,metode_bayar,pengambilan,alamat,total) SELECT id,'draf','toko','antar','x',1 FROM c",
 ])
 def test_database_menolak_data_mustahil(db, perintah):
     with pytest.raises(psycopg.errors.CheckViolation), db() as c:

@@ -34,7 +34,7 @@ def normalkan_nomor(x) -> str | None:
     teks = str(x or "").strip()
     if "@" in teks and not teks.endswith(("@c.us", "@s.whatsapp.net")):
         return None
-    angka = re.sub(r"[+\s]", "", teks.split("@")[0])
+    angka = re.sub(r"[+\s().-]", "", teks.split("@")[0])
     if angka.startswith("0"):
         angka = "62" + angka[1:]
     return angka if re.fullmatch(r"\d{8,15}", angka) else None

@@ -59,7 +59,7 @@ def teks(r: dict) -> str:
         f"Termasuk kode unik: {rupiah(m['kode_unik'])}",
         f"Refund: {rupiah(r['refund'])}",
         f"Bon baru: {rupiah(b['baru'])}, sisa semua bon: {rupiah(b['sisa_semua'])}",
-        *([f"Bon dikurangi karena kesalahan toko: {rupiah(b['koreksi'])}"] if b["koreksi"] else []),
+        *([f"Bon dikurangi karena batal atau kesalahan toko: {rupiah(b['koreksi'])}"] if b["koreksi"] else []),
         f"Kiriman tertunda: {', '.join('#' + str(k['order_id']) for k in r['kiriman_tertunda']) or 'tidak ada'}",
         "Stok menipis: " + (", ".join(f"{s['nama']} {s['merek']} ({angka(s['tersedia'])} {s['satuan']})"
                                       for s in r["stok_menipis"]) or "tidak ada")]

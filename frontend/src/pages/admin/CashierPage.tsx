@@ -6,22 +6,27 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  FileText,
   Loader2,
   Minus,
   Plus,
+  Printer,
   RefreshCw,
   RotateCcw,
   Search,
+  Send,
   ShoppingCart,
   Trash2,
+  Truck,
   X,
 } from '../../components/ikon'
 import { Alert, Badge, Modal, PageHead, cn } from '../../components/ui'
 import { api, getAllPages, pesanError } from '../../lib/api'
-import { angka, hariKey, jam, qtyFmt, rupiah, tanggalJam } from '../../lib/format'
+import { angka, hariKey, jam, qtyFmt, rupiah, tanggalJam, waTampil } from '../../lib/format'
 import { useActionLoading, useAsyncData, useKunciTransaksi } from '../../lib/hooks'
+import { cetakNotaPdf, cetakStrukThermal, type DataNotaPdf, type InfoTokoNota } from '../../lib/notaPdf'
 import { usePandai } from '../../lib/store'
-import type { HasilKasir, Order, Product } from '../../lib/types'
+import type { CustomerDetail, HasilKasir, Order, OrderItem, Pengambilan, Product, TarifOngkir } from '../../lib/types'
 import { OrderStatusBadge } from './shared'
 import { Pilih } from '../../components/Pilih'
 
@@ -77,18 +82,41 @@ function parseQty(raw: string, pecahan: boolean): number | null {
 }
 
 export default function CashierPage() {
-  const { refreshRingkasan } = usePandai()
+  const { user, refreshRingkasan } = usePandai()
   const produkSumber = useAsyncData<Product[]>(() => getAllPages<Product>('/produk'), [])
   const orderSumber = useAsyncData<Order[]>(() => getAllPages<Order>('/orders'), [])
+  const pelangganSumber = useAsyncData<CustomerDetail[]>(() => getAllPages<CustomerDetail>('/pelanggan'), [])
+  const ongkirSumber = useAsyncData<TarifOngkir>(() => api.get<TarifOngkir>('/ongkir'), [])
+  const tokoSumber = useAsyncData<InfoTokoNota>(() => api.get<InfoTokoNota>('/publik/beranda'), [])
   const { loading: menjual, jalankan: jalankanJual } = useActionLoading()
 
   const [cari, setCari] = useState('')
   const [kategori, setKategori] = useState('semua')
   const [cart, setCart] = useState<Record<number, number>>({})
   const [draftQty, setDraftQty] = useState<Record<number, string>>({})
+  const [pengambilan, setPengambilan] = useState<Pengambilan>('ambil')
+  const [caraBayar, setCaraBayar] = useState<'toko' | 'transfer'>('toko')
+  const [pakaiDp, setPakaiDp] = useState(false)
   const [uang, setUang] = useState('')
+  const [dpInput, setDpInput] = useState('')
+  const [ongkirInput, setOngkirInput] = useState('')
+  const [alamat, setAlamat] = useState('')
+  const [customerId, setCustomerId] = useState('')
+  const [namaCustomer, setNamaCustomer] = useState('')
+  const [nomorWa, setNomorWa] = useState('')
+  const [tampilPelangganOpsional, setTampilPelangganOpsional] = useState(false)
   const [notice, setNotice] = useState<Pesan | null>(null)
-  const [receipt, setReceipt] = useState<HasilKasir | null>(null)
+  const [receipt, setReceipt] = useState<{
+    hasil: HasilKasir
+    items: OrderItem[]
+    uangDiterima: number | null
+    nominalDp: number | null
+    pelangganNama: string | null
+    pelangganWa: string | null
+  } | null>(null)
+  const [waKirimNota, setWaKirimNota] = useState('')
+  const [mengirimNota, setMengirimNota] = useState(false)
+  const [pesanNotaWa, setPesanNotaWa] = useState<Pesan | null>(null)
 
   useEffect(() => {
     if (!receipt) return
@@ -156,7 +184,17 @@ export default function CashierPage() {
     () => cartRows.reduce((total, { product, qty }) => total + subtotalItem(qty, product.harga), 0),
     [cartRows],
   )
-  const total = subtotalNilai
+  const ongkirBawaan = ongkirSumber.data?.dasar ?? null
+  const ongkirNilai = useMemo(() => {
+    if (pengambilan === 'ambil') return 0
+    const bersih = ongkirInput.trim()
+    if (bersih === '') return ongkirBawaan
+    if (!/^\d+$/.test(bersih)) return null
+    const n = Number(bersih)
+    return Number.isSafeInteger(n) && n <= MAKS_UANG ? n : null
+  }, [pengambilan, ongkirInput, ongkirBawaan])
+
+  const total = subtotalNilai + (ongkirNilai ?? 0)
 
   const uangNilai = useMemo(() => {
     const bersih = uang.trim()
@@ -166,9 +204,30 @@ export default function CashierPage() {
     return nilai
   }, [uang])
 
-  const uangCukup = uangNilai !== null && items.length > 0 && uangNilai >= total
-  const kembalian = uangCukup ? uangNilai - total : 0
-  const bisaKirim = items.length > 0 && uangCukup && !menjual
+  const dpNilai = useMemo(() => {
+    const bersih = dpInput.trim()
+    if (!/^\d+$/.test(bersih)) return null
+    const nilai = Number(bersih)
+    if (!Number.isSafeInteger(nilai) || nilai <= 0 || nilai > MAKS_UANG) return null
+    return nilai
+  }, [dpInput])
+
+  const pelangganDipilih = useMemo(
+    () => (pelangganSumber.data ?? []).find((c) => String(c.id) === customerId) ?? null,
+    [pelangganSumber.data, customerId],
+  )
+
+  const uangCukup = pakaiDp || caraBayar !== 'toko' || (uangNilai !== null && items.length > 0 && uangNilai >= total)
+  const dpValid = !pakaiDp || (dpNilai !== null && dpNilai > 0 && dpNilai < total)
+  const kembalian = !pakaiDp && caraBayar === 'toko' && uangNilai !== null && uangNilai >= total ? uangNilai - total : 0
+  const sisaDp = pakaiDp && dpNilai !== null && dpNilai < total ? total - dpNilai : 0
+  const alamatValid = pengambilan === 'ambil' || alamat.trim() !== ''
+  const ongkirValid = pengambilan === 'ambil' || ongkirNilai !== null
+  const pelangganWajib = pakaiDp || pengambilan === 'antar'
+  const pelangganValid = !pelangganWajib || customerId !== '' || nomorWa.trim() !== ''
+  const perluBoxPelanggan = pelangganWajib || tampilPelangganOpsional
+  const bisaKirim =
+    items.length > 0 && uangCukup && dpValid && alamatValid && ongkirValid && pelangganValid && !menjual
 
   const hariIni = hariKey(tanggalSekarang())
   const kasirHariIni = useMemo(() => {
@@ -192,11 +251,24 @@ export default function CashierPage() {
   let pesanBantuan = ''
   if (items.length === 0) {
     pesanBantuan = 'Tambahkan minimal satu produk ke keranjang.'
-  } else if (uang.trim() === '') {
+  } else if (!alamatValid) {
+    pesanBantuan = 'Isi alamat pengantaran terlebih dahulu.'
+  } else if (!ongkirValid) {
+    pesanBantuan = 'Ongkir harus berupa bilangan bulat yang valid.'
+  } else if (!pelangganValid) {
+    pesanBantuan =
+      pengambilan === 'antar'
+        ? 'Pilih pelanggan atau isi nomor WhatsApp untuk kabar pengantaran.'
+        : 'Pilih pelanggan atau isi nomor WhatsApp untuk transaksi DP.'
+  } else if (pakaiDp && dpInput.trim() === '') {
+    pesanBantuan = 'Isi nominal DP (harus lebih dari 0 dan kurang dari total).'
+  } else if (pakaiDp && !dpValid) {
+    pesanBantuan = 'Nominal DP harus kurang dari total. Untuk bayar lunas, matikan opsi DP.'
+  } else if (!pakaiDp && caraBayar === 'toko' && uang.trim() === '') {
     pesanBantuan = 'Isi uang diterima minimal sebesar total tagihan.'
-  } else if (uangNilai === null) {
+  } else if (!pakaiDp && caraBayar === 'toko' && uangNilai === null) {
     pesanBantuan = 'Uang diterima harus berupa bilangan bulat yang valid.'
-  } else if (uangNilai < total) {
+  } else if (!pakaiDp && caraBayar === 'toko' && uangNilai !== null && uangNilai < total) {
     pesanBantuan = `Uang diterima kurang ${rupiah(total - uangNilai)}.`
   }
 
@@ -324,10 +396,71 @@ export default function CashierPage() {
     setCart({})
     setDraftQty({})
     setUang('')
+    setDpInput('')
+    setOngkirInput('')
+    setAlamat('')
+    setCustomerId('')
+    setNamaCustomer('')
+    setNomorWa('')
+    setTampilPelangganOpsional(false)
+    setPengambilan('ambil')
+    setCaraBayar('toko')
+    setPakaiDp(false)
+    setWaKirimNota('')
+    setPesanNotaWa(null)
     setNotice(null)
   }
 
   const kunciJual = useKunciTransaksi()
+
+  function buatDataNotaReceipt(): DataNotaPdf | null {
+    if (!receipt) return null
+    const { hasil, nominalDp } = receipt
+    return {
+      orderId: hasil.id,
+      createdAt: hasil.created_at,
+      selesaiPada: hasil.selesai_pada,
+      metodeBayar: hasil.metode_bayar,
+      pengambilan: hasil.pengambilan,
+      sumber: 'kasir',
+      statusOrder: hasil.status,
+      statusBayar: hasil.metode_bayar === 'bon' ? null : 'lunas',
+      pelangganNama: receipt.pelangganNama,
+      pelangganWa: receipt.pelangganWa,
+      alamat: hasil.alamat,
+      refMutasi: null,
+      items: receipt.items,
+      ongkir: hasil.ongkir,
+      total: hasil.total,
+      uangDiterima: receipt.uangDiterima,
+      kembalian: hasil.kembalian,
+      sudahDibayar: hasil.metode_bayar === 'bon' ? (nominalDp ?? 0) : null,
+      sisaBon: hasil.metode_bayar === 'bon' ? Math.max(0, hasil.total - (nominalDp ?? 0)) : null,
+      adminNama: user?.nama ?? null,
+      toko: tokoSumber.data ?? { nama_toko: 'Toko Material' },
+    }
+  }
+
+  async function kirimNotaKeWa() {
+    if (!receipt || mengirimNota) return
+    const tujuan = waKirimNota.trim() || receipt.pelangganWa || ''
+    if (!tujuan) {
+      setPesanNotaWa({ teks: 'Masukkan nomor WhatsApp tujuan terlebih dahulu.', ok: false })
+      return
+    }
+    setMengirimNota(true)
+    setPesanNotaWa(null)
+    try {
+      const res = await api.post<{ ok: boolean; tujuan: string }>(`/orders/${receipt.hasil.id}/nota/kirim`, {
+        nomor_wa: tujuan,
+      })
+      setPesanNotaWa({ teks: `Nota dijadwalkan dikirim ke WhatsApp ${waTampil(res.tujuan)}.`, ok: true })
+    } catch (e) {
+      setPesanNotaWa({ teks: pesanError(e), ok: false })
+    } finally {
+      setMengirimNota(false)
+    }
+  }
 
   async function kirim(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -336,27 +469,83 @@ export default function CashierPage() {
       setNotice({ teks: 'Keranjang masih kosong. Tambahkan produk terlebih dahulu.', ok: false })
       return
     }
-    if (uangNilai === null) {
-      setNotice({ teks: 'Uang diterima harus berupa bilangan bulat yang valid.', ok: false })
+    if (!alamatValid) {
+      setNotice({ teks: 'Alamat pengantaran wajib diisi untuk pesanan yang diantar.', ok: false })
       return
     }
-    if (uangNilai < total) {
-      setNotice({ teks: `Uang diterima kurang ${rupiah(total - uangNilai)}.`, ok: false })
+    if (!ongkirValid) {
+      setNotice({ teks: 'Ongkir harus berupa bilangan bulat yang valid.', ok: false })
+      return
+    }
+    if (!pelangganValid) {
+      setNotice({ teks: 'Pilih pelanggan atau isi nomor WhatsApp untuk pesanan diantar atau DP.', ok: false })
+      return
+    }
+    if (!pakaiDp && caraBayar === 'toko') {
+      if (uangNilai === null) {
+        setNotice({ teks: 'Uang diterima harus berupa bilangan bulat yang valid.', ok: false })
+        return
+      }
+      if (uangNilai < total) {
+        setNotice({ teks: `Uang diterima kurang ${rupiah(total - uangNilai)}.`, ok: false })
+        return
+      }
+    }
+    if (pakaiDp && !dpValid) {
+      setNotice({ teks: 'Nominal DP harus lebih dari 0 dan kurang dari total belanja.', ok: false })
       return
     }
     setNotice(null)
-    const isi = { items, uang_diterima: uangNilai }
+    const snapshotItems: OrderItem[] = cartRows.map(({ product, qty }) => ({
+      product_id: product.id,
+      nama: product.nama,
+      merek: product.merek,
+      satuan: product.satuan,
+      jumlah: qty,
+      harga_satuan: product.harga,
+    }))
+    const metodeKirim = pakaiDp ? 'bon' : caraBayar
+    const payload: Record<string, unknown> = {
+      items,
+      metode_bayar: metodeKirim,
+      pengambilan,
+    }
+    if (!pakaiDp && caraBayar === 'toko') payload.uang_diterima = uangNilai
+    if (pakaiDp && dpNilai) payload.nominal_dp = dpNilai
+    if (pengambilan === 'antar') {
+      payload.alamat = alamat.trim()
+      payload.ongkir = ongkirNilai
+    }
+    if (customerId) payload.customer_id = Number(customerId)
+    if (namaCustomer.trim()) payload.nama_customer = namaCustomer.trim()
+    if (nomorWa.trim()) payload.nomor_wa = nomorWa.trim()
+
     try {
       const hasil = await jalankanJual(() =>
-        api.post<HasilKasir>('/kasir/penjualan', { ...isi, kunci: kunciJual.ambil(isi) }),
+        api.post<HasilKasir>('/kasir/penjualan', { ...payload, kunci: kunciJual.ambil(payload) }),
       )
       kunciJual.selesai()
-      setReceipt(hasil)
+      const waPel = pelangganDipilih?.nomor_wa ?? (nomorWa.trim() || null)
+      const namaPel = pelangganDipilih?.nama ?? (namaCustomer.trim() || null)
+      setReceipt({
+        hasil,
+        items: snapshotItems,
+        uangDiterima: !pakaiDp && caraBayar === 'toko' ? uangNilai : null,
+        nominalDp: pakaiDp ? dpNilai : null,
+        pelangganNama: namaPel,
+        pelangganWa: waPel,
+      })
+      setWaKirimNota(waPel ?? '')
+      setPesanNotaWa(null)
       setCart({})
       setDraftQty({})
       setUang('')
+      setDpInput('')
+      setOngkirInput('')
+      setAlamat('')
       produkSumber.reload()
       orderSumber.reload()
+      pelangganSumber.reload()
       void refreshRingkasan()
     } catch (galat) {
       setNotice({ teks: pesanError(galat), ok: false })
@@ -387,7 +576,7 @@ export default function CashierPage() {
       />
 
       <div className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
-        <section className="card p-5">
+        <section className="card min-w-0 p-5">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <h2 className="display text-xl font-semibold">Pilih barang</h2>
           </div>
@@ -533,7 +722,7 @@ export default function CashierPage() {
           </div>
         </section>
 
-        <section className="card p-5">
+        <section className="card min-w-0 p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <ShoppingCart size={18} className="text-[var(--color-lime)]" aria-hidden="true" />
@@ -646,57 +835,279 @@ export default function CashierPage() {
           )}
 
           <form className="mt-5 space-y-4 border-t border-[var(--color-line)] pt-4" onSubmit={kirim} noValidate>
-            <div>
-              <label className="label" htmlFor="kasir-uang">
-                Uang diterima <span className="text-[var(--color-coral)]">*</span>
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="kasir-uang"
-                  type="text"
-                  inputMode="numeric"
-                  className="input tnum"
-                  value={uang}
-                  onChange={(e) => {
-                    setUang(e.target.value.replace(/[^0-9]/g, '').slice(0, 13))
-                    if (notice) setNotice(null)
-                  }}
-                  placeholder="Contoh: 100000"
-                  autoComplete="off"
-                  disabled={menjual}
-                  required
-                  aria-required="true"
-                  aria-invalid={uang.trim() !== '' && uangNilai === null}
-                />
-                <button
-                  type="button"
-                  className="btn btn-outline shrink-0"
-                  onClick={isiUangPas}
-                  disabled={items.length === 0 || menjual}
-                >
-                  Uang pas
-                </button>
-              </div>
-              {uang.trim() === '' ? null : uangNilai === null ? (
-                <p className="mt-1.5 text-xs text-[var(--color-coral)]">
-                  Nominal uang diterima tidak valid. Maksimal Rp1.000.000.000.000.
-                </p>
-              ) : items.length === 0 ? (
-                <p className="mt-1.5 text-xs text-[var(--color-mute)]">
-                  Tambahkan produk untuk menghitung total tagihan.
-                </p>
-              ) : uangNilai < total ? (
-                <p className="mt-1.5 text-xs text-[var(--color-amber)]">
-                  Kurang {rupiah(total - uangNilai)} dari total tagihan.
-                </p>
-              ) : (
-                <p className="mt-1.5 text-sm font-medium text-[var(--color-positive)]">
-                  Kembalian <span className="tnum">{rupiah(kembalian)}</span>
-                </p>
-              )}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={cn('btn btn-sm justify-center', pengambilan === 'ambil' ? 'btn-primary' : 'btn-outline')}
+                onClick={() => setPengambilan('ambil')}
+                disabled={menjual}
+              >
+                Ambil sendiri
+              </button>
+              <button
+                type="button"
+                className={cn('btn btn-sm justify-center', pengambilan === 'antar' ? 'btn-primary' : 'btn-outline')}
+                onClick={() => setPengambilan('antar')}
+                disabled={menjual}
+              >
+                <Truck size={14} aria-hidden="true" /> Diantar
+              </button>
             </div>
 
+            <div>
+              <div className="label">Metode bayar</div>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ['toko', 'Tunai'],
+                    ['transfer', 'Transfer'],
+                  ] as const
+                ).map(([kode, label]) => (
+                  <button
+                    key={kode}
+                    type="button"
+                    className={cn('btn btn-sm justify-center', caraBayar === kode ? 'btn-primary' : 'btn-outline')}
+                    onClick={() => setCaraBayar(kode)}
+                    disabled={menjual}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <label className="mt-2.5 inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--color-mute)] select-none hover:text-[var(--color-ink)]">
+                <input
+                  type="checkbox"
+                  className="size-3.5 rounded accent-[var(--color-lime)]"
+                  checked={pakaiDp}
+                  onChange={(e) => {
+                    setPakaiDp(e.target.checked)
+                    if (!e.target.checked) setDpInput('')
+                    if (notice) setNotice(null)
+                  }}
+                  disabled={menjual}
+                />
+                Bayar sebagian dulu (DP / uang muka)
+              </label>
+            </div>
+
+            {pengambilan === 'antar' ? (
+              <div className="space-y-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3.5">
+                <div>
+                  <label className="label" htmlFor="kasir-alamat">
+                    Alamat pengantaran <span className="text-[var(--color-coral)]">*</span>
+                  </label>
+                  <input
+                    id="kasir-alamat"
+                    className="input"
+                    value={alamat}
+                    onChange={(e) => setAlamat(e.target.value)}
+                    placeholder="Contoh: Jl. Raya Leuwisadeng No. 10"
+                    disabled={menjual}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="kasir-ongkir">
+                    Ongkos kirim (Rp)
+                  </label>
+                  <input
+                    id="kasir-ongkir"
+                    type="text"
+                    inputMode="numeric"
+                    className="input tnum"
+                    value={ongkirInput}
+                    onChange={(e) => setOngkirInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 10))}
+                    placeholder={ongkirBawaan === null ? 'Contoh: 20000' : `Kosongkan untuk ${rupiah(ongkirBawaan)}`}
+                    disabled={menjual}
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {perluBoxPelanggan ? (
+              <div className="space-y-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-[var(--color-ink)]">
+                    Data pelanggan{' '}
+                    {pelangganWajib ? (
+                      <span className="text-[var(--color-coral)]">*</span>
+                    ) : (
+                      <span className="font-normal text-[var(--color-mute)]">(opsional)</span>
+                    )}
+                  </div>
+                  {!pelangganWajib ? (
+                    <button
+                      type="button"
+                      className="text-xs text-[var(--color-mute)] hover:text-[var(--color-ink)]"
+                      onClick={() => {
+                        setTampilPelangganOpsional(false)
+                        setCustomerId('')
+                        setNamaCustomer('')
+                        setNomorWa('')
+                      }}
+                    >
+                      Sembunyikan
+                    </button>
+                  ) : null}
+                </div>
+                <Pilih
+                  value={customerId}
+                  onChange={(e) => {
+                    const id = e.target.value
+                    setCustomerId(id)
+                    const c = (pelangganSumber.data ?? []).find((x) => String(x.id) === id)
+                    if (c) {
+                      setNamaCustomer(c.nama ?? '')
+                      setNomorWa(c.nomor_wa)
+                      if (!alamat && c.alamat) setAlamat(c.alamat)
+                    }
+                  }}
+                  disabled={menjual}
+                  aria-label="Pilih pelanggan terdaftar"
+                >
+                  <option value="">Pembeli baru</option>
+                  {(pelangganSumber.data ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nama ? `${c.nama} (${waTampil(c.nomor_wa)})` : waTampil(c.nomor_wa)}
+                      {c.limit_bon > 0 ? `, limit bon ${rupiah(c.limit_bon)}` : ''}
+                    </option>
+                  ))}
+                </Pilih>
+                {!customerId ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      className="input text-sm"
+                      value={namaCustomer}
+                      onChange={(e) => setNamaCustomer(e.target.value)}
+                      placeholder="Nama pembeli"
+                      disabled={menjual}
+                    />
+                    <input
+                      className="input text-sm"
+                      value={nomorWa}
+                      onChange={(e) => setNomorWa(e.target.value)}
+                      placeholder={pelangganWajib ? 'No. WA wajib (628...)' : 'No. WA (628...)'}
+                      disabled={menjual}
+                      required={pelangganWajib}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="text-xs font-medium text-[var(--color-mute)] underline-offset-4 hover:text-[var(--color-ink)] hover:underline"
+                onClick={() => setTampilPelangganOpsional(true)}
+              >
+                + Tambah nama / nomor WA pembeli (opsional)
+              </button>
+            )}
+
+            {pakaiDp ? (
+              <div className="space-y-3">
+                <div>
+                  <label className="label" htmlFor="kasir-dp">
+                    Nominal DP ({caraBayar === 'transfer' ? 'Transfer' : 'Tunai'}){' '}
+                    <span className="text-[var(--color-coral)]">*</span>
+                  </label>
+                  <input
+                    id="kasir-dp"
+                    type="text"
+                    inputMode="numeric"
+                    className="input tnum"
+                    value={dpInput}
+                    onChange={(e) => {
+                      setDpInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 13))
+                      if (notice) setNotice(null)
+                    }}
+                    placeholder="Contoh: 500000"
+                    autoComplete="off"
+                    disabled={menjual}
+                  />
+                  {dpInput.trim() !== '' && dpNilai !== null && dpNilai >= total ? (
+                    <p className="mt-1.5 text-xs text-[var(--color-amber)]">
+                      Nominal DP harus kurang dari total. Untuk bayar lunas, matikan opsi DP.
+                    </p>
+                  ) : dpNilai !== null && dpNilai < total ? (
+                    <p className="mt-1.5 text-xs text-[var(--color-mute)]">
+                      Sisa tagihan <span className="tnum font-semibold text-[var(--color-ink)]">{rupiah(sisaDp)}</span>{' '}
+                      akan tercatat otomatis di menu Bon &amp; Pengingat.
+                    </p>
+                  ) : (
+                    <p className="mt-1.5 text-xs text-[var(--color-mute)]">
+                      Pembayaran DP langsung masuk laporan hari ini; sisanya tercatat di Bon &amp; Pengingat.
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : caraBayar === 'toko' ? (
+              <div>
+                <label className="label" htmlFor="kasir-uang">
+                  Uang diterima <span className="text-[var(--color-coral)]">*</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="kasir-uang"
+                    type="text"
+                    inputMode="numeric"
+                    className="input tnum"
+                    value={uang}
+                    onChange={(e) => {
+                      setUang(e.target.value.replace(/[^0-9]/g, '').slice(0, 13))
+                      if (notice) setNotice(null)
+                    }}
+                    placeholder="Contoh: 100000"
+                    autoComplete="off"
+                    disabled={menjual}
+                    required
+                    aria-required="true"
+                    aria-invalid={uang.trim() !== '' && uangNilai === null}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-outline shrink-0"
+                    onClick={isiUangPas}
+                    disabled={items.length === 0 || menjual}
+                  >
+                    Uang pas
+                  </button>
+                </div>
+                {uang.trim() === '' ? null : uangNilai === null ? (
+                  <p className="mt-1.5 text-xs text-[var(--color-coral)]">
+                    Nominal uang diterima tidak valid. Maksimal Rp1.000.000.000.000.
+                  </p>
+                ) : items.length === 0 ? (
+                  <p className="mt-1.5 text-xs text-[var(--color-mute)]">
+                    Tambahkan produk untuk menghitung total tagihan.
+                  </p>
+                ) : uangNilai < total ? (
+                  <p className="mt-1.5 text-xs text-[var(--color-amber)]">
+                    Kurang {rupiah(total - uangNilai)} dari total tagihan.
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-sm font-medium text-[var(--color-positive)]">
+                    Kembalian <span className="tnum">{rupiah(kembalian)}</span>
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="rounded-lg border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2.5 text-xs text-[var(--color-mute)]">
+                Pastikan dana transfer atau QRIS sudah masuk ke rekening toko sebelum menyelesaikan transaksi.
+              </p>
+            )}
+
             <div className="space-y-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4 text-sm">
+              {pengambilan === 'antar' ? (
+                <>
+                  <div className="flex justify-between gap-3 text-xs text-[var(--color-mute)]">
+                    <span>Subtotal barang</span>
+                    <span className="tnum">{rupiah(subtotalNilai)}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 text-xs text-[var(--color-mute)]">
+                    <span>Ongkos kirim</span>
+                    <span className="tnum">{rupiah(ongkirNilai ?? 0)}</span>
+                  </div>
+                </>
+              ) : null}
               <div className="flex justify-between gap-3 text-base font-semibold">
                 <span>Total</span>
                 <span className="tnum">{rupiah(total)}</span>
@@ -790,41 +1201,116 @@ export default function CashierPage() {
         open={receipt !== null}
         onClose={() => setReceipt(null)}
         title="Transaksi berhasil"
-        desc={receipt ? `Order #${receipt.id}, selesai` : undefined}
+        desc={
+          receipt
+            ? `Order #${receipt.hasil.id}, ${receipt.hasil.pengambilan === 'antar' ? 'masuk antrean pengantaran' : 'selesai'}`
+            : undefined
+        }
       >
         {receipt ? (
           <>
             <div className="mb-4 flex items-center gap-3 rounded-xl border border-[rgba(79,209,161,.24)] bg-[rgba(79,209,161,.08)] p-4">
               <CheckCircle2 size={24} className="shrink-0 text-[var(--color-positive)]" aria-hidden="true" />
               <div className="min-w-0">
-                <div className="mono text-lg font-semibold">Order #{receipt.id}</div>
+                <div className="mono text-lg font-semibold">Order #{receipt.hasil.id}</div>
                 <div className="text-xs text-[var(--color-mute)]">
-                  Selesai, {tanggalJam(receipt.created_at)}
+                  {receipt.hasil.pengambilan === 'antar' ? 'Disiapkan, tinggal jadwalkan supir' : 'Selesai'},{' '}
+                  {tanggalJam(receipt.hasil.created_at)}
                 </div>
               </div>
             </div>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-[var(--color-mute)]">Total belanja</dt>
-                <dd className="tnum font-semibold">{rupiah(receipt.total)}</dd>
+                <dd className="tnum font-semibold">{rupiah(receipt.hasil.total)}</dd>
               </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-[var(--color-mute)]">Kembalian</dt>
-                <dd className="tnum font-semibold text-[var(--color-positive)]">{rupiah(receipt.kembalian)}</dd>
-              </div>
+              {receipt.hasil.metode_bayar === 'toko' ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[var(--color-mute)]">Kembalian</dt>
+                  <dd className="tnum font-semibold text-[var(--color-positive)]">
+                    {rupiah(receipt.hasil.kembalian)}
+                  </dd>
+                </div>
+              ) : receipt.nominalDp ? (
+                <>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[var(--color-mute)]">DP dibayar</dt>
+                    <dd className="tnum font-semibold text-[var(--color-positive)]">
+                      {rupiah(receipt.nominalDp)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[var(--color-mute)]">Sisa tagihan</dt>
+                    <dd className="tnum font-semibold text-[var(--color-amber)]">
+                      {rupiah(Math.max(0, receipt.hasil.total - receipt.nominalDp))}
+                    </dd>
+                  </div>
+                </>
+              ) : null}
             </dl>
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm justify-center"
+                onClick={() => {
+                  const d = buatDataNotaReceipt()
+                  if (d) cetakNotaPdf(d)
+                }}
+              >
+                <FileText size={14} aria-hidden="true" /> Cetak / PDF (A4)
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm justify-center"
+                onClick={() => {
+                  const d = buatDataNotaReceipt()
+                  if (d) cetakStrukThermal(d)
+                }}
+              >
+                <Printer size={14} aria-hidden="true" /> Struk Thermal 80mm
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3">
+              <div className="mb-2 text-xs font-semibold text-[var(--color-ink)]">Kirim nota ke WhatsApp</div>
+              <div className="flex gap-2">
+                <input
+                  className="input text-xs"
+                  value={waKirimNota}
+                  onChange={(e) => setWaKirimNota(e.target.value)}
+                  placeholder="Nomor WA (mis. 62812...)"
+                  disabled={mengirimNota}
+                />
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm shrink-0"
+                  onClick={() => void kirimNotaKeWa()}
+                  disabled={mengirimNota}
+                >
+                  <Send size={13} aria-hidden="true" /> {mengirimNota ? 'Mengirim…' : 'Kirim WA'}
+                </button>
+              </div>
+              {pesanNotaWa ? (
+                <div className="mt-2">
+                  <Alert message={pesanNotaWa.teks} ok={pesanNotaWa.ok} />
+                </div>
+              ) : null}
+            </div>
+
             <div className="mt-4">
-              <div className="label">Nota</div>
-              <pre className="scroll-thin max-h-80 overflow-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
-                {receipt.nota}
+              <div className="label">Pratinjau teks nota</div>
+              <pre className="scroll-thin max-h-48 overflow-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-panel2)] p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
+                {receipt.hasil.nota}
               </pre>
             </div>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button type="button" className="btn btn-ghost" onClick={transaksiBaru} autoFocus>
                 Transaksi baru
               </button>
-              <Link to={`/admin/transaksi/${receipt.id}`} className="btn btn-primary">
-                Lihat detail transaksi <ArrowRight size={16} aria-hidden="true" />
+              <Link to={`/admin/transaksi/${receipt.hasil.id}`} className="btn btn-primary">
+                {receipt.hasil.pengambilan === 'antar' ? 'Jadwalkan supir' : 'Detail transaksi'}{' '}
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
           </>

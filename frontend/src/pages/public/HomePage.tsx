@@ -57,8 +57,17 @@ const LANGKAH_PESAN = [
   },
 ]
 
-function teksPesanWa(p: ProdukPublik): string {
-  if (p.status === 'habis') {
+function statusAman(p: Partial<ProdukPublik> & { tersedia?: number; stok_minimum?: number }): StatusStokPublik {
+  if (p.status === 'tersedia' || p.status === 'terbatas' || p.status === 'habis') return p.status
+  if (typeof p.tersedia === 'number') {
+    if (p.tersedia <= 0) return 'habis'
+    if (typeof p.stok_minimum === 'number' && p.tersedia < p.stok_minimum) return 'terbatas'
+  }
+  return 'tersedia'
+}
+
+function teksPesanWa(p: ProdukPublik, status: StatusStokPublik): string {
+  if (status === 'habis') {
     return `Halo, saya mau tanya stok ${p.nama} (${p.merek})`
   }
   return `Halo, saya mau pesan ${p.nama} (${p.merek})`
@@ -97,16 +106,17 @@ export function HomePage() {
     }
   }, [data?.nama_toko])
 
+  const produkData = data?.produk
   const produkTampil = useMemo(() => {
-    const list = data?.produk ?? []
+    const list = Array.isArray(produkData) ? produkData : []
     const q = cari.trim().toLowerCase()
     return list.filter((p) => {
       if (kategori && p.kategori !== kategori) return false
-      if (statusFilter !== 'semua' && p.status !== statusFilter) return false
+      if (statusFilter !== 'semua' && statusAman(p) !== statusFilter) return false
       if (!q) return true
       return `${p.nama} ${p.merek} ${p.kategori}`.toLowerCase().includes(q)
     })
-  }, [data?.produk, cari, kategori, statusFilter])
+  }, [produkData, cari, kategori, statusFilter])
 
   const produkTerpotong = produkTampil.slice(0, batas)
   const adaSisa = produkTampil.length > produkTerpotong.length
@@ -253,7 +263,7 @@ export function HomePage() {
               aria-label="Filter kategori"
             >
               <option value="">Semua kategori</option>
-              {(data?.kategori ?? []).map((kat) => (
+              {(Array.isArray(data?.kategori) ? data.kategori : []).map((kat) => (
                 <option key={kat} value={kat}>
                   {kat}
                 </option>
@@ -340,8 +350,9 @@ export function HomePage() {
           <>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {produkTerpotong.map((p) => {
-                const st = STATUS_META[p.status]
-                const linkBarang = nomorWa ? waLink(nomorWa, teksPesanWa(p)) : ''
+                const status = statusAman(p)
+                const st = STATUS_META[status]
+                const linkBarang = nomorWa ? waLink(nomorWa, teksPesanWa(p, status)) : ''
                 return (
                   <article key={p.id} className="card card-hover flex flex-col p-3.5">
                     <ProductVisual
@@ -370,11 +381,11 @@ export function HomePage() {
                           rel="noopener noreferrer"
                           className={cn(
                             'btn btn-sm mt-3 w-full',
-                            p.status === 'habis' ? 'btn-outline' : 'btn-primary',
+                            status === 'habis' ? 'btn-outline' : 'btn-primary',
                           )}
                         >
                           <MessageCircle size={14} aria-hidden="true" />
-                          {p.status === 'habis' ? 'Tanya stok via WA' : 'Pesan via WA'}
+                          {status === 'habis' ? 'Tanya stok via WA' : 'Pesan via WA'}
                         </a>
                       ) : (
                         <div className="mt-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel2)] px-3 py-2 text-center text-xs text-[var(--color-mute)]">

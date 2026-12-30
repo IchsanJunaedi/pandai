@@ -43,6 +43,8 @@ KETERANGAN = {
     "setujui_pengingat": "Menyetujui pengingat bon order #{order_id}",
     "tambah_produk": "Menambah produk {nama}",
     "ubah_produk": "Mengubah produk {nama}",
+    "ubah_foto_produk": "Mengunggah foto produk {nama}",
+    "hapus_foto_produk": "Menghapus foto produk {nama}",
     "stok_masuk": "Mencatat stok masuk {nama}",
     "opname": "Menyamakan stok {nama} dengan hitungan fisik",
     "restok_disetujui": "Menyetujui saran restok {nama}",
@@ -56,6 +58,9 @@ KETERANGAN = {
     "isi_ongkir": "Mengisi ongkir order #{order_id}",
     "ubah_tarif_ongkir": "Mengubah tarif ongkir",
     "ubah_info_toko": "Mengubah info toko",
+    "ubah_etalase": "Mengubah pengaturan etalase",
+    "ubah_foto_toko": "Mengunggah foto toko",
+    "hapus_foto_toko": "Menghapus foto toko",
     "ubah_pelanggan": "Mengubah data pelanggan {nama}",
     "balas_customer": "Membalas pesan pelanggan {nama}",
 }

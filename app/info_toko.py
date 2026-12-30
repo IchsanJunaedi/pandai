@@ -1,4 +1,6 @@
 """Info toko yang diisi admin (alamat, jam buka, aturan retur, dan lainnya), dipakai AI untuk menjawab customer."""
+from collections.abc import Iterable
+
 from psycopg.types.json import Jsonb
 
 from app.audit import catat
@@ -16,19 +18,49 @@ ISIAN = {
     "pesan_barang": "pemesanan barang yang tidak ada di toko",
     "isi_angkutan": "isi satu pikap atau truk pasir dan batu",
 }
+ETALASE_KEYS = ("penawaran", "nomor_wa_toko", "foto_toko", "lintang", "bujur")
+
+
+def _baca_jenis(conn, jenis: str, keys: Iterable[str]) -> dict:
+    r = conn.execute("SELECT isi, created_at FROM info_toko WHERE jenis=%s ORDER BY id DESC LIMIT 1", (jenis,)).fetchone()
+    isi = r["isi"] if r else {}
+    return {k: isi.get(k) for k in keys} | {"diubah_pada": r["created_at"] if r else None}
 
 
 def baca(conn) -> dict:
-    r = conn.execute("SELECT isi, created_at FROM info_toko ORDER BY id DESC LIMIT 1").fetchone()
-    isi = r["isi"] if r else {}
-    return {k: isi.get(k) for k in ISIAN} | {"diubah_pada": r["created_at"] if r else None}
+    return _baca_jenis(conn, "ai", ISIAN)
 
 
 def ubah(conn, admin_id: int, isi: dict) -> dict:
     lama = baca(conn)
-    iid = conn.execute("INSERT INTO info_toko (isi, user_id) VALUES (%s,%s) RETURNING id", (Jsonb(isi), admin_id)).fetchone()["id"]
+    iid = conn.execute("INSERT INTO info_toko (isi, user_id, jenis) VALUES (%s,%s,'ai') RETURNING id",
+                       (Jsonb(isi), admin_id)).fetchone()["id"]
     catat(conn, f"user:{admin_id}", "ubah_info_toko", "info_toko", iid, {k: lama[k] for k in ISIAN}, isi)
     return baca(conn)
+
+
+def baca_etalase(conn) -> dict:
+    return _baca_jenis(conn, "etalase", ETALASE_KEYS)
+
+
+def ubah_etalase(conn, admin_id: int, isi: dict) -> dict:
+    lama = baca_etalase(conn)
+    baru = {k: isi.get(k) for k in ("penawaran", "nomor_wa_toko", "lintang", "bujur")} | {"foto_toko": lama["foto_toko"]}
+    iid = conn.execute("INSERT INTO info_toko (isi, user_id, jenis) VALUES (%s,%s,'etalase') RETURNING id",
+                       (Jsonb(baru), admin_id)).fetchone()["id"]
+    catat(conn, f"user:{admin_id}", "ubah_etalase", "info_toko", iid, {k: lama[k] for k in ETALASE_KEYS}, baru)
+    return baca_etalase(conn)
+
+
+def ubah_foto_toko(conn, admin_id: int, foto_path: str | None) -> tuple[dict, str | None]:
+    lama = baca_etalase(conn)
+    baru = {k: lama[k] for k in ETALASE_KEYS} | {"foto_toko": foto_path}
+    iid = conn.execute("INSERT INTO info_toko (isi, user_id, jenis) VALUES (%s,%s,'etalase') RETURNING id",
+                       (Jsonb(baru), admin_id)).fetchone()["id"]
+    aksi = "ubah_foto_toko" if foto_path else "hapus_foto_toko"
+    catat(conn, f"user:{admin_id}", aksi, "info_toko", iid,
+          {"foto_toko": lama["foto_toko"]}, {"foto_toko": foto_path})
+    return baca_etalase(conn), lama["foto_toko"]
 
 
 def untuk_ai(conn) -> str:

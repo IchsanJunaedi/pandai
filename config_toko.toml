@@ -1,7 +1,7 @@
 # Aturan toko yang boleh diubah tanpa menyentuh kode.
 # SEMUA ANGKA DI SINI DATA CONTOH: sesuaikan dengan kondisi toko.
 
-nama_toko = "Toko Material Contoh"
+nama_toko = "TB Sinar Jaya"
 
 [waktu]
 batas_jam = 24            # persetujuan admin, pembayaran, dan pengambilan
@@ -48,13 +48,13 @@ dasar = 20000
 per_kg = 0  # 0 = tarif rata per kiriman, tanpa hitung berat
 
 # Perkiraan jam tiba di pesan "sedang di jalan". Hapus bagian ini kalau tidak mau dipakai.
-# Titik toko dibaca dari alamat toko yang diisi admin di Pengaturan toko. Dua angka di bawah, pusat Kecamatan Leuwisadeng,
-# hanya dipakai selama alamat itu kosong atau desa dan kecamatannya tidak terbaca.
+# Titik toko dibaca dari alamat toko yang diisi admin di Pengaturan toko. Dua angka di bawah, titik TB Sinar Jaya di Google
+# Maps, dipakai selama alamat itu kosong atau desa dan kecamatannya tidak terbaca.
 # Jam tiba = waktu tempuh mobil tanpa macet x pengali. Dengan 1,6 sampai 2,6, kecepatan rata-ratanya sekitar 20 sampai 40
 # km/jam: Jasinga ke Stasiun Bogor (49 km) menjadi 67 sampai 109 menit. Naikkan kalau supir sering tiba lebih lambat.
 [estimasi_tiba]
-toko_lintang = -6.5664
-toko_bujur = 106.5944
+toko_lintang = -6.562735
+toko_bujur = 106.6088609
 pengali_cepat = 1.6
 pengali_lambat = 2.6
 minimal_menit = 15        # paling cepat, walau tujuannya dekat

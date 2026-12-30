@@ -57,7 +57,7 @@ def test_semua_endpoint_dijaga(api):
     supir = api.masuk("supir1")
     jumlah = 0
     for path, isi in api.get("/openapi.json").json()["paths"].items():
-        if not path.startswith("/api") or path in ("/api/auth/login", "/api/publik/beranda") or path.startswith("/api/simulasi"):
+        if not path.startswith("/api") or path in ("/api/auth/login", "/api/publik/beranda", "/api/publik/files/{path}") or path.startswith("/api/simulasi"):
             continue
         for metode in isi:
             url = path.replace("{id}", "1").replace("{path}", "x.jpg")

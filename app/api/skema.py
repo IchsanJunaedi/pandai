@@ -1,10 +1,12 @@
 """Bentuk request dan response. Dipakai FastAPI untuk validasi dan dokumentasi OpenAPI (/docs)."""
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Generic, Literal, TypeVar
 
 from fastapi import Path, Query
-from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import (AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, field_validator,
+                      model_validator)
 
 T = TypeVar("T")
 Id = Annotated[int, Path(ge=1, le=2**63 - 1)]
@@ -195,6 +197,51 @@ class InfoTokoBaru(Masukan):
 class InfoToko(InfoTokoBaru):
     diubah_pada: datetime | None = Field(description="null = belum pernah diisi")
     lokasi_terbaca: str | None = Field(description="Tempat yang terbaca dari alamat, dipakai menghitung jarak kirim")
+
+
+class Koordinat(BaseModel):
+    lintang: float
+    bujur: float
+
+
+class EtalaseBaru(Masukan):
+    penawaran: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    nomor_wa_toko: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
+    lintang: float | None = Field(None, ge=-90, le=90, allow_inf_nan=False)
+    bujur: float | None = Field(None, ge=-180, le=180, allow_inf_nan=False)
+
+    @field_validator("penawaran", mode="after")
+    @classmethod
+    def _kosong_ke_none(cls, v: str | None) -> str | None:
+        return v or None
+
+    @field_validator("nomor_wa_toko", mode="after")
+    @classmethod
+    def _normalkan_wa(cls, v: str | None) -> str | None:
+        if not v:
+            return None
+        angka = re.sub(r"[+\s\-()]", "", v)
+        if angka.startswith("0"):
+            angka = "62" + angka[1:]
+        if not re.fullmatch(r"\d{8,15}", angka):
+            raise ValueError("Nomor WhatsApp harus berisi 8-15 digit angka.")
+        return angka
+
+    @model_validator(mode="after")
+    def _cek_koordinat(self):
+        if (self.lintang is None) != (self.bujur is None):
+            raise ValueError("Lintang dan bujur harus diisi bersamaan atau dikosongkan bersamaan.")
+        return self
+
+
+class Etalase(BaseModel):
+    penawaran: str | None = None
+    nomor_wa_toko: str | None = None
+    foto_toko: str | None = None
+    lintang: float | None = None
+    bujur: float | None = None
+    diubah_pada: datetime | None = None
+    koordinat_bawaan: Koordinat | None = None
 
 
 class StokMasuk(Item):
@@ -486,6 +533,7 @@ class Produk(BaseModel):
     berat_kg: float | None
     harga: int
     aktif: bool
+    foto_path: str | None = None
     jumlah_fisik: float
     jumlah_ditahan: float
     tersedia: float

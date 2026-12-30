@@ -175,8 +175,10 @@ def test_titik_toko_dari_alamat_yang_diisi_admin(api, db):
         assert api.get("/api/info-toko", headers=h).json()["lokasi_terbaca"] == r["lokasi_terbaca"]
         with db() as c:
             return r["lokasi_terbaca"], e.titik_toko(c)
-    assert isi(None) == (None, TOKO)
-    assert isi("Jl. Raya Leuwisadeng No. 10") == (None, TOKO)                        # hanya nama jalan
+    a = e.aturan_toko()["estimasi_tiba"]
+    bawaan = (a["toko_lintang"], a["toko_bujur"])
+    assert isi(None) == (None, bawaan)
+    assert isi("Jl. Raya Leuwisadeng No. 10") == (None, bawaan)                      # hanya nama jalan
     assert isi("Jl. Raya No. 10, Desa Sibanteng, Kec. Leuwisadeng") == ("Desa Sibanteng, Kecamatan Leuwisadeng", (-6.5546, 106.6016))
     assert isi("Jl. Raya No. 10, Kec. Cibinong")[0] == "Kecamatan Cibinong"
 

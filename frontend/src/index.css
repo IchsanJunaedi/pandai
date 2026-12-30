@@ -806,6 +806,43 @@ html[data-theme='light'] .toast-item {
   min-height: 42px;
 }
 
+.hero-etalase-tint {
+  background-color: rgba(var(--aksen), 0.11);
+  background-image:
+    radial-gradient(rgba(var(--aksen), 0.16) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(var(--aksen), 0.08) 0%, rgba(217, 105, 74, 0.05) 100%);
+  background-size: 22px 22px, 100% 100%;
+}
+
+html[data-theme='light'] .hero-etalase-tint {
+  background-color: rgba(var(--aksen), 0.075);
+  background-image:
+    radial-gradient(rgba(var(--aksen), 0.14) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(var(--aksen), 0.06) 0%, rgba(185, 71, 42, 0.04) 100%);
+}
+
+.etalase-strip {
+  background: var(--color-panel);
+  box-shadow: 0 20px 45px -20px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme='light'] .etalase-strip {
+  box-shadow: 0 20px 45px -20px rgba(15, 23, 42, 0.14);
+}
+
+.price-box {
+  border: 1px solid rgba(var(--aksen), 0.28);
+  background: rgba(var(--aksen), 0.05);
+}
+
+.etalase-footer {
+  background: linear-gradient(180deg, rgba(var(--aksen), 0.04) 0%, rgba(var(--aksen), 0.07) 100%);
+}
+
+html[data-theme='light'] .etalase-footer {
+  background: linear-gradient(180deg, rgba(var(--aksen), 0.045) 0%, rgba(var(--aksen), 0.085) 100%);
+}
+
 a:focus-visible,
 button:focus-visible,
 [role='button']:focus-visible {

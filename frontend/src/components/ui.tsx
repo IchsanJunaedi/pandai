@@ -1,6 +1,23 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { PackageOpen, X } from './ikon'
+import {
+  BrickWall,
+  Droplets,
+  Grid2x2,
+  Hammer,
+  HomeRoof,
+  Layers,
+  LockKeyhole,
+  Package,
+  PackageOpen,
+  PaintRoller,
+  Plank,
+  Wrench,
+  X,
+  Zap,
+} from './ikon'
+import type { PropIkon } from './ikon'
+import { publikFileUrl } from '../lib/api'
 import type { Tone } from '../lib/types'
 
 export function cn(...items: (string | false | null | undefined)[]): string {
@@ -165,19 +182,70 @@ export function Ringkas({ data, className }: { data: { label: string; nilai: Rea
   )
 }
 
-export function ProductVisual({ kategori, size = 'md' }: { kategori: string; size?: 'sm' | 'md' | 'lg' }) {
+function IkonKategori({ kategori, ...sisa }: PropIkon & { kategori: string }) {
+  const k = kategori.toLowerCase()
+  if (/bata|roster|paving/.test(k)) return <BrickWall {...sisa} />
+  if (/cat|kuas|rol|pengencer|anti bocor|dempul/.test(k)) return <PaintRoller {...sisa} />
+  if (/kabel|listrik|saklar|lampu|fitting|isolasi/.test(k)) return <Zap {...sisa} />
+  if (/pipa|elbow|tee\b|soket|seal tape|keran|stop kran|selang|tandon|sanitasi|wastafel|bak cuci|saringan/.test(k)) {
+    return <Droplets {...sisa} />
+  }
+  if (/genteng|atap|seng|baja ringan|reng baja/.test(k)) return <HomeRoof {...sisa} />
+  if (/keramik/.test(k)) return <Grid2x2 {...sisa} />
+  if (/kayu|triplek|papan|plafon|pintu/.test(k)) return <Plank {...sisa} />
+  if (/kunci|engsel|gembok/.test(k)) return <LockKeyhole {...sisa} />
+  if (/besi|wiremesh/.test(k)) return <Wrench {...sisa} />
+  if (/paku|sekrup|fisher|cangkul|sekop|alat|ember|gerobak|terpal/.test(k)) return <Hammer {...sisa} />
+  if (/semen|kompon|perekat|nat|lem|agregat|pasir|batu/.test(k)) return <Layers {...sisa} />
+  return <Package {...sisa} />
+}
+
+export function ProductVisual({
+  kategori,
+  fotoPath,
+  alt,
+  size = 'md',
+  className,
+}: {
+  kategori: string
+  fotoPath?: string | null
+  alt?: string
+  size?: 'xs' | 'sm' | 'md' | 'lg'
+  className?: string
+}) {
+  const [gagalPath, setGagalPath] = useState<string | null>(null)
+  const url = publikFileUrl(fotoPath)
+  const tampilFoto = Boolean(url && fotoPath && gagalPath !== fotoPath)
   const palette = ['var(--color-lime)', 'var(--color-sky)', 'var(--color-amber)', 'var(--color-violet)', 'var(--color-coral)']
   const index = [...kategori].reduce((t, c) => t + c.charCodeAt(0), 0) % palette.length
   const color = palette[index]
-  const height = size === 'sm' ? 'h-16' : size === 'lg' ? 'h-64' : 'h-36'
+  const height = size === 'xs' ? 'size-10 rounded-xl' : size === 'sm' ? 'h-16 rounded-xl' : size === 'lg' ? 'h-64 rounded-2xl' : 'h-40 rounded-2xl'
+  const iconSize = size === 'xs' ? 18 : size === 'sm' ? 24 : size === 'lg' ? 54 : 38
+
   return (
     <div
-      className={cn('relative flex items-center justify-center overflow-hidden rounded-2xl border border-[var(--color-line)]', height)}
-      style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${color} 14%, var(--color-panel2)), var(--color-panel))` }}
+      className={cn(
+        'relative flex shrink-0 items-center justify-center overflow-hidden border border-[var(--color-line)]',
+        height,
+        tampilFoto && (size === 'xs' ? 'bg-white p-0.5' : 'bg-white p-1.5'),
+        className,
+      )}
+      style={
+        tampilFoto
+          ? undefined
+          : { background: `linear-gradient(150deg, color-mix(in srgb, ${color} 14%, var(--color-panel2)), var(--color-panel))` }
+      }
     >
-      <div className="display select-none text-4xl font-semibold" style={{ color }}>
-        {kategori.slice(0, 2).toUpperCase()}
-      </div>
+      {tampilFoto && url ? (
+        <img
+          src={url}
+          alt={alt ?? kategori}
+          className="h-full w-full object-contain"
+          onError={() => setGagalPath(fotoPath ?? null)}
+        />
+      ) : (
+        <IkonKategori kategori={kategori} size={iconSize} style={{ color }} aria-hidden="true" />
+      )}
     </div>
   )
 }

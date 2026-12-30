@@ -241,3 +241,10 @@ export function pathLampiran(path: string | null | undefined): string | null {
   if (!path) return null
   return /^https?:\/\//i.test(path) ? path : fileApiPath(path)
 }
+
+export function publikFileUrl(path: string | null | undefined): string | null {
+  if (!path) return null
+  if (/^https?:\/\//i.test(path)) return path
+  const bersih = path.replace(/^\/+/, '').replace(/^api\/publik\/files\//, '').replace(/^publik\/files\//, '')
+  return `${API_BASE}/publik/files/${bersih}`
+}

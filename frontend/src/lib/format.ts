@@ -294,6 +294,8 @@ export async function kompresGambar(file: File, maksSisi = 1600): Promise<File> 
   canvas.height = h
   const ctx = canvas.getContext('2d')
   if (!ctx) return file
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, w, h)
   ctx.drawImage(img, 0, 0, w, h)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82))
   if (!blob) return file

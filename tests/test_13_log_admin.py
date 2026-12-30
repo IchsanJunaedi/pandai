@@ -1,6 +1,9 @@
 """Log aktivitas admin: semua tindakan harus tercatat, satu tindakan satu baris, dan hanya admin yang bisa melihat."""
+import io
 from datetime import datetime, timedelta
 from decimal import Decimal
+
+from PIL import Image
 
 from app.config import ZONA, pengaturan
 from app.delivery import service as kirim
@@ -34,9 +37,10 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
     siap, kirim_ulang = {"hitung_fisik_sesuai": True, "supir_id": b.SUPIR1, "jadwal": jadwal}, {"aksi": "kirim_ulang", "alasan": "ban bocor"}
     item = [{"product_id": 1, "jumlah": 2}]
 
-    def lakukan(metode, path, id_=None, isi=None, teks="", **sesudah):
+    def lakukan(metode, path, id_=None, isi=None, teks="", files=None, **sesudah):
         lama = daftar(api, h)["total"]
-        r = api.request(metode, "/api" + path.replace("{id}", str(id_)), headers=h, json=isi)
+        kw = {"files": files} if files is not None else {"json": isi}
+        r = api.request(metode, "/api" + path.replace("{id}", str(id_)), headers=h, **kw)
         assert r.status_code < 300, (path, r.text)
         log = daftar(api, h)
         assert log["total"] == lama + 1, (path, log["data"][:3])
@@ -120,12 +124,22 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
     assert x[0]["sesudah"] == {"total": 136000, "uang_diterima": 200000, "kembalian": 64000}
     dicoba.add(("POST", "/kasir/penjualan"))
 
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), (10, 120, 80)).save(buf, format="PNG")
+    png = buf.getvalue()
+
     semen = "Semen Portland 50 kg (Garudaku)"
     produk = {"nama": "Lem Kayu", "merek": "Rekat", "kategori": "lem", "satuan": "kaleng", "harga": 15000}
     pid = lakukan("POST", "/produk", None, produk, "Menambah produk Lem Kayu (Rekat)", harga=15000)["id"]
     lakukan("PATCH", "/produk/{id}", pid, {"harga": 17000}, "Mengubah produk Lem Kayu (Rekat)", harga=17000)
+    lakukan("POST", "/produk/{id}/foto", pid, teks="Mengunggah foto produk Lem Kayu (Rekat)",
+            files={"foto": ("p.png", png, "image/png")})
+    lakukan("DELETE", "/produk/{id}/foto", pid, teks="Menghapus foto produk Lem Kayu (Rekat)")
     lakukan("PUT", "/ongkir", None, {"dasar": 15000, "per_kg": 100}, "Mengubah tarif ongkir", dasar=15000, per_kg=100)
     lakukan("PUT", "/info-toko", None, {"jam_buka": "07.00-16.00"}, "Mengubah info toko", jam_buka="07.00-16.00")
+    lakukan("PUT", "/etalase", None, {"penawaran": "Promo"}, "Mengubah pengaturan etalase", penawaran="Promo")
+    lakukan("POST", "/etalase/foto", None, teks="Mengunggah foto toko", files={"foto": ("t.png", png, "image/png")})
+    lakukan("DELETE", "/etalase/foto", None, teks="Menghapus foto toko")
     lakukan("POST", "/stok/masuk", None, {"product_id": 1, "jumlah": 5, "catatan": "nota 77"}, f"Mencatat stok masuk {semen}",
             jenis="masuk", catatan="nota 77")
     lakukan("POST", "/stok/opname", None, {"product_id": 1, "jumlah_hitung": 190, "alasan": "sak sobek"},

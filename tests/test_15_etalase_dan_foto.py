@@ -79,11 +79,13 @@ def test_publik_files_hanya_izinkan_produk_dan_toko(api):
 
 def test_etalase_terpisah_dari_info_toko_dan_ai(api, db):
     from app import info_toko
+    from app.config import aturan_toko
 
     assert kode(api.get("/api/etalase")) == (401, "belum_login")
     assert kode(api.get("/api/etalase", headers=api.masuk("supir1"))) == (403, "tidak_berhak")
     h = api.masuk("admin")
 
+    est = aturan_toko()["estimasi_tiba"]
     awal = api.get("/api/etalase", headers=h).json()
     assert awal == {
         "penawaran": None,
@@ -92,7 +94,7 @@ def test_etalase_terpisah_dari_info_toko_dan_ai(api, db):
         "lintang": None,
         "bujur": None,
         "diubah_pada": None,
-        "koordinat_bawaan": {"lintang": -6.5546, "bujur": 106.6016},
+        "koordinat_bawaan": {"lintang": float(est["toko_lintang"]), "bujur": float(est["toko_bujur"])},
     }
 
     dibuat: list[str] = []
@@ -254,10 +256,12 @@ def test_beranda_publik_sembunyikan_angka_stok_dan_sertakan_etalase(api, db):
         c.execute("UPDATE stocks SET jumlah_fisik=0, jumlah_ditahan=0 WHERE product_id=3")
         c.execute("UPDATE products SET aktif=false WHERE id=4")
 
+    from app.config import aturan_toko
+    est = aturan_toko()["estimasi_tiba"]
     # Koordinat fallback ke config_toko.toml bila etalase belum diisi
     awal = api.get("/api/publik/beranda").json()
     assert awal["nama_toko"] == "TB Sinar Jaya"
-    assert awal["koordinat"] == {"lintang": -6.5546, "bujur": 106.6016}
+    assert awal["koordinat"] == {"lintang": float(est["toko_lintang"]), "bujur": float(est["toko_bujur"])}
     assert "ringkasan" not in awal
 
     assert api.put(

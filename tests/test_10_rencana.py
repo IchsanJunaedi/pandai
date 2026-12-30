@@ -209,7 +209,7 @@ def test_versi_dibatasi(chat):  # noqa: F811
 def test_rencana_customer_lain_tidak_tersentuh(chat):  # noqa: F811
     chat.kirim("bahan tembok bata merah 20 m2", [buat(TANPA_BUDGET)], "ok")
     k = tools.Konteks(b.customer(chat.db, "6289999999999"), "lanjut", baris(chat.db, "SELECT now() n")[0]["n"])
-    assert loop._jalankan(k, "jalankan_langkah", '{"langkah": "lengkapi_data"}')["error"] == "tidak_ada_rencana"
+    assert loop._jalankan(k, "jalankan_langkah", '{"langkah": "lengkapi_data"}', tools.TOOLS)["error"] == "tidak_ada_rencana"
 
 
 def test_tool_rencana_hanya_dikirim_kalau_soal_tembok(chat, monkeypatch):  # noqa: F811

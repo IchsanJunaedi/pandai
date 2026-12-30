@@ -147,7 +147,8 @@ TES = {1: "Fondasi: migrasi, data awal, dan batasan database", 2: "Aturan bisnis
        8: "Pembatalan dan penggantian barang", 9: "Tautan bukti bayar", 10: "Rencana kerja AI", 11: "Ringkasan, riwayat chat, dan tarif ongkir",
        12: "Keamanan dan kasus tepi hasil audit", 13: "Log aktivitas admin", 14: "Perkiraan jam tiba",
        15: "Perbaikan logika bisnis", 16: "Ongkir per pesanan", 17: "Hasil kerja AI dan saran restok", 18: "Mutu jawaban AI",
-       19: "Barang dicari, barang sisa, dan laporannya", 20: "Kasir: tunai, transfer, DP, dan diantar", 21: "Pesanan yang tidak jadi dan alasannya"}
+       19: "Barang dicari, barang sisa, dan laporannya", 20: "Kasir: tunai, transfer, DP, dan diantar", 21: "Pesanan yang tidak jadi dan alasannya",
+       22: "Chat owner: mencatat barang masuk dan bertanya soal toko"}
 
 
 def hitung_tes() -> dict[int, int]:

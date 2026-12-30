@@ -153,11 +153,7 @@ def ubah_info_toko(isi: s.InfoTokoBaru, admin: Admin):
 @router.post("/stok/masuk", tags=["Produk dan stok"], response_model=s.Stok)
 def stok_masuk(isi: s.StokMasuk, admin: Admin):
     with transaksi() as conn:
-        baru = gudang.barang_masuk(conn, admin["id"], **isi.model_dump())
-        catat(conn, f"user:{admin['id']}", "stok_masuk", "stocks", isi.product_id,
-              {"jumlah_fisik": baru["jumlah_fisik"] - isi.jumlah},
-              {"jumlah_fisik": baru["jumlah_fisik"], **isi.model_dump(include={"jenis", "jumlah", "catatan"})})
-        return baru
+        return gudang.catat_masuk(conn, admin["id"], **isi.model_dump())
 
 
 @router.post("/stok/opname", tags=["Produk dan stok"], response_model=s.Stok)
@@ -289,7 +285,7 @@ def daftar_notifikasi(_: Admin, p: s.Paginasi, jenis: str | None = None, status_
                       belum_dibalas: bool = False):
     """`belum_dibalas=true`: hanya foto dan pertanyaan customer yang masih menunggu jawaban admin."""
     with transaksi() as conn:
-        return s.halaman(conn, p, "SELECT * FROM notifications WHERE (%s::text IS NULL OR jenis=%s) "
+        return s.halaman(conn, p, "SELECT * FROM notifications WHERE (jenis=%s OR (%s::text IS NULL AND jenis <> 'balasan_owner')) "
                          "AND (%s::text IS NULL OR status_kirim=%s) "
                          f"AND (NOT %s OR {notifikasi.BELUM_DIBALAS})",
                          (jenis, jenis, status_kirim, status_kirim, belum_dibalas))

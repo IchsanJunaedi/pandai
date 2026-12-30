@@ -18,6 +18,7 @@ from urllib.parse import parse_qsl, urlsplit
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 
+from app.agent import owner
 from app.config import pengaturan
 from app.galat import Galat
 from app.whatsapp import antrean, masuk
@@ -59,10 +60,11 @@ def baca(data: dict) -> masuk.PesanMasuk | None:
     nomor = normalkan_nomor(data.get("sender"))
     if not nomor or data.get("member"):  # member hanya terisi untuk pesan grup
         return None
-    if nomor in (normalkan_nomor(data.get("device")), normalkan_nomor(pengaturan().admin_wa)):
+    if nomor == normalkan_nomor(data.get("device")):
         return None
+    dari_owner = nomor == normalkan_nomor(pengaturan().admin_wa)
     whitelist = {n for x in pengaturan().wa_whitelist.split(",") if (n := normalkan_nomor(x))}
-    if whitelist and nomor not in whitelist:
+    if whitelist and not dari_owner and nomor not in whitelist:
         return None
     isi, url = str(data.get("message") or ""), str(data.get("url") or "") or None
     if url and not url.lower().startswith(("http://", "https://")):  # jangan sampai dikira file di uploads/
@@ -73,7 +75,7 @@ def baca(data: dict) -> masuk.PesanMasuk | None:
     if inboxid in ("", "0"):
         inboxid = _sidik(nomor, isi, url, data.get("timestamp"))
     nama = data.get("name")
-    return masuk.PesanMasuk(nomor, isi, jenis, url, inboxid, nama if isinstance(nama, str) else None)
+    return masuk.PesanMasuk(nomor, isi, jenis, url, inboxid, nama if isinstance(nama, str) else None, dari_owner)
 
 
 def _catat_payload(data: dict) -> None:
@@ -96,7 +98,11 @@ async def webhook(secret: str, req: Request):
     if not isinstance(data, dict):
         return {"ok": True}
     _catat_payload(data)
-    if pesan := baca(data):
+    pesan = baca(data)
+    if pesan and pesan.dari_owner:
+        if await run_in_threadpool(owner.simpan, pesan.isi, pesan.jenis, pesan.inboxid):
+            antrean.antrekan_owner()
+    elif pesan:
         customer_id, baru = await run_in_threadpool(masuk.simpan, pesan)
         if baru:
             antrean.antrekan(customer_id)

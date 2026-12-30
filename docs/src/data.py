@@ -204,6 +204,12 @@ FR = [
 ("FR-51", "Admin", "Mengetahui kenapa pesanan tidak jadi.",
  "Alasannya dibaca AI dari chat dan ditampilkan bersama tulisan asli pelanggan. Yang menunda tidak dihitung batal. Admin bisa mengeluarkan yang iseng.", UJI,
  "app/penyelamat/lepas.py, app/agent/tools.py", "test_tidak_jadi_beserta_alasannya, test_menunda_tidak_membatalkan, test_alasan_menyusul_setelah_batal, test_admin_melihat_dan_mengeluarkan_yang_iseng"),
+("FR-52", "Admin", "Mencatat barang masuk lewat chat WhatsApp.",
+ "Hanya dari nomor ADMIN_WA. AI menuliskan barang dan jumlahnya, stok baru bertambah setelah owner membalas YA atas rincian terakhir. Pembeli yang menunggu langsung dikabari.", UJI,
+ "app/agent/owner.py, app/whatsapp/webhook.py", "test_stok_baru_berubah_setelah_ya, test_jawaban_tidak_jelas_tidak_dicatat, test_ya_setelah_kabar_lain_ditanya_ulang, test_webhook_owner"),
+("FR-53", "Admin", "Bertanya soal toko lewat chat WhatsApp.",
+ "Penjualan, uang masuk, bon, stok, dan tugas yang menunggu. Nama orang di daftar bon tidak dikirim ke layanan AI. Harga, pelunasan, dan persetujuan tetap di dashboard.", UJI,
+ "app/agent/owner.py", "test_laporan_dan_angka_karangan, test_bon_tidak_mengirim_nama_ke_ai, test_tool_owner_terbatas"),
 ]
 
 # Kolom id dan created_at ada di semua tabel (kecuali schema_migrations) dan dijelaskan sekali di Bab 5.
@@ -232,6 +238,8 @@ KAMUS = [
 ("replacement_items", "Barang yang diganti.", {"replacement_id": "Penggantian.", "product_id": "Produk, sama dengan di pesanan.", "jumlah": "Jumlah pengganti.", "kembali_layak": "Barang lama yang kembali dan masuk stok.", "kembali_rusak": "Barang lama yang rusak, hanya dicatat."}),
 ("documents", "Potongan pengetahuan untuk pencarian.", {"sumber": "Nama berkas asal.", "judul": "Judul potongan.", "isi": "Isi potongan.", "hash": "Penanda isi, supaya tidak diproses ulang.", "embedding": "Vektor makna.", "entri_id": "Nomor entri di berkas JSON.", "kategori": "Kelompok topik.", "status": "Misalnya belum_diverifikasi.", "referensi": "Daftar alamat sumber."}),
 ("chat_messages", "Pesan percakapan.", {"customer_id": "Pelanggan.", "inboxid": "Penanda pesan dari penyedia, mencegah dobel.", "arah": "masuk atau keluar.", "isi": "Isi pesan.", "jenis": "teks, foto, suara, atau lain.", "lampiran": "Lokasi berkas lampiran.", "status_proses": "menunggu, diproses, selesai, atau gagal.", "percobaan": "Jumlah percobaan proses."}),
+("chat_owner", "Obrolan owner dengan PANDAI. Terpisah dari pesan pelanggan.", {"inboxid": "Penanda pesan dari penyedia, mencegah dobel.", "arah": "masuk atau keluar.", "isi": "Isi pesan.", "jenis": "teks, foto, suara, atau lain.", "status_proses": "menunggu, diproses, selesai, atau gagal.", "percobaan": "Berapa kali diproses."}),
+("usulan_stok", "Barang masuk yang ditulis AI dan menunggu YA dari owner.", {"items": "Barang dan jumlahnya.", "status": "menunggu, dicatat, diganti, atau batal.", "diputuskan_pada": "Kapan dicatat atau dibatalkan."}),
 ("notifications", "Antrean pesan keluar.", {"tujuan": "Nomor tujuan.", "jenis": "Jenis pesan, misalnya order_disetujui.", "isi": "Isi pesan.", "status_kirim": "antre, mengirim, terkirim, simulasi, atau gagal.", "percobaan": "Jumlah percobaan kirim.", "coba_lagi_pada": "Waktu percobaan berikutnya.", "galat": "Penyebab gagal.", "customer_id": "Pelanggan yang dibicarakan.", "ref_type": "Jenis rujukan.", "ref_id": "Nomor rujukan.", "lampiran": "Lokasi foto terkait.", "dibalas_pada": "Waktu admin menjawab."}),
 ("agent_logs", "Catatan setiap pemanggilan alat oleh AI.", {"customer_id": "Pelanggan.", "tool": "Nama alat.", "argumen": "Isian dari AI.", "hasil": "Hasil dari kode.", "durasi": "Lama proses dalam milidetik."}),
 ("audit_logs", "Jejak keputusan dan perubahan.", {"aktor": "Pelaku, misalnya user:1 atau sistem.", "aksi": "Tindakan.", "entitas": "Tabel yang berubah.", "entitas_id": "Nomor barisnya.", "sebelum": "Nilai sebelum.", "sesudah": "Nilai sesudah."}),

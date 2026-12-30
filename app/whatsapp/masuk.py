@@ -39,6 +39,7 @@ class PesanMasuk:
     lampiran: str | None = None    # URL penyedia, atau path di uploads/ untuk simulasi
     inboxid: str | None = None
     nama: str | None = None        # nama di WhatsApp; dipakai sampai admin menulis namanya sendiri
+    dari_owner: bool = False       # dari ADMIN_WA; dijawab app/agent/owner.py, bukan sebagai customer
 
 
 def simpan(p: PesanMasuk) -> tuple[int, bool]:

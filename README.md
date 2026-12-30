@@ -103,7 +103,7 @@ Salin `.env.example` menjadi `.env`, lalu isi. **Jangan commit file `.env`.** Un
 | `EMBED_MODEL` | Model E5 lokal, tanpa API. Bawaan `intfloat/multilingual-e5-small` (384 dimensi, sama dengan kolom database) |
 | `RAG_BATAS_KEMIRIPAN`, `RAG_BATAS_KATA` | Hasil hitungan `scripts/nilai_rag.py`, lihat bagian RAG |
 | `WA_MODE` | `simulasi` (tidak mengirim apa pun) atau `fonnte` |
-| `FONNTE_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_WA` | Wajib kalau `WA_MODE=fonnte`. Nomor ditulis `62...` |
+| `FONNTE_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_WA` | Wajib kalau `WA_MODE=fonnte`. Nomor ditulis `62...`. `ADMIN_WA` adalah nomor owner: menerima kabar toko dan boleh mencatat barang masuk lewat chat, jadi harus berbeda dari nomor toko yang tersambung ke Fonnte |
 | `PUBLIC_BASE_URL` | Alamat publik server (https) untuk link upload bukti bayar. Kosong = tagihan tanpa link |
 | `LOG_PAYLOAD_WEBHOOK` | `true` sementara saja, untuk melihat payload Fonnte asli di log |
 | `INFO_REKENING`, `QRIS_URL` | Tampil di tagihan customer, tidak pernah dikirim ke LLM |
@@ -140,6 +140,7 @@ dan job terjadwal hidup di dalam proses.
 .venv/bin/python -m scripts.demo                  # dengan LLM asli
 .venv/bin/python -m scripts.demo --tanpa-openai   # balasan AI memakai naskah tiruan
 .venv/bin/python -m app.simulasi                  # chat manual di terminal
+.venv/bin/python -m app.simulasi --nomor 62...    # isi ADMIN_WA untuk mencoba chat sebagai owner
 ```
 
 Alurnya: tanya -> bandingkan merek -> pesan -> SETUJU -> admin setuju -> foto bukti -> lunas -> siapkan -> supir
@@ -273,6 +274,22 @@ ucapan bot tetap perlu dibaca:
 - Tool rencana hanya dikirim kalau percakapannya soal tembok.
 - Dokumen RAG yang jauh di bawah hasil terbaik tidak dikirim. Batasnya di `app/rag/cari.py`; periksa dengan `nilai_rag`.
 - Tiap panggilan LLM mencatat `pandai.token: masuk=... cache=... keluar=...` di log, tanpa isi chat.
+
+### Chat owner
+
+Dari nomor `ADMIN_WA`, owner bisa chat ke nomor toko. Pesannya dijawab `app/agent/owner.py`, terpisah dari chat pelanggan.
+
+```
+Owner : semen garudaku 50 kg masuk 100
+PANDAI: Barang masuk:
+        - Semen Portland 50 kg (Garudaku): tambah 100 sak, dari 200 jadi 300
+        Kalau betul, balas YA.
+Owner : ya
+PANDAI: Sudah dicatat.
+```
+
+Stok baru berubah setelah YA, dan hanya kalau rincian itu pesan terakhir yang diterima owner. Owner juga bisa bertanya penjualan, bon,
+stok, dan tugas yang menunggu. Harga, pelunasan, pengembalian uang, dan persetujuan pesanan tidak bisa lewat chat.
 
 ### Status order
 

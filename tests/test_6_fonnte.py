@@ -85,7 +85,6 @@ def test_yang_diabaikan(hook):
     hook.masuk(sender="120363000@g.us", inboxid=1)
     hook.masuk(member="62812", inboxid=2)
     hook.masuk(sender=DASAR["device"], inboxid=3)
-    hook.masuk(sender="6281200000000", inboxid=4)       # nomor admin
     hook.masuk(sender="status@broadcast", inboxid=5)
     assert hook.post(URL, content=b"[]").status_code == 200
     with hook.db() as c:

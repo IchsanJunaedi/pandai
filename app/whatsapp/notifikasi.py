@@ -45,12 +45,16 @@ def ke_customer(conn, customer_id: int | None, jenis: str, isi: str, ref=None) -
     return _antrekan(conn, nomor, jenis, format_wa(isi) + ("" if ulang else footer()), customer_id, ref)
 
 
+def alamat_dashboard() -> str | None:
+    return next((o for x in pengaturan().frontend_origin.split(",") if (o := x.strip().rstrip("/")).startswith("https://")), None)
+
+
 def _pengirim(conn, customer_id: int, ref) -> str:
     """Siapa pelanggannya dan di mana membukanya, supaya admin tidak perlu menebak atau mencari dari daftar."""
     c = conn.execute("SELECT nama, nomor_wa FROM customers WHERE id=%s", (customer_id,)).fetchone()
     if not c or not c["nomor_wa"]:
         return ""
-    alamat = next((o for x in pengaturan().frontend_origin.split(",") if (o := x.strip().rstrip("/")).startswith("https://")), None)
+    alamat = alamat_dashboard()
     buka = f"/admin/transaksi/{ref[1]}" if ref and ref[0] == "order" else f"/admin/chat?pelanggan={customer_id}"
     return (f"\n\nPelanggan: {c['nama'] + ', ' if c['nama'] else ''}+{c['nomor_wa']}" + (f"\nBuka: {alamat}{buka}" if alamat else ""))
 

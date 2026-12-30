@@ -886,6 +886,11 @@ export default function StockPage() {
                             disabled={memproses}
                           />
                         </div>
+                        {jenisMasuk === 'masuk' ? (
+                          <p className="text-xs text-[var(--color-mute)]">
+                            Bisa juga lewat WhatsApp: dari nomor owner, chat ke nomor toko, misalnya &ldquo;semen garudaku masuk 100&rdquo;.
+                          </p>
+                        ) : null}
                       </>
                     ) : null}
 

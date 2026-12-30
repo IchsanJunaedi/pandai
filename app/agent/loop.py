@@ -59,14 +59,14 @@ def _product_id(x) -> set[int]:
     return set().union(*map(_product_id, x)) if isinstance(x, list) else set()
 
 
-def _jalankan(k: tools.Konteks, nama: str, argumen: str) -> dict:
+def _jalankan(k, nama: str, argumen: str, daftar: dict) -> dict:
     mulai = time.monotonic()
     args = {"mentah": argumen[:2000]}
     k.langkah_id = []
     try:
-        if nama not in tools.TOOLS:
+        if nama not in daftar:
             raise Galat("tool_tidak_ada", f"Tool {nama} tidak tersedia.")
-        fungsi, skema = tools.TOOLS[nama]
+        fungsi, skema = daftar[nama]
         a = skema.model_validate_json(argumen or "{}")
         args = a.model_dump(mode="json")
         with transaksi() as conn:
@@ -126,14 +126,18 @@ def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list, li
     return pesan, sumber, [r["isi"] for r in riwayat if r["arah"] == "masuk"]
 
 
-def _tanya_llm(k: tools.Konteks, chat_id: int) -> str:
-    pesan, sumber_angka, dari_customer = _siapkan_pesan(k, chat_id)
+def rapikan(teks: str) -> str:
+    return _STRIP.sub(", ", teks)
+
+
+def putar(k, pesan: list[dict], sumber_angka: list, dari_customer: list[str], daftar: dict, definisi: list[dict]) -> str:
+    """Tanya LLM dan jalankan tool yang dimintanya sampai ada balasan. Dipakai chat customer dan chat owner."""
     batas, sudah_ditegur, putaran = time.monotonic() + MAKS_DETIK, False, 0
     while putaran < (MAKS_LANGKAH_RENCANA if k.rencana else MAKS_LANGKAH):
         putaran += 1
         if time.monotonic() > batas:
             raise TimeoutError("Agen terlalu lama")
-        r = ai.chat(pesan, tools.definisi(k.tembok))
+        r = ai.chat(pesan, definisi)
         if r["tool_calls"]:
             # Tulisan di samping pemanggilan tool tidak pernah sampai ke customer. Kalau disimpan, LLM mengira sudah
             # menyampaikannya lalu balasan akhirnya kehilangan isi, misalnya harga tokonya.
@@ -142,7 +146,7 @@ def _tanya_llm(k: tools.Konteks, chat_id: int) -> str:
                 for t in r["tool_calls"]]})
             dilihat = set()
             for t in r["tool_calls"]:
-                hasil = _jalankan(k, t["nama"], t["argumen"])
+                hasil = _jalankan(k, t["nama"], t["argumen"], daftar)
                 dilihat |= _product_id(hasil)
                 sumber_angka.append(hasil)
                 pesan.append({"role": "tool", "tool_call_id": t["id"], "content": json.dumps(hasil, ensure_ascii=False)})
@@ -174,7 +178,7 @@ def balas(customer_id: int, chat: dict) -> None:
     """Proses satu pesan teks, atau beberapa yang beruntun, sampai balasannya masuk antrean kirim."""
     k = tools.Konteks(customer_id, chat["isi"], chat["created_at"], chat.get("digabung") or [])
     try:
-        teks = _STRIP.sub(", ", _tanya_llm(k, chat["id"]))
+        teks = rapikan(putar(k, *_siapkan_pesan(k, chat["id"]), tools.TOOLS, tools.definisi(k.tembok)))
     except Exception as e:
         log.exception("Agen gagal untuk chat %s", chat["id"])
         teks = BELUM_PASTI if isinstance(e, AngkaTidakPasti) else MAAF

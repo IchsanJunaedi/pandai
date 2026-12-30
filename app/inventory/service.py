@@ -73,6 +73,14 @@ def barang_masuk(conn, user_id: int, product_id: int, jumlah: Decimal, jenis="ma
     return {**baru, "pelanggan_dikabari": permintaan.kabari(conn, product_id)}
 
 
+def catat_masuk(conn, user_id: int, product_id: int, jumlah: Decimal, jenis="masuk", catatan=None) -> dict:
+    """Barang masuk yang dicatat admin, dari dashboard atau lewat chat owner, beserta riwayatnya."""
+    baru = barang_masuk(conn, user_id, product_id, jumlah, jenis, catatan)
+    catat(conn, f"user:{user_id}", "stok_masuk", "stocks", product_id, {"jumlah_fisik": baru["jumlah_fisik"] - jumlah},
+          {"jumlah_fisik": baru["jumlah_fisik"], "jenis": jenis, "jumlah": jumlah, "catatan": catatan})
+    return baru
+
+
 def opname(conn, user_id: int, product_id: int, jumlah_hitung: Decimal, alasan: str) -> dict:
     s = _kunci(conn, product_id)
     if jumlah_hitung < s["jumlah_ditahan"]:

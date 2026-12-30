@@ -4,15 +4,16 @@ from datetime import date
 from app.format import angka, rupiah
 from app.whatsapp.notifikasi import BELUM_DIBALAS
 
-HARI = ">= %(t)s::date AND {k} < %(t)s::date + 1"
+HARI = ">= %(t)s::date AND {k} < %(s)s::date + 1"
 
 
 def _hari(kolom: str) -> str:
     return f"{kolom} {HARI.format(k=kolom)}"
 
 
-def rekap(conn, tanggal: date) -> dict:
-    p = {"t": tanggal}
+def rekap(conn, tanggal: date, sampai: date | None = None) -> dict:
+    """Satu hari, atau dari tanggal sampai sampai. Sisa bon, stok, dan kiriman selalu keadaan sekarang."""
+    p = {"t": tanggal, "s": sampai or tanggal}
 
     def satu(q):
         return conn.execute(q, p).fetchone()

@@ -607,10 +607,10 @@ def _ringkas(x):
             for k, v in x.items() if k not in _TIDAK_PERLU}
 
 
-def definisi(rencana: bool = True) -> list[dict]:
+def definisi(rencana: bool = True, daftar: dict | None = None) -> list[dict]:
     """Format tool untuk OpenAI, dibuat dari model Pydantic di atas."""
     hasil = []
-    for nama, (_, skema) in TOOLS.items():
+    for nama, (_, skema) in (TOOLS if daftar is None else daftar).items():
         if nama in TOOL_RENCANA and not rencana:
             continue
         parameter = skema.model_json_schema()

@@ -120,7 +120,8 @@ def pagi() -> None:
             isi = "".join(f"\n- {s['nama']} ({s['merek']}), " + (
                 "tidak cukup untuk hari ini" if s["sisa_hari"] == 0 else f"habis kira-kira {s['sisa_hari']} hari lagi")
                 for s in saran[:5] if s["sisa_hari"] is not None)
-            notifikasi.ke_admin(conn, "stok_menipis", f"{len(saran)} barang perlu dibeli lagi. Periksa saran restok.{isi}")
+            notifikasi.ke_admin(conn, "stok_menipis", f"{len(saran)} barang perlu dibeli lagi. Periksa saran restok.{isi}\n\n"
+                                "Kalau barangnya sudah datang, balas saja di sini. Contoh: semen garudaku masuk 100.")
         permintaan.bersihkan(conn)
         permintaan.kabari_semua(conn)
         conn.execute("DELETE FROM sessions WHERE kedaluwarsa < now()")

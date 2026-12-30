@@ -20,6 +20,11 @@ jeda_restok_hari = 7      # barang yang saran restoknya baru diputuskan tidak di
 per_nomor_sehari = 60      # pesan teks dari satu nomor; sesudahnya chat dilanjutkan admin
 seluruh_toko_sehari = 1000 # semua nomor, supaya banyak nomor sekaligus pun tidak menghabiskan saldo
 
+# Chat dari nomor owner (ADMIN_WA): mencatat barang masuk dan bertanya soal toko.
+[owner]
+usulan_jam = 12     # catatan barang masuk yang tidak dibalas YA selama ini tidak berlaku lagi
+pesan_sehari = 150
+
 [restok]
 data_hari = 30        # penjualan yang dilihat
 minimal_hari = 7      # sebelum toko punya penjualan selama ini, saran hanya memakai batas minimal

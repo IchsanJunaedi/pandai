@@ -1,12 +1,13 @@
 """Chat percobaan tanpa WhatsApp. Hanya hidup kalau WA_MODE=simulasi.
 
 CLI: python -m app.simulasi --nomor 6281234567890
-Ketik pesan seperti customer. /foto <path> mengirim foto, /keluar berhenti.
+Ketik pesan seperti customer, atau seperti owner kalau nomornya sama dengan ADMIN_WA. /foto <path> mengirim foto, /keluar berhenti.
 """
 import argparse
 from pathlib import Path
 
 from app.berkas import simpan_foto
+from app.agent import owner
 from app.config import pengaturan
 from app.db import transaksi
 from app.galat import Galat
@@ -37,6 +38,11 @@ def kirim(nomor: str, pesan: str, foto: bytes | None = None) -> list[dict]:
     wajib_simulasi()
     lampiran = simpan_foto(foto, "chat") if foto is not None else None
     lama = pesan_keluar(nomor)
+    if nomor == pengaturan().admin_wa:
+        owner.simpan(pesan, "foto" if foto is not None else "teks")
+        owner.proses(tunggu=True)
+        kirim_antrean()
+        return pesan_keluar(nomor, lama[-1]["id"] if lama else 0)
     cid, _ = masuk.simpan(masuk.PesanMasuk(nomor, pesan, "foto" if foto is not None else "teks", lampiran))
     masuk.proses(cid, tunggu=True)
     kirim_antrean()

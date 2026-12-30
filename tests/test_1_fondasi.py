@@ -8,7 +8,7 @@ def test_migrasi_hanya_sekali(skema):
                      "004_link_bukti.sql", "005_rencana.sql", "006_tarif_ongkir.sql", "007_info_toko.sql",
                      "008_perkiraan_tiba.sql", "009_perbaikan_logika.sql", "010_ongkir_per_order.sql",
                      "011_restok_dari_penjualan.sql", "012_penyelamat_jualan.sql",
-                     "013_kasir_antar.sql"]
+                     "013_kasir_antar.sql", "014_pesanan_lepas.sql"]
     assert jalankan() == []
 
 

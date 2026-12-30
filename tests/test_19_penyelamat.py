@@ -346,7 +346,7 @@ def test_laporan_mingguan_ke_admin(db):
     assert isi == ("Laporan minggu 21-12 sampai 27-12-2026\n"
                    "2 orang mencari barang yang tidak ada, kira-kira Rp3.400.000 (1 barang belum dijual, jadi belum ada harganya).\n"
                    "Paling dicari: Semen Portland 50 kg (Garudaku) (1 orang), shower (1 orang).\n"
-                   "Jadi dibeli setelah dikabari: Rp0.\nBarang sisa terjual: Rp0.")
+                   "Jadi dibeli setelah dikabari: Rp0.\nJadi setelah ditanya lagi: Rp0.\nBarang sisa terjual: Rp0.")
 
 
 def test_rekap_malam_menyebut_barang_dicari(db):

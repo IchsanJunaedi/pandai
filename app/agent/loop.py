@@ -14,7 +14,7 @@ from app.db import transaksi
 from app.format import rupiah
 from app.galat import Galat
 from app.orders import nota, service
-from app.penyelamat import permintaan
+from app.penyelamat import lepas, permintaan
 from app.whatsapp import notifikasi
 
 log = logging.getLogger("pandai.agen")
@@ -110,6 +110,8 @@ def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list, li
         keadaan = rencana.ringkas(conn, r) if r else None
         dibahas = tools.baru_dibahas(conn, k.customer_id, k.waktu_pesan)
         ditunggu = permintaan.ditunggu(conn, k.customer_id)
+        ditanya = lepas.ditanyakan(conn, k.customer_id, k.waktu_pesan)
+        tanpa_alasan = lepas.tanpa_alasan(conn, k.customer_id)
         info = info_toko.untuk_ai(conn)
     k.rencana = bool(keadaan)
     k.tembok = k.rencana or tools.soal_tembok([r["isi"] for r in riwayat if r["arah"] == "masuk"])
@@ -118,7 +120,7 @@ def _siapkan_pesan(k: tools.Konteks, chat_id: int) -> tuple[list[dict], list, li
               for r in riwayat]
     k.dikenal |= _product_id(draf) | _product_id(dibahas) | _product_id(ditunggu)
     pesan.insert(max(len(pesan) - 1, 1), {"role": "system", "content": prompt.keadaan(
-        datetime.now(ZONA), draf, batal, keadaan, pesan_toko, dibahas, k.pesan, ditunggu)})
+        datetime.now(ZONA), draf, batal, keadaan, pesan_toko, dibahas, k.pesan, ditunggu, ditanya, tanpa_alasan)})
     # Info toko ikut jadi sumber angka, karena admin bisa menulis nominal di sana (misalnya syarat gratis ongkir).
     sumber = [info, *pesan_toko, *draf, *dibahas] + [r["isi"] for r in riwayat if r["arah"] == "keluar"] + ([keadaan] if keadaan else [])
     return pesan, sumber, [r["isi"] for r in riwayat if r["arah"] == "masuk"]

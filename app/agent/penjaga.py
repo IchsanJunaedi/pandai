@@ -53,9 +53,10 @@ def _seluruhnya(pesan: str, inti: set[str], tambahan: set[str], order_id: int | 
     return bool(huruf & inti) and huruf <= inti | tambahan
 
 
-def menyetujui(pesan: str, order_id: int, banyak_draf: bool) -> bool:
-    """True hanya kalau SELURUH pesan berupa persetujuan. 'ya tapi ganti 5 sak' atau 'jangan' = False."""
-    return _seluruhnya(pesan, _INTI, _PELENGKAP, order_id, banyak_draf)
+def menyetujui(pesan: str, order_id: int, banyak_draf: bool, ditanya_jadi: bool = False) -> bool:
+    """True hanya kalau SELURUH pesan berupa persetujuan. 'ya tapi ganti 5 sak' atau 'jangan' = False.
+    ditanya_jadi: customer baru ditanya "masih mau dilanjut?", jadi jawaban "jadi kak" sudah cukup jelas."""
+    return _seluruhnya(pesan, _INTI | ({"jadi", "jd", "janten"} if ditanya_jadi else set()), _PELENGKAP, order_id, banyak_draf)
 
 
 _BATAL = _himpunan("batal batalkan batalin dibatalkan batalkn btalkan batl cancel batalkeun dibatalkeun")
@@ -66,6 +67,24 @@ def membatalkan(pesan: str, order_id: int, banyak: bool) -> bool:
     """True hanya kalau SELURUH pesan berupa pembatalan dan kata batalnya ditulis. 'ya' saja tidak cukup,
     karena bisa berarti menyetujui order."""
     return _seluruhnya(pesan, _BATAL, _IYA | _PELENGKAP, order_id, banyak)
+
+
+_TIDAK = r"(?:g|ga|gak|gk|ngga|nggak|ngak|engga|enggak|tidak|tdk|teu|henteu|moal|jangan|ulah)"
+_TIDAK_JADI = re.compile(rf"\b(?:batal\w*|cancel)\b|\b{_TIDAK}\s*(?:jadi|jd|janten|dulu|dl|heula|lanjut\w*|dilanjut\w*)\b|^\W*{_TIDAK}\b|"
+                         r"\b(?:udah|sudah|udh|sdh|tos)\s*(?:beli|dapat|dapet|dpt|meser|ada)\b", re.I)
+_TIDAK_JADI_BATAL = re.compile(rf"\b{_TIDAK}\s*(?:jadi|jd|usah|mau)?\s*(?:di)?(?:batal|cancel)", re.I)
+
+
+def tidak_jadi(pesan: str) -> bool:
+    """Lebih longgar dari membatalkan(). Hanya untuk draf yang memang sedang ditanyakan jadi atau tidaknya: belum pernah disetujui
+    dan belum menahan stok, jadi kalau keliru pun customer tinggal memesan lagi."""
+    return _TIDAK_JADI.search(pesan) is not None and _TIDAK_JADI_BATAL.search(pesan) is None
+
+
+def ada_alasan(pesan: str) -> bool:
+    """Ada tulisan lain di luar "batal #12" atau "ga jadi kak", supaya LLM tidak mengisi alasan yang tidak pernah disebut."""
+    huruf, _ = _pecah(re.sub(rf"\b{_TIDAK}\b", " ", pesan, flags=re.I))
+    return any(len(k) > 2 for k in huruf - _INTI - _PELENGKAP - _BATAL - {"yakin", "jadi", "janten", "deh", "dulu", "heula", "wae", "weh"})
 
 
 def keputusan(pesan: str) -> bool:

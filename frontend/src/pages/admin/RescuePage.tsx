@@ -8,11 +8,32 @@ import { api, getAllPages, pesanError } from '../../lib/api'
 import { angka, qtyFmt, rupiah, tanggalPendek, teksDikabari, waTampil } from '../../lib/format'
 import { useActionLoading, useAsyncData } from '../../lib/hooks'
 import { usePandai } from '../../lib/store'
-import type { BarangDicari, BarangSisa, HasilStok, LamaTidakLaku, LaporanPenyelamat, Product } from '../../lib/types'
+import type {
+  AlasanLepas,
+  BarangDicari,
+  BarangSisa,
+  HasilStok,
+  LamaTidakLaku,
+  LaporanPenyelamat,
+  PesananLepas,
+  Product,
+} from '../../lib/types'
 
 const RENTANG = [7, 30]
 
-type Tab = 'dicari' | 'sisa'
+type Tab = 'dicari' | 'sisa' | 'lepas'
+
+const ALASAN: Record<AlasanLepas, string> = {
+  ongkir: 'Ongkir',
+  harga: 'Harga',
+  beli_lain: 'Beli di tempat lain',
+  belum_butuh: 'Belum butuh',
+  terlalu_lama: 'Terlalu lama',
+  salah_pesan: 'Salah pesan',
+  lain: 'Alasan lain',
+  belum_disebut: 'Tidak bilang alasannya',
+  tidak_menjawab: 'Tidak menjawab',
+}
 
 interface Data {
   dicari: BarangDicari[]
@@ -274,6 +295,85 @@ function BarisSisa({ nama, rincian, children }: { nama: string; rincian: string;
   )
 }
 
+function DaftarLepas({
+  data,
+  alasan,
+  abaikan,
+  sibuk,
+}: {
+  data: PesananLepas[]
+  alasan: LaporanPenyelamat['tidak_jadi']['alasan']
+  abaikan: (x: PesananLepas) => void
+  sibuk: boolean
+}) {
+  if (data.length === 0) {
+    return <Empty title="Tidak ada pesanan yang lepas" desc="Pesanan yang dibatalkan pelanggan atau tidak dibalas muncul di sini beserta alasannya." />
+  }
+  const terbanyak = Math.max(...alasan.map((a) => a.pesanan), 1)
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[2fr_3fr]">
+      <section className="card min-w-0 p-4 md:p-5">
+        <h2 className="font-semibold">Kenapa tidak jadi</h2>
+        <ul className="mt-3 space-y-3 text-sm">
+          {alasan.map((a) => (
+            <li key={a.alasan}>
+              <div className="flex justify-between gap-3">
+                <span>{ALASAN[a.alasan]}</span>
+                <span className="tnum shrink-0 whitespace-nowrap text-[var(--color-mute)]">
+                  {angka(a.pesanan)} pesanan, {rupiah(a.nilai)}
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--color-panel2)]">
+                <div className="h-full rounded-full bg-[var(--color-amber)]" style={{ width: `${(a.pesanan / terbanyak) * 100}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="card min-w-0 p-4 md:p-5">
+        <h2 className="font-semibold">Pesanannya</h2>
+        <ul className="mt-1 divide-y divide-[var(--color-line)] text-sm">
+          {data.map((x) => (
+            <li key={x.id} className="py-3.5">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                <div className="min-w-0">
+                  <Link to={`/admin/transaksi/${x.order_id}`} className="font-medium hover:underline">
+                    {x.nama || waTampil(x.nomor_wa)}
+                  </Link>
+                  <div className="text-xs text-[var(--color-mute)]">
+                    {x.belanja > 0 ? `Pernah belanja ${angka(x.belanja)} kali` : 'Belum pernah belanja'}
+                    {x.lepas > 1 ? `, ${angka(x.lepas)} kali tidak jadi` : ''}, {tanggalPendek(x.pada)}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <Badge tone={x.alasan === 'tidak_menjawab' || x.alasan === 'belum_disebut' ? 'neutral' : 'amber'}>{ALASAN[x.alasan]}</Badge>
+                  <span className="tnum font-medium">{rupiah(x.total)}</span>
+                </div>
+              </div>
+              <p className="mt-1.5">{x.barang}</p>
+              {x.kata ? <p className="mt-1 break-words text-[var(--color-mute)]">&ldquo;{x.kata}&rdquo;</p> : null}
+              <div className="mt-2 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => abaikan(x)}
+                  disabled={sibuk}
+                  aria-label={`Jangan hitung pesanan ${x.order_id}`}
+                >
+                  Jangan dihitung
+                </button>
+                <Link to={`/admin/chat?pelanggan=${x.customer_id}`} className="btn btn-outline btn-sm">
+                  Chat pelanggan
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}
+
 export default function RescuePage() {
   const { refreshRingkasan } = usePandai()
   const [hari, setHari] = useState(7)
@@ -282,6 +382,7 @@ export default function RescuePage() {
   const [notice, setNotice] = useState<{ teks: string; ok: boolean } | null>(null)
   const sumber = useAsyncData<Data>(muat, [])
   const laporan = useAsyncData<LaporanPenyelamat>(() => api.get<LaporanPenyelamat>(`/laporan-penyelamat?hari=${hari}`), [hari])
+  const lepas = useAsyncData<PesananLepas[]>(() => api.get<PesananLepas[]>(`/pesanan-lepas?hari=${hari}`), [hari])
   const { loading: menghentikan, jalankan } = useActionLoading()
 
   function perbarui(teks: string) {
@@ -289,6 +390,7 @@ export default function RescuePage() {
     setAksi(null)
     sumber.reload()
     laporan.reload()
+    lepas.reload()
     void refreshRingkasan()
   }
 
@@ -301,17 +403,27 @@ export default function RescuePage() {
     }
   }
 
+  async function abaikanLepas(x: PesananLepas) {
+    try {
+      await jalankan(() => api.post<unknown>(`/pesanan-lepas/${x.id}/abaikan`))
+      perbarui(`Pesanan #${x.order_id} tidak ikut dihitung lagi.`)
+    } catch (e) {
+      setNotice({ teks: pesanError(e), ok: false })
+    }
+  }
+
   const data = sumber.data
   const r = laporan.data
   const daftarTab: { id: Tab; label: string; jumlah: number }[] = [
     { id: 'dicari', label: 'Barang dicari', jumlah: data?.dicari.length ?? 0 },
     { id: 'sisa', label: 'Barang sisa', jumlah: data?.sisa.ditawarkan.length ?? 0 },
+    { id: 'lepas', label: 'Tidak jadi', jumlah: lepas.data?.length ?? 0 },
   ]
 
   return (
     <>
       <PageHead
-        title="Barang dicari & sisa"
+        title="Penyelamat jualan"
         action={
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilih rentang hari">
             {RENTANG.map((n) => (
@@ -329,14 +441,15 @@ export default function RescuePage() {
         }
       />
       {notice ? <Alert message={notice.teks} ok={notice.ok} /> : null}
-      {laporan.error ? <Alert message={laporan.error} ok={false} /> : null}
+      {laporan.error || lepas.error ? <Alert message={laporan.error || lepas.error} ok={false} /> : null}
       {r ? (
         <Ringkas
           data={[
             { label: 'Dicari tapi tidak ada', nilai: `± ${rupiah(r.dicari.nilai)}`, awas: r.dicari.nilai > 0 },
-            { label: 'Jadi dibeli', nilai: rupiah(r.jadi_beli.nilai) },
+            { label: 'Pesanan tidak jadi', nilai: rupiah(r.tidak_jadi.nilai), awas: r.tidak_jadi.nilai > 0 },
+            { label: 'Dibeli setelah dikabari', nilai: rupiah(r.jadi_beli.nilai) },
+            { label: 'Jadi setelah ditanya', nilai: rupiah(r.jadi_ditanya.nilai) },
             { label: 'Barang sisa terjual', nilai: rupiah(r.sisa.nilai) },
-            { label: 'Orang yang mencari', nilai: angka(r.dicari.orang) },
           ]}
         />
       ) : null}
@@ -357,7 +470,7 @@ export default function RescuePage() {
         )
       ) : (
         <>
-          <div className="mb-4 flex flex-wrap items-center gap-2" role="tablist" aria-label="Jenis barang">
+          <div className="mb-4 flex flex-wrap items-center gap-2" role="tablist" aria-label="Pilih daftar">
             {daftarTab.map((t) => (
               <button
                 key={t.id}
@@ -385,6 +498,13 @@ export default function RescuePage() {
                   ))}
                 </div>
               )
+            ) : tab === 'lepas' ? (
+              <DaftarLepas
+                data={lepas.data ?? []}
+                alasan={r?.tidak_jadi.alasan ?? []}
+                abaikan={(x) => void abaikanLepas(x)}
+                sibuk={menghentikan}
+              />
             ) : (
               <div className="grid gap-4 lg:grid-cols-2">
                 <section className="card p-4 md:p-5">

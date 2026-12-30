@@ -43,7 +43,7 @@ flowchart LR
   budget. Tiap langkah dan versinya tersimpan dan bisa ditampilkan di dashboard.
 - **Menyelamatkan penjualan yang hampir tidak jadi.** Barang yang dicari tapi tidak ada dicatat per orang, lalu pelanggannya
   dikabari begitu barangnya masuk. Barang sisa ditawarkan hanya ke pelanggan yang butuhnya pas, dengan harga terendah dari admin.
-  Tiap Senin admin menerima perkiraan rupiahnya. Coba dengan `python -m scripts.contoh_penyelamat`.
+  Pesanan yang tidak dibalas ditanyakan sekali, dan alasan tidak jadinya dicatat untuk owner. Tiap Senin admin menerima perkiraan rupiahnya. Coba dengan `python -m scripts.contoh_penyelamat`.
 - **Manusia tetap memutuskan.** Customer menyetujui ringkasan, admin menyetujui order dan menandai lunas. Agen tidak punya
   tool untuk itu.
 - **Alur toko lengkap.** Pembayaran transfer, bon, atau di toko; link upload bukti bayar; pengiriman dan foto bukti dari
@@ -499,5 +499,5 @@ bon baru, sisa bon, jumlah stok menipis, jumlah kiriman tertunda.
 | Tiap 5 detik | Kirim antrean notifikasi, ulangi yang gagal (maksimal 5 percobaan) |
 | Tiap 5 menit | Ingatkan admin kalau order belum diputuskan 30 menit (jam 07-17 saja) dan 4 jam sebelum batas, lalu batalkan yang lewat batas; tandai `perlu_cek_mutasi`; ingatkan barang yang belum diambil |
 | 08.00 | Draf pengingat bon, saran restok (dari penjualan 30 hari, atau batas minimal kalau datanya belum cukup), kabar ke pelanggan yang menunggu barang |
-| Senin 08.05 | Laporan mingguan: barang dicari tapi tidak ada, yang jadi dibeli setelah dikabari, dan barang sisa yang terjual |
+| Senin 08.05 | Laporan mingguan: barang dicari tapi tidak ada, pesanan tidak jadi beserta alasannya, yang jadi dibeli setelah dikabari atau ditanya, dan barang sisa yang terjual |
 | 21.00 | Rekap harian ke admin dan Google Sheets |

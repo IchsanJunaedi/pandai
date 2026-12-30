@@ -336,7 +336,7 @@ export function AdminLayout() {
         { to: '/admin/rencana', label: 'Rencana AI', icon: Brain },
         { to: '/admin/barang', label: 'Barang', icon: Package },
         { to: '/admin/stok', label: 'Stok', icon: Store, badge: ringkasan?.stok_menipis ?? 0 },
-        { to: '/admin/penyelamat', label: 'Barang dicari & sisa', icon: Search },
+        { to: '/admin/penyelamat', label: 'Penyelamat jualan', icon: Search },
         {
           to: '/admin/restok',
           label: 'Saran restok',

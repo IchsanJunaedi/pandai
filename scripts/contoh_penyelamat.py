@@ -1,4 +1,4 @@
-"""Data contoh untuk halaman "Barang dicari & sisa". Hanya untuk mencoba dan demo, jangan dijalankan di toko sungguhan.
+"""Data contoh untuk halaman "Penyelamat jualan". Hanya untuk mencoba dan demo, jangan dijalankan di toko sungguhan.
 
 Cara pakai: python -m scripts.contoh_penyelamat
 
@@ -13,7 +13,7 @@ from app.db import transaksi
 from app.delivery import service as kirim
 from app.inventory import service as gudang
 from app.orders import service as order
-from app.penyelamat import permintaan, sisa
+from app.penyelamat import lepas, permintaan, sisa
 
 ORANG = ("Asep", "Dewi", "Ujang", "Rina", "Dadang", "Yanti")
 # nama, merek, kategori, spesifikasi, satuan, harga, stok, harga sisa (kosong = belum ditawarkan)
@@ -49,9 +49,21 @@ def isi() -> None:
             conn.execute("UPDATE permintaan SET created_at=now() - %(l)s, diubah_pada=now() - %(l)s WHERE id=%(i)s",
                          {"l": timedelta(days=lalu), "i": m["id"]})
 
-        def beli(siapa, product_id, jumlah):
+        def pesan(siapa, product_id, jumlah, ditanya=False):
             o = order.buat_draf(conn, orang[siapa], [{"product_id": product_id, "jumlah": jumlah}], "toko", "ambil", None)
             order._tandai_ringkasan(conn, o["id"])
+            if ditanya:
+                conn.execute("UPDATE orders SET ditanya_jadi_pada=now() - interval '1 hour' WHERE id=%s", (o["id"],))
+            return o
+
+        def tidak_jadi(siapa, product_id, jumlah, alasan, kata, lalu):
+            o = pesan(siapa, product_id, jumlah, ditanya=True)
+            order.batal_oleh_customer(conn, orang[siapa], o["id"], terapkan=True)
+            lepas.catat(conn, o["id"], alasan, kata)
+            conn.execute("UPDATE pesanan_lepas SET pada=now() - %s WHERE order_id=%s", (timedelta(days=lalu), o["id"]))
+
+        def beli(siapa, product_id, jumlah, ditanya=False):
+            o = pesan(siapa, product_id, jumlah, ditanya)
             order.konfirmasi(conn, orang[siapa], o["id"])
             order.setujui(conn, admin, o["id"])
             return o["id"]
@@ -64,13 +76,19 @@ def isi() -> None:
         kirim.siapkan(conn, admin, pompa, True)
         order.serahkan(conn, admin, pompa, 500000)
         beli(1, produk[0], 5)  # 5 dari 7 dus keramik sisa
+        # Pesanan yang sempat didiamkan: satu jadi setelah ditanya lagi, empat tidak jadi.
+        beli(4, produk[2], 1, ditanya=True)
+        tidak_jadi(5, produk[1], 2, "ongkir", "ga jadi kak, ongkirnya kemahalan padahal deket", 1)
+        tidak_jadi(3, produk[1], 1, "ongkir", "ongkirnya mahal, ga jadi dulu", 3)
+        tidak_jadi(2, produk[3], 4, "beli_lain", "udah dapet di toko sebelah", 2)
+        tidak_jadi(1, produk[1], 1, "tidak_menjawab", None, 0)
         # Yang masih menunggu.
         cari(0, "", produk[3], 50, "sak", 1)
         cari(4, "", produk[3], 20, "sak", 0)
         for siapa, jumlah, lalu in ((1, 1, 5), (2, 2, 2), (5, 1, 0)):
             cari(siapa, "shower mandi (contoh)", None, jumlah, "buah", lalu)
         cari(2, "toren stainless 1100 liter (contoh)", None, 1, "unit", 1)
-    print("Data contoh dibuat. Buka halaman Barang dicari & sisa.")
+    print("Data contoh dibuat. Buka halaman Penyelamat jualan.")
 
 
 if __name__ == "__main__":

@@ -49,6 +49,7 @@ KETERANGAN = {
     "restok_ditolak": "Menolak saran restok {nama}",
     "tutup_permintaan": "Memutuskan tidak menyediakan {nama}",
     "abaikan_permintaan": "Mengeluarkan satu pencari {nama} dari hitungan",
+    "abaikan_lepas": "Mengeluarkan order #{order_id} dari hitungan pesanan tidak jadi",
     "hubungkan_permintaan": "Menghubungkan barang yang dicari ke {nama}",
     "tawarkan_sisa": "Menawarkan barang sisa {nama}",
     "berhenti_sisa": "Berhenti menawarkan barang sisa {nama}",

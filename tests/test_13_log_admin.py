@@ -5,7 +5,7 @@ from decimal import Decimal
 from app.config import ZONA, pengaturan
 from app.delivery import service as kirim
 from app.payments import service as bayar
-from app.penyelamat import permintaan
+from app.penyelamat import lepas, permintaan
 from app.whatsapp import notifikasi
 from tests import bantu as b
 from tests.test_3_api import api, kode  # noqa: F401  (api = fixture)
@@ -141,6 +141,10 @@ def test_semua_tindakan_admin_tercatat_satu_baris(api, db, monkeypatch):
             "Menghubungkan barang yang dicari ke Lem Kayu (Rekat)", barang="Lem Kayu (Rekat)")
     sid = lakukan("POST", "/barang-sisa", None, {"product_id": 1, "harga": 60000}, f"Menawarkan barang sisa {semen}", harga=60000)["id"]
     lakukan("POST", "/barang-sisa/{id}/berhenti", sid, None, f"Berhenti menawarkan barang sisa {semen}")
+    with db() as c:
+        lepas.catat(c, dibatalkan, "ongkir", "kemahalan")
+        lid = c.execute("SELECT id FROM pesanan_lepas").fetchone()["id"]
+    lakukan("POST", "/pesanan-lepas/{id}/abaikan", lid, None, f"Mengeluarkan order #{dibatalkan} dari hitungan pesanan tidak jadi")
     lakukan("PATCH", "/pelanggan/{id}", cid, {"nama": "Pak Budi"}, "Mengubah data pelanggan Pak Budi", nama="Pak Budi")
     lakukan("POST", "/notifikasi/{id}/balas", tanya, {"pesan": "Buka jam 7"}, "Membalas pesan pelanggan Pak Budi", pesan="Buka jam 7")
     lakukan("POST", "/orders/{id}/nota/kirim", o, None, f"Mengirim nota order #{o} ke WhatsApp")

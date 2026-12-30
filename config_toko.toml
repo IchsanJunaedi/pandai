@@ -32,6 +32,8 @@ masa_tunggu_hari = 30      # barang yang dicari customer berhenti ditunggu setel
 maks_per_orang = 5         # satu nomor paling banyak menunggu sekian barang
 hitung_beli_hari = 14      # pembelian dihitung "jadi dibeli" kalau terjadi dalam sekian hari setelah dikabari
 sisa_minimal = 0.6         # harga sisa berlaku kalau customer mengambil paling sedikit 60% dari sisanya
+tanya_jadi_jam = 20         # pesanan yang tidak dibalas SETUJU selama ini ditanyakan sekali, jadi atau tidak
+jeda_tanya_hari = 7         # satu nomor paling sering ditanya sekali dalam sekian hari
 lama_tidak_laku_hari = 60  # barang yang tidak terjual selama ini diusulkan jadi barang sisa
 
 [ongkir]

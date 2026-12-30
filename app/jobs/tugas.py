@@ -11,7 +11,7 @@ from app.inventory import service as gudang
 from app.orders.service import batalkan
 from app.orders.status import ambil, pindah
 from app.penyelamat import laporan as penyelamat
-from app.penyelamat import permintaan
+from app.penyelamat import lepas, permintaan
 from app.reports import service as laporan
 from app.reports import sheets
 from app.whatsapp import notifikasi
@@ -91,11 +91,19 @@ def periksa_pengambilan() -> None:
                 (timedelta(hours=aturan_toko()["waktu"]["batas_jam"]),), ingatkan)
 
 
+def tanya_jadi(kini: datetime | None = None) -> None:
+    """Customer yang tidak membalas ringkasan pesanannya ditanya satu kali, hanya di jam kerja."""
+    buka, tutup = aturan_toko()["waktu"]["jam_ingatkan"]
+    if buka <= (kini or datetime.now(ZONA)).hour < tutup:
+        _tiap_order(*lepas.syarat_ditanya(), lepas.tanya)
+
+
 def bersihkan_draf() -> None:
     """Draf lama tidak menunggu selamanya: harga dan ongkirnya bisa sudah berbeda."""
     hari = aturan_toko()["waktu"]["masa_draf_hari"]
 
     def hapus(conn, o):
+        lepas.kedaluwarsa(conn, o["id"])
         alasan = f"Belum disetujui dalam {hari} hari."
         if o["dikonfirmasi_pada"]:  # pernah dipesan lalu disesuaikan admin, jadi customer perlu tahu
             batalkan(conn, o, "sistem", f"{alasan} Silakan pesan lagi kalau masih perlu.")
@@ -129,7 +137,7 @@ def mingguan(hari_ini: date | None = None) -> None:
 def malam() -> None:
     with transaksi() as conn:
         r = laporan.rekap(conn, datetime.now(ZONA).date())
-        notifikasi.ke_admin(conn, "rekap_harian", laporan.teks(r) + permintaan.teks_hari_ini(conn))
+        notifikasi.ke_admin(conn, "rekap_harian", laporan.teks(r) + permintaan.teks_hari_ini(conn) + penyelamat.teks_lepas_hari_ini(conn))
     try:
         sheets.ekspor(r)
     except Exception as e:  # ekspor opsional, jangan sampai mengganggu rekap

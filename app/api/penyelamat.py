@@ -9,7 +9,7 @@ from app.api import skema as s
 from app.auth.akses import Admin
 from app.config import ZONA
 from app.db import transaksi
-from app.penyelamat import laporan, permintaan, sisa
+from app.penyelamat import laporan, lepas, permintaan, sisa
 
 router = APIRouter(tags=["Penyelamat jualan"])
 
@@ -94,13 +94,42 @@ class PalingDicari(BaseModel):
     orang: int
 
 
+class Alasan(BaseModel):
+    alasan: str
+    pesanan: int
+    nilai: int
+
+
+class TidakJadi(BaseModel):
+    pesanan: int
+    nilai: int
+    alasan: list[Alasan] = Field(description="Yang paling sering di atas")
+
+
+class PesananLepas(BaseModel):
+    id: int
+    pada: datetime
+    order_id: int
+    alasan: str = Field(description="tidak_menjawab dan belum_disebut diisi sistem, sisanya dibaca AI dari chat")
+    kata: str | None = Field(description="Tulisan pelanggan apa adanya, supaya admin bisa menilai sendiri")
+    barang: str
+    total: int
+    customer_id: int
+    nama: str | None
+    nomor_wa: str
+    belanja: int = Field(description="Jumlah pesanan selesai orang ini")
+    lepas: int = Field(description="Berapa kali orang ini tidak jadi memesan")
+
+
 class LaporanPenyelamat(BaseModel):
     dari: date
     sampai: date
     dicari: Dicari
     jadi_beli: Hasil = Field(description="Dibeli oleh yang menunggu, setelah dikabari")
     sisa: Hasil = Field(description="Barang sisa yang terjual dengan harga sisa")
-    diselamatkan: int = Field(description="jadi_beli + sisa. Hanya pesanan yang disetujui admin dan tidak batal")
+    jadi_ditanya: Hasil = Field(description="Disetujui pelanggan setelah ditanya lagi. Tidak termasuk yang sudah dihitung di atas")
+    tidak_jadi: TidakJadi
+    diselamatkan: int = Field(description="jadi_beli + sisa + jadi_ditanya. Hanya pesanan yang disetujui admin dan tidak batal")
     paling_dicari: list[PalingDicari]
 
 
@@ -149,6 +178,20 @@ def tawarkan_sisa(isi: SisaBaru, admin: Admin):
 def berhenti_sisa(id: s.Id, admin: Admin):
     with transaksi() as conn:
         sisa.berhenti(conn, admin["id"], id)
+
+
+@router.get("/pesanan-lepas", response_model=list[PesananLepas])
+def daftar_lepas(_: Admin, hari: Annotated[int, Query(ge=1, le=90)] = 7):
+    """Pesanan yang tidak jadi beserta alasannya. Paling banyak 100 yang terbaru."""
+    with transaksi() as conn:
+        return lepas.daftar(conn, hari)
+
+
+@router.post("/pesanan-lepas/{id}/abaikan", status_code=204)
+def abaikan_lepas(id: s.Id, admin: Admin):
+    """Keluarkan dari hitungan, misalnya karena iseng. Pelanggannya tidak dikabari."""
+    with transaksi() as conn:
+        lepas.abaikan(conn, admin["id"], id)
 
 
 @router.get("/laporan-penyelamat", response_model=LaporanPenyelamat)

@@ -343,7 +343,36 @@ export interface LaporanPenyelamat {
   dicari: { orang: number; barang: number; nilai: number; tanpa_harga: number }
   jadi_beli: { pesanan: number; nilai: number }
   sisa: { pesanan: number; nilai: number }
+  jadi_ditanya: { pesanan: number; nilai: number }
+  tidak_jadi: { pesanan: number; nilai: number; alasan: { alasan: AlasanLepas; pesanan: number; nilai: number }[] }
   diselamatkan: number
+}
+
+export type AlasanLepas =
+  | 'ongkir'
+  | 'harga'
+  | 'beli_lain'
+  | 'belum_butuh'
+  | 'terlalu_lama'
+  | 'salah_pesan'
+  | 'lain'
+  | 'belum_disebut'
+  | 'tidak_menjawab'
+
+/** Pesanan yang tidak jadi. kata = tulisan pelanggan apa adanya. */
+export interface PesananLepas {
+  id: number
+  pada: string
+  order_id: number
+  alasan: AlasanLepas
+  kata: string | null
+  barang: string
+  total: number
+  customer_id: number
+  nama: string | null
+  nomor_wa: string
+  belanja: number
+  lepas: number
 }
 
 export interface HasilStok {

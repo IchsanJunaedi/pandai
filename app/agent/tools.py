@@ -18,7 +18,7 @@ from app.inventory.service import SATUAN_BOLEH_PECAHAN
 from app.orders import service as order
 from app.orders.nota import daftar_item, teks_ongkir
 from app.payments import link
-from app.penyelamat import permintaan, sisa
+from app.penyelamat import lepas, permintaan, sisa
 from app.rag.cari import cari
 from app.whatsapp import notifikasi
 
@@ -119,8 +119,11 @@ class KonfirmasiOrder(Arg):
 
 class BatalkanOrder(Arg):
     """Batalkan order atas permintaan customer. Panggilan pertama membuat sistem menanyakan kepastian; panggil lagi
-    setelah customer membalas BATAL. Order yang tidak bisa dibatalkan langsung diteruskan ke admin oleh tool ini."""
+    setelah customer membalas BATAL. Order yang tidak bisa dibatalkan langsung diteruskan ke admin oleh tool ini. Dipakai juga
+    untuk mencatat alasan customer tidak jadi atau menunda, termasuk alasan untuk pesanan yang tadi sudah batal."""
     order_id: Id
+    alasan: Literal["ongkir", "harga", "beli_lain", "belum_butuh", "terlalu_lama", "salah_pesan", "lain"] | None = Field(
+        None, description="Hanya kalau customer menyebut alasannya sendiri. belum_butuh = nanti dulu, menunda, uangnya belum ada")
 
 
 class CekStatusOrder(Arg):
@@ -454,7 +457,7 @@ def konfirmasi_order(conn, k: Konteks, a: KonfirmasiOrder) -> dict:
     draf = draf_menunggu(conn, k.customer_id, k.waktu_pesan)
     if a.order_id not in draf:
         raise Galat("belum_ada_ringkasan", "Tidak ada ringkasan order itu yang menunggu persetujuan customer.")
-    if not penjaga.menyetujui(k.pesan, a.order_id, len(draf) > 1):
+    if not penjaga.menyetujui(k.pesan, a.order_id, len(draf) > 1, a.order_id in lepas.ditanyakan(conn, k.customer_id, k.waktu_pesan)):
         raise Galat("belum_setuju", f"Customer belum jelas menyetujui. Minta balas: SETUJU #{a.order_id}")
     # Kalau yang terakhir ditanyakan adalah pembatalan, "ya" saja bermakna ganda.
     if a.order_id in batal_menunggu(conn, k.customer_id, k.waktu_pesan) and "setuju" not in k.pesan.lower():
@@ -499,9 +502,23 @@ def batalkan_order(conn, k: Konteks, a: BatalkanOrder) -> dict:
     # Sama seperti konfirmasi: kode yang memastikan customer sudah ditanya dan menjawab batal di pesan INI.
     ditanya = batal_menunggu(conn, k.customer_id, k.waktu_pesan)
     yakin = a.order_id in ditanya and penjaga.membatalkan(k.pesan, a.order_id, len(ditanya) > 1)
+    dicatat = bool(a.alasan) and penjaga.ada_alasan(k.pesan) and lepas.catat_alasan(
+        conn, k.customer_id, a.order_id, a.alasan, penjaga.samarkan(k.pesan))
+    if not yakin and a.order_id in lepas.ditanyakan(conn, k.customer_id, k.waktu_pesan):
+        # Sistem sudah bertanya "masih mau dilanjut?", jadi jawabannya tidak perlu dipastikan sekali lagi.
+        if penjaga.menyetujui(k.pesan, a.order_id, False, True):
+            raise Galat("bukan_batal", "Customer menjawab JADI, bukan batal. Panggil konfirmasi_order.")
+        yakin = penjaga.tidak_jadi(k.pesan)
+    if not yakin and dicatat and not penjaga.tidak_jadi(k.pesan) and (sampai := lepas.disimpan_sampai(conn, a.order_id)):
+        return {"order_id": a.order_id, "dibatalkan": False, "alasan_dicatat": True, "disimpan_sampai": sampai,
+                "pesan": "Customer hanya menunda. Pesanannya TETAP ADA dan tidak ada pertanyaan batal yang dikirim, jadi jangan "
+                         f"membahas pembatalan. Sampaikan singkat bahwa pesanannya disimpan sampai {sampai} dan bisa dilanjut "
+                         f"dengan membalas SETUJU #{a.order_id}. Jangan membujuk."}
     try:
         order.batal_oleh_customer(conn, k.customer_id, a.order_id, terapkan=yakin)
     except Galat as e:
+        if e.kode == "sudah_batal" and dicatat:
+            return {"order_id": a.order_id, "dibatalkan": True, "alasan_dicatat": True, "pesan": "Cukup ucapkan terima kasih atas infonya."}
         if e.kode not in ("batal_perlu_admin", "tidak_ditemukan"):
             raise
         teruskan_ke_admin(conn, k, TeruskanKeAdmin(alasan=f"Minta membatalkan order #{a.order_id}. {e.pesan}"))
@@ -509,7 +526,8 @@ def batalkan_order(conn, k: Konteks, a: BatalkanOrder) -> dict:
                 "status_bayar": _status_bayar(conn, k.customer_id, a.order_id)}
     if yakin:
         k.dibatalkan = a.order_id
-        return {"order_id": a.order_id, "dibatalkan": True}
+        lepas.catat(conn, a.order_id, "belum_disebut")  # alasan yang sudah disebut tidak tertimpa
+        return {"order_id": a.order_id, "dibatalkan": True, "alasan_dicatat": dicatat}
     k.tanya_batal = a.order_id
     return {"order_id": a.order_id, "dibatalkan": False,
             "pesan": "BELUM dibatalkan. Pertanyaan kepastian dan cara membalasnya ditempel otomatis di bawah balasanmu, jadi "

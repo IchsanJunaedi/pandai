@@ -297,7 +297,7 @@ Model menerima aturan tetap, paling banyak 12 pesan teks dari 24 jam terakhir, d
 | `hitung_kebutuhan` | Menghitung perkiraan bahan dari rumus toko |
 | `buat_draf_order` | Membuat draf; harga dihitung kode, ongkir diisi admin |
 | `konfirmasi_order` | Meneruskan ke admin setelah pelanggan setuju |
-| `batalkan_order` | Membatalkan setelah pelanggan ditanya dan memastikan |
+| `batalkan_order` | Membatalkan setelah pelanggan ditanya dan memastikan, dan mencatat alasannya kalau disebut |
 | `cek_status_order` | Melihat status pesanan milik pelanggan itu |
 | `teruskan_ke_admin` | Meminta bantuan admin |
 | `catat_permintaan` | Mencatat barang yang tidak ada, setelah pelanggan menyebut jumlah dan mau dikabari |

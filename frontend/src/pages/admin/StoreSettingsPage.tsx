@@ -175,6 +175,7 @@ export default function StoreSettingsPage() {
   const etalaseSumber = useAsyncData<Etalase>(() => api.get<Etalase>('/etalase'), [])
   const sehatSumber = useAsyncData<Sehat>(() => apiRequest<Sehat>('/sehat', { auth: false, root: true }), [])
   const [suntinganEtalase, setSuntinganEtalase] = useState<Partial<EtalaseForm>>({})
+  const [umpanFotoToko, setUmpanFotoToko] = useState<Pesan | null>(null)
   const [umpanEtalase, setUmpanEtalase] = useState<Pesan | null>(null)
   const [gagalFotoToko, setGagalFotoToko] = useState<string | null>(null)
   const { loading: menyimpanEtalase, jalankan: jalankanEtalase } = useActionLoading()
@@ -261,14 +262,14 @@ export default function StoreSettingsPage() {
     e.target.value = ''
     if (!file) return
     if (!/image\/(jpeg|png|webp)/.test(file.type)) {
-      setUmpanEtalase({ teks: 'Gunakan foto JPG, PNG, atau WEBP.', ok: false })
+      setUmpanFotoToko({ teks: 'Gunakan foto JPG, PNG, atau WEBP.', ok: false })
       return
     }
-    setUmpanEtalase(null)
+    setUmpanFotoToko(null)
     try {
       const siap = await kompresGambar(file, 1600)
       if (siap.size > 5 * 1024 * 1024) {
-        setUmpanEtalase({ teks: 'Ukuran foto setelah kompresi masih lebih dari 5 MB.', ok: false })
+        setUmpanFotoToko({ teks: 'Ukuran foto setelah kompresi masih lebih dari 5 MB.', ok: false })
         return
       }
       const fd = new FormData()
@@ -276,22 +277,22 @@ export default function StoreSettingsPage() {
       const hasil = await jalankanFotoToko(() => apiUpload<Etalase>('/etalase/foto', fd))
       etalaseSumber.setData(hasil)
       setGagalFotoToko(null)
-      setUmpanEtalase({ teks: 'Foto toko berhasil diunggah dan langsung tampil di beranda.', ok: true })
+      setUmpanFotoToko({ teks: 'Foto toko berhasil diunggah dan langsung tampil di beranda.', ok: true })
     } catch (galat) {
-      setUmpanEtalase({ teks: pesanError(galat), ok: false })
+      setUmpanFotoToko({ teks: pesanError(galat), ok: false })
     }
   }
 
   async function hapusFotoToko() {
     if (!etalase?.foto_toko || prosesFotoToko) return
-    setUmpanEtalase(null)
+    setUmpanFotoToko(null)
     try {
       const hasil = await jalankanFotoToko(() => api.delete<Etalase>('/etalase/foto'))
       etalaseSumber.setData(hasil)
       setGagalFotoToko(null)
-      setUmpanEtalase({ teks: 'Foto toko dihapus.', ok: true })
+      setUmpanFotoToko({ teks: 'Foto toko dihapus.', ok: true })
     } catch (galat) {
-      setUmpanEtalase({ teks: pesanError(galat), ok: false })
+      setUmpanFotoToko({ teks: pesanError(galat), ok: false })
     }
   }
 
@@ -545,7 +546,7 @@ export default function StoreSettingsPage() {
                 </p>
               </div>
 
-              {umpanEtalase ? <Alert message={umpanEtalase.teks} ok={umpanEtalase.ok} /> : null}
+              {umpanFotoToko ? <Alert message={umpanFotoToko.teks} ok={umpanFotoToko.ok} /> : null}
 
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
                 <div className="w-full max-w-xs shrink-0 overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-panel2)]">
@@ -603,6 +604,7 @@ export default function StoreSettingsPage() {
             </section>
 
             <section className="card p-5">
+              {umpanEtalase ? <Alert message={umpanEtalase.teks} ok={umpanEtalase.ok} /> : null}
               <form onSubmit={simpanEtalase} className="space-y-5" noValidate>
                 <div className="grid gap-4 lg:grid-cols-2">
                   <div className="min-w-0 lg:col-span-2">

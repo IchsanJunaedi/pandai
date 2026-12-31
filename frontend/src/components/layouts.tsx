@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -34,10 +34,17 @@ import { Logo as GambarLogo } from './Logo'
 import type { TipeIkon } from './ikon'
 import { usePandai } from '../lib/store'
 import { inisial, tanggalLengkap } from '../lib/format'
-import type { Role } from '../lib/types'
+import type { BerandaPublik, Role } from '../lib/types'
 import { cn } from './ui'
 import { CommandPalette } from './CommandPalette'
 import { ThemeToggle } from './ThemeToggle'
+import { NavbarToko } from './NavbarToko'
+import type { PanelNavbar } from './NavbarToko'
+import { TombolWa } from './TombolWa'
+import { apiRequest } from '../lib/api'
+import { useAsyncData } from '../lib/hooks'
+import { FILTER_KOSONG } from '../lib/katalog'
+import type { FilterKatalog, KonteksToko } from '../lib/katalog'
 
 const TAHUN_INI = new Date().getFullYear()
 
@@ -73,6 +80,25 @@ export function PublicLayout() {
     { label: 'Cara pesan', id: 'cara-pesan' },
     { label: 'Lokasi', id: 'lokasi' },
   ]
+  const [panel, setPanel] = useState<PanelNavbar>(null)
+  const [filter, setFilter] = useState<FilterKatalog>(FILTER_KOSONG)
+
+  const sumber = useAsyncData<BerandaPublik>(
+    () => apiRequest<BerandaPublik>('/publik/beranda', { auth: false }),
+    [],
+  )
+  const reloadRef = useRef(sumber.reload)
+
+  useEffect(() => {
+    reloadRef.current = sumber.reload
+  })
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      reloadRef.current()
+    }, 30000)
+    return () => window.clearInterval(id)
+  }, [])
 
   function klikBagian(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
     if (location.pathname !== '/') return
@@ -83,32 +109,13 @@ export function PublicLayout() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className="etalase min-h-dvh flex flex-col">
       <a className="skip-link" href="#konten-utama">Lewati ke konten utama</a>
-      <header className="surface-blur sticky top-0 z-40 border-b border-[var(--color-line)]">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
-          <Logo />
-          <nav aria-label="Navigasi etalase" className="hidden items-center gap-7 text-sm font-medium text-[var(--color-mute)] md:flex">
-            {linkNav.map((item) => (
-              <Link
-                key={item.id}
-                to={`/#${item.id}`}
-                onClick={(e) => klikBagian(e, item.id)}
-                className="transition hover:text-[var(--color-ink)]"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <ThemeToggle variant="ghost" />
-          </div>
-        </div>
-      </header>
-      <main id="konten-utama" key={location.pathname} className="flex-1">
-        <Outlet />
+      <NavbarToko data={sumber.data} panel={panel} setPanel={setPanel} setFilter={setFilter} />
+      <main id="konten-utama" key={location.pathname} className="flex-1" inert={panel !== null}>
+        <Outlet context={{ sumber, filter, setFilter } satisfies KonteksToko} />
       </main>
-      <footer className="etalase-footer mt-16 border-t border-[var(--color-line)]">
+      <footer className="etalase-footer mt-16 border-t border-[var(--color-line)]" inert={panel !== null}>
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4 md:px-6">
           <div className="space-y-3">
             <Logo />
@@ -156,6 +163,7 @@ export function PublicLayout() {
           </div>
         </div>
       </footer>
+      <TombolWa nomor={sumber.data?.nomor_wa} />
     </div>
   )
 }

@@ -6,8 +6,8 @@ const KUNCI_TEMA = 'pandai.theme'
 const EVENT_TEMA = 'pandai:theme'
 
 export function bacaTema(): Theme {
-  if (typeof document === 'undefined') return 'dark'
-  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+  if (typeof document === 'undefined') return 'light'
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
 }
 
 export function terapkanTema(tema: Theme): void {

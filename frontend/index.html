@@ -14,9 +14,9 @@
       ;(function () {
         try {
           var tema = localStorage.getItem('pandai.theme')
-          document.documentElement.dataset.theme = tema === 'light' ? 'light' : 'dark'
+          document.documentElement.dataset.theme = tema === 'dark' ? 'dark' : 'light'
         } catch (e) {
-          document.documentElement.dataset.theme = 'dark'
+          document.documentElement.dataset.theme = 'light'
         }
       })()
     </script>

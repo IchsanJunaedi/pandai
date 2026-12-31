@@ -145,7 +145,7 @@ export function CaraPesan({ produk, nomorWa }: { produk: ProdukPublik[] | undefi
     return ikutiScroll(
       () => {
         const jarak = jalur.offsetHeight - el.offsetHeight
-        return jarak > 0 ? jepit(-jalur.getBoundingClientRect().top / jarak) * 2.3 : 0
+        return jarak > 0 ? jepit(-jalur.getBoundingClientRect().top / jarak) * 2.5 : 0
       },
       (p) => {
         // Tiap kartu diam sebentar supaya sempat dibaca, baru ditimpa kartu berikutnya.
@@ -183,6 +183,7 @@ export function CaraPesan({ produk, nomorWa }: { produk: ProdukPublik[] | undefi
         ))}
         {diam ? null : <BendaMorf barang={barang} />}
       </div>
+      {diam ? null : <div className="pudar" />}
     </section>
   )
 }

@@ -56,7 +56,10 @@ export function pantauGelap(el: Element): () => void {
   const catat = (kena: boolean) => {
     if (kena) gelapDiNavbar.add(el)
     else gelapDiNavbar.delete(el)
-    document.documentElement.toggleAttribute('data-hero-gelap', gelapDiNavbar.size > 0)
+    // Di layar lebar peta hanya mengisi sisi kiri, jadi tombol tema di pojok kanan tetap di atas warna halaman.
+    const kiri = [...gelapDiNavbar].every((e) => e.matches('.peta'))
+    if (gelapDiNavbar.size > 0) document.documentElement.dataset.heroGelap = kiri ? 'kiri' : 'penuh'
+    else delete document.documentElement.dataset.heroGelap
   }
   const pasang = () => {
     pengamat?.disconnect()

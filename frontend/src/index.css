@@ -970,6 +970,15 @@ html[data-rakit='tunggu'] .pemuat {
 .hero-toko[data-diam='true'] {
   height: 100svh;
 }
+.hero-toko[data-diam='true'] > .pudar {
+  --pudar: 24svh;
+}
+/* Navbar kembali ke warna halaman begitu video di baliknya sudah larut. */
+.hero-gelap {
+  position: absolute;
+  inset: 0 0 calc(var(--pudar, 40svh) * 0.45);
+  pointer-events: none;
+}
 .hero-panggung {
   position: sticky;
   top: 0;
@@ -1058,6 +1067,9 @@ html[data-rakit='tunggu'] .pemuat {
 }
 /* Layar lebar: teks di kiri, tembok mulai dari tengah. */
 @media (min-aspect-ratio: 1/1) {
+  .hero-toko {
+    --pudar: 30svh;
+  }
   .hero-media {
     object-position: 20% 50%;
   }
@@ -1077,10 +1089,32 @@ html[data-rakit='tunggu'] .pemuat {
   }
 }
 
+/* Pergantian section: bagian bawah section memburam lalu larut ke warna halaman.
+   Blur hanya untuk gambar. Teks yang terkena blur terlihat seperti rusak. */
+.pudar {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: var(--pudar, 40svh);
+  background: linear-gradient(
+    to top,
+    var(--color-bg) 4%,
+    color-mix(in srgb, var(--color-bg) 62%, transparent) 45%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to top, #000 50%, transparent);
+  mask-image: linear-gradient(to top, #000 50%, transparent);
+  pointer-events: none;
+}
+
 /* Cara pesan: tiga kartu yang saling menumpuk, satu benda yang berubah wujud di atasnya.
    --k1 dan --k2: kartu 2 dan 3 naik. --a: chat jadi nota. --b: nota jadi muatan truk. */
 .cara {
-  height: 320svh;
+  --pudar: 24svh;
+  position: relative;
+  height: 340svh;
   margin-top: 48px;
 }
 .cara-panggung {
@@ -1294,7 +1328,7 @@ html[data-rakit='tunggu'] .pemuat {
 @media (min-aspect-ratio: 1/1) {
   .cara-kartu {
     inset: 96px 20px 20px;
-    justify-content: space-between;
+    gap: clamp(14px, 1.8vw, 28px);
     padding: clamp(24px, 4vw, 64px);
   }
   .cara-kartu h3 {
@@ -1664,6 +1698,11 @@ html[data-hero-gelap] .navbar-toko {
       background-color var(--navbar-durasi) ease-in-out,
       border-color var(--navbar-durasi) ease-in-out,
       color var(--navbar-durasi) ease-in-out;
+  }
+  @media (min-width: 900px) {
+    html[data-hero-gelap='kiri'] .navbar-tema {
+      --navbar-teks: var(--color-ink);
+    }
   }
   .navbar-tema svg {
     grid-area: 1 / 1;

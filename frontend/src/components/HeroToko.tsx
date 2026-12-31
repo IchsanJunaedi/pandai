@@ -34,6 +34,7 @@ function susunTeks(namaToko: string, penawaran: string, nomorWa: string): Potong
 /** Video tembok bata yang terus tersusun. Dibuat di Blender, awal dan akhirnya menyambung. */
 export function HeroToko({ data, namaToko }: { data: BerandaPublik | null; namaToko: string }) {
   const bagian = useRef<HTMLElement>(null)
+  const gelap = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [main, setMain] = useState(false)
   // Pengunjung yang mematikan animasi atau menghemat kuota cukup melihat gambar diamnya.
@@ -45,8 +46,8 @@ export function HeroToko({ data, namaToko }: { data: BerandaPublik | null; namaT
 
   useEffect(() => {
     const el = bagian.current
-    if (!el) return
-    const lepasNavbar = pantauGelap(el)
+    if (!el || !gelap.current) return
+    const lepasNavbar = pantauGelap(gelap.current)
     const layar = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) video.current?.play().catch(() => undefined)
       else video.current?.pause()
@@ -102,6 +103,8 @@ export function HeroToko({ data, namaToko }: { data: BerandaPublik | null; namaT
           )}
         </div>
       </div>
+      <div ref={gelap} className="hero-gelap" />
+      <div className="pudar" />
     </section>
   )
 }

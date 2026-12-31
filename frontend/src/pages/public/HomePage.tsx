@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useLocation, useOutletContext } from 'react-router-dom'
 import {
   ArrowRight,
   ChevronRight,
@@ -47,6 +47,13 @@ export function HomePage() {
       document.title = `${data.nama_toko} — Material Bangunan`
     }
   }, [data?.nama_toko])
+
+  // Tautan seperti /#lokasi. Ditunggu sampai katalog terisi supaya posisinya tepat.
+  const { hash } = useLocation()
+  const siap = data !== null
+  useEffect(() => {
+    if (siap && hash) gulirKe(hash.slice(1))
+  }, [siap, hash])
 
   const produkData = data?.produk
   const produkTampil = useMemo(() => saringProduk(produkData, filter), [produkData, filter])

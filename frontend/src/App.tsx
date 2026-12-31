@@ -6,6 +6,7 @@ import { ToastHost } from './components/ToastHost'
 import { PandaiProvider } from './lib/store'
 
 const HomePage = lazy(() => import('./pages/public/HomePage').then((m) => ({ default: m.HomePage })))
+const SumberFotoPage = lazy(() => import('./pages/public/SumberFotoPage').then((m) => ({ default: m.SumberFotoPage })))
 const LoginPage = lazy(() => import('./pages/public/LoginPage').then((m) => ({ default: m.LoginPage })))
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'))
 const ApprovalsPage = lazy(() => import('./pages/admin/ApprovalsPage'))
@@ -67,6 +68,7 @@ function App() {
           <Routes>
             <Route element={<PublicLayout />}>
               <Route index element={<HomePage />} />
+              <Route path="sumber-foto" element={<SumberFotoPage />} />
               <Route path="chat" element={<Navigate to="/" replace />} />
               <Route path="produk" element={<Navigate to="/" replace />} />
               <Route path="produk/:id" element={<Navigate to="/" replace />} />

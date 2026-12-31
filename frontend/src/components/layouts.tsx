@@ -157,8 +157,8 @@ export function PublicLayout() {
         <div className="border-t border-[var(--color-line)]/70">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-5 text-center text-xs text-[var(--color-mute)] sm:flex-row sm:text-left md:px-6">
             <span>© {TAHUN_INI} PANDAI</span>
-            <Link className="transition hover:text-[var(--color-ink)]" to="/internal">
-              Portal admin &amp; supir
+            <Link to="/sumber-foto" className="hover:text-[var(--color-ink)]">
+              Sumber foto
             </Link>
           </div>
         </div>

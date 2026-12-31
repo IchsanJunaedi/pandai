@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Moon, Search, Sun, X } from './ikon'
 import { GambarProduk } from './GambarProduk'
 import { Lambang } from './Logo'
@@ -43,6 +43,7 @@ export function NavbarToko({
 }) {
   const { gelap, gantiTema } = useTema()
   const labelTema = gelap ? 'Pakai mode terang' : 'Pakai mode gelap'
+  const navigate = useNavigate()
   const [kata, setKata] = useState('')
   const tombolMenu = useRef<HTMLButtonElement>(null)
   const tombolCari = useRef<HTMLButtonElement>(null)
@@ -86,6 +87,11 @@ export function NavbarToko({
 
   function pergiKe(id: string) {
     setPanel(null)
+    // Di halaman lain bagiannya belum ada. Beranda yang menggulir setelah siap.
+    if (!document.getElementById(id)) {
+      navigate(`/#${id}`)
+      return
+    }
     // Tunggu kunci gulir dilepas dulu.
     window.setTimeout(() => gulirKe(id), 60)
   }

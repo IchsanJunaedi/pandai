@@ -846,6 +846,120 @@ html[data-theme='light'] .etalase-footer {
   background: linear-gradient(180deg, rgba(var(--aksen), 0.045) 0%, rgba(var(--aksen), 0.085) 100%);
 }
 
+/* Pembuka: kawanan kursor menyusun halaman depan (lib/rakit.ts). Video hero tidak ikut disembunyikan. */
+html[data-rakit='tunggu']
+  .etalase
+  :is(.navbar-kotak, .navbar-tema, .hero-teks, #katalog, .cara, .lokasi, .etalase-footer, .tombol-wa),
+[data-antre]:not([data-antre='isi']),
+[data-antre='isi'] > :not([data-tampak]) {
+  opacity: 0 !important;
+}
+html[data-rakit='tunggu'] .pemuat {
+  visibility: hidden;
+}
+.rakit {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+  transition: opacity 0.28s ease-out;
+}
+.rakit[data-lepas] {
+  opacity: 0;
+}
+.rakit-kursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.rakit-kursor svg {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity 0.12s ease-out,
+    transform 0.16s ease-out;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+.rakit-kursor[data-mode='panah'] [data-untuk='panah'],
+.rakit-kursor[data-mode='silang'] [data-untuk='silang'],
+.rakit-kursor[data-mode='ketik'] [data-untuk='ketik'] {
+  opacity: 1;
+  transform: none;
+}
+.rakit-kursor [data-untuk='silang'],
+.rakit-kursor [data-untuk='ketik'] {
+  top: -10px;
+  left: -10px;
+}
+.rakit-garis {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1.5px solid #2f8cff;
+  background: rgba(47, 140, 255, 0.07);
+  transition: opacity 0.22s ease-out;
+}
+@starting-style {
+  .rakit-garis {
+    opacity: 0;
+  }
+}
+.rakit-garis[data-lepas] {
+  opacity: 0;
+}
+.rakit-garis i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #2f8cff;
+  background: #fff;
+}
+.rakit-garis i:nth-child(1) {
+  top: -4px;
+  left: -4px;
+}
+.rakit-garis i:nth-child(2) {
+  top: -4px;
+  right: -4px;
+}
+.rakit-garis i:nth-child(3) {
+  bottom: -4px;
+  left: -4px;
+}
+.rakit-garis i:nth-child(4) {
+  right: -4px;
+  bottom: -4px;
+}
+.rakit-garis b {
+  position: absolute;
+  bottom: -24px;
+  left: 50%;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #2f8cff;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+@media print {
+  [data-antre],
+  [data-antre] > * {
+    opacity: 1 !important;
+  }
+}
+
 /* Hero etalase: video tembok bata satu layar penuh, tertahan sebentar selama teksnya berputar. */
 .hero-toko {
   position: relative;
@@ -1523,6 +1637,65 @@ html[data-hero-gelap] .navbar-toko {
   transition-delay: 0s;
 }
 
+/* Mode terang/gelap di pojok kanan. Di HP tempatnya sempit, jadi tombolnya ada di dalam menu. */
+.navbar-tema {
+  display: none;
+}
+@media (min-width: 768px) {
+  .navbar-tema {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    display: grid;
+    width: 60px;
+    height: 60px;
+    place-items: center;
+    border: 1px solid var(--navbar-kaca-garis);
+    border-radius: 16px;
+    background: rgba(4, 50, 86, 0.03);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(14px);
+    color: var(--navbar-teks);
+    cursor: pointer;
+    pointer-events: auto;
+    transition:
+      opacity 0.3s ease-in-out,
+      visibility 0.3s,
+      background-color var(--navbar-durasi) ease-in-out,
+      border-color var(--navbar-durasi) ease-in-out,
+      color var(--navbar-durasi) ease-in-out;
+  }
+  .navbar-tema svg {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.4);
+    transition:
+      opacity 0.25s ease-out,
+      transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  .navbar-tema svg[data-tampil='true'] {
+    opacity: 1;
+    transform: none;
+  }
+  .navbar-tema:focus-visible {
+    border-color: var(--navbar-latar);
+    background: var(--navbar-latar);
+    color: var(--navbar-tinta);
+  }
+  /* Saat menu terbuka, tempat ini dipakai tombol Tutup. */
+  .navbar-toko:not([data-panel='tutup']) .navbar-tema {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (min-width: 768px) and (hover: hover) {
+  .navbar-tema:hover {
+    border-color: var(--navbar-latar);
+    background: var(--navbar-latar);
+    color: var(--navbar-tinta);
+  }
+}
+
 /* Panel layar penuh milik navbar */
 html.navbar-kunci {
   overflow: hidden;
@@ -1612,6 +1785,11 @@ html.navbar-kunci .navbar-baris {
   text-align: left;
   font-weight: 600;
   cursor: pointer;
+}
+.navbar-tautan.navbar-saklar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .navbar-besar {
   font-size: 40px;

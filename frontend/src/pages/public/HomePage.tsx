@@ -185,11 +185,18 @@ export function HomePage() {
                 const kelas =
                   'flex flex-col rounded-3xl bg-[var(--color-panel)] p-5 shadow-[0_2px_16px_rgba(0,0,0,.06)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_28px_rgba(0,0,0,.10)]'
                 return linkBarang ? (
-                  <a key={p.id} href={linkBarang} target="_blank" rel="noopener noreferrer" className={kelas}>
+                  <a
+                    key={p.id}
+                    href={linkBarang}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={kelas}
+                    data-kartu
+                  >
                     {isi}
                   </a>
                 ) : (
-                  <article key={p.id} className={kelas}>
+                  <article key={p.id} className={kelas} data-kartu>
                     {isi}
                   </article>
                 )
@@ -200,6 +207,7 @@ export function HomePage() {
                 <button
                   type="button"
                   className="btn btn-outline"
+                  data-lagi
                   onClick={() => setTampil({ filter, batas: batas + BATAS_AWAL })}
                 >
                   Tampilkan lebih banyak

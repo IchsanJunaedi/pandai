@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, X } from './ikon'
+import { Moon, Search, Sun, X } from './ikon'
 import { GambarProduk } from './GambarProduk'
 import { Lambang } from './Logo'
 import { rupiah, waLink } from '../lib/format'
@@ -42,6 +42,7 @@ export function NavbarToko({
   setFilter: (filter: FilterKatalog) => void
 }) {
   const { gelap, gantiTema } = useTema()
+  const labelTema = gelap ? 'Pakai mode terang' : 'Pakai mode gelap'
   const [kata, setKata] = useState('')
   const tombolMenu = useRef<HTMLButtonElement>(null)
   const tombolCari = useRef<HTMLButtonElement>(null)
@@ -149,6 +150,10 @@ export function NavbarToko({
           <span className="hidden md:inline">Tutup</span>
           <X size={18} aria-hidden="true" />
         </button>
+        <button type="button" className="navbar-tema" onClick={gantiTema} aria-label={labelTema} title={labelTema}>
+          <Sun size={20} aria-hidden="true" data-tampil={gelap} />
+          <Moon size={20} aria-hidden="true" data-tampil={!gelap} />
+        </button>
       </div>
 
       {/* Menu layar penuh */}
@@ -157,7 +162,16 @@ export function NavbarToko({
           <i className="navbar-rentang" aria-hidden="true" />
           <div className="grid flex-1 md:grid-cols-[1fr_2fr]">
             <nav aria-label="Navigasi toko" className="py-6 md:pr-8">
-              <p className="navbar-judul">Navigasi</p>
+              <div className="flex items-center justify-between gap-4">
+                <p className="navbar-judul">Navigasi</p>
+                {/* Di layar lebar tombolnya ada di pojok kanan atas. */}
+                <div className="md:hidden">
+                  <button type="button" className="navbar-tautan navbar-saklar" onClick={gantiTema}>
+                    {gelap ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+                    {labelTema}
+                  </button>
+                </div>
+              </div>
               <ul className="mt-3">
                 {TAUTAN.map((t, i) => (
                   <li key={t.id}>
@@ -229,13 +243,6 @@ export function NavbarToko({
                 </div>
               ) : null}
             </div>
-          </div>
-          <i className="navbar-rentang" aria-hidden="true" />
-          <div className="flex items-center justify-between gap-4 py-5">
-            <Lambang size={28} className="text-current" />
-            <button type="button" className="navbar-tautan" onClick={gantiTema}>
-              {gelap ? 'Pakai mode terang' : 'Pakai mode gelap'}
-            </button>
           </div>
         </div>
       </div>

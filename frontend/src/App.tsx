@@ -31,7 +31,7 @@ const TaskDetailPage = lazy(() => import('./pages/supir/TaskDetailPage'))
 
 function RouteFallback() {
   return (
-    <div className="grid min-h-dvh place-items-center">
+    <div className="pemuat grid min-h-dvh place-items-center">
       <div className="card flex items-center gap-2.5 px-5 py-4 text-sm text-[var(--color-mute)]">
         <Loader2 size={16} className="animate-spin text-[var(--color-lime)]" aria-hidden="true" />
         Memuat halaman...

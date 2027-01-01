@@ -285,10 +285,10 @@ export default function DashboardPage() {
             </div>
           ) : (
             <>
-              <div className="relative h-44">
+              <div className="relative h-48">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={komposisi} dataKey="value" nameKey="name" innerRadius={52} outerRadius={76} paddingAngle={3} stroke="none">
+                    <Pie data={komposisi} dataKey="value" nameKey="name" innerRadius={62} outerRadius={84} paddingAngle={3} stroke="none">
                       {komposisi.map((item, index) => (
                         <Cell key={item.name} fill={WARNA[index % WARNA.length]} />
                       ))}
@@ -300,9 +300,19 @@ export default function DashboardPage() {
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                  <div className="text-center">
-                    <div className="tnum text-lg font-semibold">{rupiah(totalMasuk)}</div>
-                    <div className="text-[11px] text-[var(--color-mute)]">total masuk</div>
+                  <div className="max-w-[112px] text-center leading-tight">
+                    <div
+                      className={`tnum font-semibold tracking-tight ${
+                        rupiah(totalMasuk).length >= 13
+                          ? 'text-[13px]'
+                          : rupiah(totalMasuk).length >= 10
+                            ? 'text-sm'
+                            : 'text-base'
+                      }`}
+                    >
+                      {rupiah(totalMasuk)}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-[var(--color-mute)]">total masuk</div>
                   </div>
                 </div>
               </div>
